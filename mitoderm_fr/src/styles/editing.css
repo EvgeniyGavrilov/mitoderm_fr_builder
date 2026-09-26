@@ -1,0 +1,169 @@
+/* Developer preview only. The class is absent from text in normal view mode. */
+.editable-text--active {
+  outline: 2px solid var(--mito-gold);
+  outline-offset: 3px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .24);
+  translate: 0 -3px;
+  transition: translate 160ms ease-out, box-shadow 160ms ease-out, outline-color 160ms ease-out;
+}
+.editable-text--active.editable-text--inline {
+  position: relative;
+  top: -3px;
+  translate: none;
+  transition: top 160ms ease-out, box-shadow 160ms ease-out, outline-color 160ms ease-out;
+}
+/* A compound heading/label lifts once, while preserving its inline fragments. */
+.editable-text--active .editable-text--active {
+  translate: none;
+  box-shadow: none;
+  outline: none;
+}
+.editable-text--active .editable-text--active.editable-text--inline {
+  top: 0;
+}
+/* The measuring layer follows the component, without wrapping its layout. */
+.version-control-overlay {
+  position: fixed;
+  pointer-events: none;
+  z-index: 70;
+}
+.version-tools-row {
+  touch-action: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  /* position: absolute; */
+  /* top: 50%; */
+  left: 50%;
+  /* translate: -50% -50%; */
+  width: max-content;
+  max-width: min(100%, calc(100vw - 24px));
+  justify-content: center;
+  pointer-events: auto;
+  opacity: .45;
+  transition: opacity 160ms ease;
+  padding: 8px 12px;
+  background: var(--mito-black);
+  border: 1px solid var(--mito-hairline-cream);
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  position: sticky;
+  top: 100px;
+  translate: -50% 50%;
+}
+
+/* Keep the tools row centred in RTL direction too by switching to
+   placement from the right and flipping the X translate sign. */
+html:dir(rtl) .version-tools-row,
+body:dir(rtl) .version-tools-row,
+[dir="rtl"] .version-tools-row {
+  left: auto;
+  right: 50%;
+  translate: 50% 50%;
+}
+.version-tools-row:hover,
+.version-tools-row:focus-within {
+  opacity: 1;
+}
+.version-tools-row select {
+  min-width: 0;
+  max-width: 100%;
+}
+.version-tools-row select,
+.version-tools-row button {
+  touch-action: auto;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .version-tools-row { transition: none; }
+  .editable-text--active,
+  .editable-text--active.editable-text--inline {
+    translate: none;
+    transition: none;
+  }
+  .editable-text--active.editable-text--inline {
+    top: 0;
+  }
+}
+
+.version-control-highlight {
+  outline: 2px solid var(--mito-gold);
+  outline-offset: -2px;
+  background: rgba(201, 169, 110, .08);
+}
+.version-control-highlight[data-version-selected="true"] {
+  background: rgba(201, 169, 110, .13);
+}
+.version-tools-feedback {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.version-confirm-button {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  white-space: nowrap;
+  transition: opacity 250ms ease, transform 250ms ease, background-color 250ms ease, border-color 250ms ease;
+}
+.version-confirm-check { margin-inline-end: 8px; flex-shrink: 0; }
+.version-confirm-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 200ms ease;
+}
+.version-confirm-loader svg { flex-shrink: 0; }
+.version-confirm-button--loading .version-confirm-loader {
+  width: 24px;
+  opacity: 1;
+}
+.version-tools-row .version-confirm-button:disabled {
+  cursor: not-allowed;
+  color: var(--mito-text-mid) !important;
+  border-color: var(--mito-hairline-cream) !important;
+  background-color: color-mix(in srgb, var(--mito-gold) 8%, var(--mito-black)) !important;
+}
+.version-tools-row .version-confirm-button--loading:disabled {
+  cursor: wait;
+}
+.version-confirm-button--exiting {
+  opacity: 0;
+  transform: translateY(-4px) scale(.96);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .version-confirm-button, .version-confirm-loader { transition: none; }
+  .version-confirm-button--exiting { transform: none; }
+}
+.version-control-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--mito-gold);
+  cursor: pointer;
+}
+
+/* Visual hint for elements missing an explicit translation key. */
+@keyframes noTranslationPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.noTranslationKey {
+  animation: noTranslationPulse 1200ms ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .noTranslationKey { animation: none; }
+}

@@ -1,0 +1,20 @@
+.language-switcher-v2-trigger {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--mito-black), var(--mito-black)) padding-box,
+    linear-gradient(110deg, #c9a96e, #e8c8ff, #75cfc8, #f5d89a, #c9a96e) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: language-switcher-v2-flow 6s ease-in-out infinite alternate;
+}
+
+@keyframes language-switcher-v2-flow {
+  from { background-position: 0 0, 0% 50%; }
+  to { background-position: 0 0, 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-switcher-v2-trigger {
+    animation: none;
+    background-position: 0 0, 50% 50%;
+  }
+}

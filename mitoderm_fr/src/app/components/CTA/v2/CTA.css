@@ -1,0 +1,210 @@
+.mito-cta-v2 {
+  position: relative;
+  isolation: isolate;
+  scroll-margin-top: 76px;
+  color: var(--mito-cream);
+  background: var(--mito-black);
+  font-family: var(--font-body);
+  /* Footer v4 supplies the single hairline at the join. */
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+.mito-cta-v2__background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(115deg, var(--mito-black), var(--mito-ink));
+}
+
+.mito-cta-v2__aura {
+  position: absolute;
+  width: min(720px, 110vw);
+  aspect-ratio: 1;
+  inset-inline-end: -10%;
+  top: -350px;
+  border-radius: 50%;
+  background: var(--mito-halo-aura);
+  animation: mito-cta-v2-breathe 18s ease-in-out infinite alternate;
+}
+
+/* Continue Footer v4's upper gold halo upwards into this section.
+   Footer top: -280px, so our bottom offset is 280px minus its diameter.
+   The shape and its transform origin match, including on narrow screens. */
+.mito-cta-v2__gold {
+  position: absolute;
+  width: min(850px, 140vw);
+  aspect-ratio: 1;
+  bottom: calc(280px - min(850px, 140vw));
+  inset-inline-start: -15%;
+  border-radius: 50%;
+  background: var(--mito-halo-strong);
+  animation: mito-cta-v2-drift 24s ease-in-out infinite alternate;
+}
+
+/* The lower cap meets the circles whose top is -210px in Footer v4.
+   These are CTA-owned decorations: no Footer selectors or DOM mutations. */
+.mito-cta-v2__orbits {
+  position: absolute;
+  inset-inline-end: -130px;
+  bottom: -470px;
+  width: 680px;
+  height: 680px;
+  border: 1px solid var(--mito-gold-line);
+  border-radius: 50%;
+  animation: mito-cta-v2-orbit 80s linear infinite;
+}
+
+.mito-cta-v2__orbits::before,
+.mito-cta-v2__orbits::after,
+.mito-cta-v2__orbits span {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.mito-cta-v2__orbits::before { inset: 65px; border: 1px solid var(--mito-gold-line); }
+.mito-cta-v2__orbits::after { inset: 135px; border: 1px solid var(--mito-hairline-faint); }
+.mito-cta-v2__orbits span {
+  width: 5px;
+  height: 5px;
+  background: var(--mito-gold-soft);
+  box-shadow: 0 0 18px 3px var(--mito-glow-soft);
+  opacity: 0.65;
+}
+.mito-cta-v2__orbits span:nth-child(1) { top: 50%; left: -3px; }
+.mito-cta-v2__orbits span:nth-child(2) { top: 64px; left: 50%; }
+.mito-cta-v2__orbits span:nth-child(3) { bottom: 134px; left: 50%; }
+
+.mito-cta-v2__content {
+  position: relative;
+  display: grid;
+  gap: 3rem;
+  max-width: 1300px;
+  margin-inline: auto;
+  padding: 5rem 1.5rem 7rem;
+}
+
+.mito-cta-v2__copy,
+.mito-cta-v2__action { min-width: 0; }
+
+.mito-cta-v2__eyebrow { display: flex; align-items: center; gap: 1rem; }
+.mito-cta-v2__rule { width: 2.5rem; height: 1px; flex-shrink: 0; background: var(--mito-gold); }
+.mito-cta-v2__kicker {
+  color: var(--mito-gold-soft);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.mito-cta-v2__title {
+  max-width: 12em;
+  margin-top: 1.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 4.8vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.mito-cta-v2__description {
+  max-width: 32rem;
+  margin-top: 1.75rem;
+  color: var(--mito-text-strong);
+  font-size: 1.05rem;
+  font-weight: 300;
+  line-height: 1.8;
+}
+
+.mito-cta-v2__action { width: 100%; max-width: 28rem; align-self: center; }
+.mito-cta-v2__form { display: flex; flex-direction: column; gap: 1rem; }
+.mito-cta-v2__label { color: var(--mito-text-strong); font-size: 0.9rem; }
+.mito-cta-v2__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--mito-gold-edge);
+  border-radius: 999px;
+  background: var(--mito-cream-wash);
+  color: var(--mito-cream);
+  font: inherit;
+  font-size: 1rem;
+  text-align: start;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.mito-cta-v2__input::placeholder { color: var(--mito-text-mid); opacity: 1; }
+.mito-cta-v2__input:focus { border-color: var(--mito-gold); background: var(--mito-gold-wash); }
+.mito-cta-v2__input:not(:placeholder-shown) { direction: ltr; }
+
+.mito-cta-v2__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 58px;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--mito-gold);
+  border-radius: 999px;
+  background: var(--mito-gold);
+  color: var(--mito-on-gold);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-align: start;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.mito-cta-v2__button svg { flex-shrink: 0; }
+.mito-cta-v2__button:hover { background: var(--mito-gold-soft); border-color: var(--mito-gold-soft); }
+.mito-cta-v2:dir(rtl) .mito-cta-v2__button svg { transform: scaleX(-1); }
+
+.mito-cta-v2__success {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.25rem;
+  min-height: 172px;
+  color: var(--mito-gold-soft);
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+.mito-cta-v2__check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--mito-gold-edge);
+  border-radius: 50%;
+  background: var(--mito-gold-wash);
+}
+
+@media (min-width: 1024px) {
+  .mito-cta-v2__content {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(3rem, 7vw, 7rem);
+    padding: 7rem 2.5rem 9rem;
+  }
+  .mito-cta-v2__action { justify-self: end; }
+}
+
+@keyframes mito-cta-v2-drift {
+  from { transform: translate3d(-4%, 0, 0) scale(0.95); }
+  to { transform: translate3d(14%, 12%, 0) scale(1.12); }
+}
+@keyframes mito-cta-v2-orbit { to { transform: rotate(360deg); } }
+@keyframes mito-cta-v2-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+
+.mito-cta-v2:focus-within .mito-cta-v2__background * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .mito-cta-v2__background * { animation: none; }
+  .mito-cta-v2__input,
+  .mito-cta-v2__button { transition: none; }
+}

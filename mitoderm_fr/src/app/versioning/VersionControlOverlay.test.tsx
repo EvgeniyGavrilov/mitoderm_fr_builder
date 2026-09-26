@@ -1,0 +1,134 @@
+import { StrictMode } from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { VersionControlOverlay } from "./VersionControlOverlay";
+import { readFileSync } from "node:fs";
+const styles = readFileSync("src/styles/editing.css", "utf8");
+
+afterEach(() => vi.restoreAllMocks());
+
+it("anchors an out-of-flow control to the combined component bounds without wrapping grid items", () => {
+  let callback: FrameRequestCallback = () => {};
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((next) => { callback = next; return 42; });
+  const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+  let top = 100;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+    const y = this.dataset.part === "second" ? top + 200 : top;
+    return { left: 20, top: y, right: 620, bottom: y + 200, width: 600, height: 200, x: 20, y, toJSON() {} };
+  });
+  const style = document.createElement("style");
+  style.textContent = styles;
+  document.head.appendChild(style);
+  const view = render(<StrictMode><div data-testid="grid" style={{ display: "grid" }}>
+    <VersionControlOverlay control={<div className="version-tools-row"><select aria-label="Version"><option>v1</option></select></div>}>
+      <section data-part="first">First root</section><section data-part="second">Second root</section>
+    </VersionControlOverlay>
+  </div></StrictMode>);
+  try {
+    const grid = screen.getByTestId("grid");
+    expect(screen.getByText("First root").parentElement).toBe(grid);
+    expect(screen.getByText("Second root").parentElement).toBe(grid);
+    fireEvent.pointerMove(screen.getByText("First root"), { ctrlKey: true });
+    fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+    const control = screen.getByRole("combobox").parentElement!;
+    const overlay = control.parentElement!;
+    expect(grid.contains(control)).toBe(false);
+    expect(overlay.parentElement).toBe(document.body);
+    expect(overlay).toHaveStyle({ left: "20px", top: "100px", width: "600px", height: "400px" });
+    expect(getComputedStyle(overlay).position).toBe("fixed");
+    expect(getComputedStyle(overlay).pointerEvents).toBe("none");
+    expect(getComputedStyle(control).pointerEvents).toBe("auto");
+    expect(getComputedStyle(control).opacity).toBe("0.45");
+    top = -50;
+    act(() => callback(16));
+    expect(overlay).toHaveStyle({ top: "-50px" });
+    view.unmount();
+    expect(overlay).not.toBeInTheDocument();
+    expect(cancel).toHaveBeenCalledWith(42);
+  } finally { style.remove(); }
+});
+
+it("does not leave a floating control when the component renders nothing", () => {
+  let callback: FrameRequestCallback = () => {};
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((next) => { callback = next; return 42; });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+  const view = render(<VersionControlOverlay control={<select aria-label="Version" />}><section>Visible</section></VersionControlOverlay>);
+  fireEvent.pointerMove(screen.getByText("Visible"), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  expect(screen.getByRole("combobox")).toBeInTheDocument();
+  view.rerender(<VersionControlOverlay control={<select aria-label="Version" />}>{null}</VersionControlOverlay>);
+  // The next frame measures the new implementation, including an empty render.
+  act(() => callback(16));
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+it("previews on Ctrl hover, pins on Ctrl+E and clears only through close", () => {
+  render(<VersionControlOverlay control={(close) => <div className="version-tools-row"><select aria-label="Version" /><button onClick={close}>Close</button></div>}><section>Target</section></VersionControlOverlay>);
+  const target = screen.getByText("Target");
+  expect(screen.queryByRole("combobox")).toBeNull();
+  fireEvent.pointerMove(target);
+  expect(document.querySelector(".version-control-highlight")).toBeNull();
+  fireEvent.keyDown(window, { key: "Control", ctrlKey: true });
+  expect(document.querySelector(".version-control-highlight")).toBeInTheDocument();
+  expect(screen.queryByRole("combobox")).toBeNull();
+  fireEvent.keyUp(window, { key: "Control" });
+  expect(document.querySelector(".version-control-highlight")).toBeNull();
+  fireEvent.click(target, { ctrlKey: true, button: 0 });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE" });
+  expect(screen.queryByRole("combobox")).toBeNull();
+  fireEvent.pointerMove(target, { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  fireEvent.keyUp(window, { key: "Control" });
+  fireEvent.blur(window);
+  expect(screen.getByRole("combobox")).toBeInTheDocument();
+  expect(document.querySelector('[data-version-selected="true"]')).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Close"));
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(document.querySelector(".version-control-highlight")).toBeNull();
+});
+
+it("selects the innermost block and keeps mouse clicks independent from keyboard selection", () => {
+  const action = vi.fn();
+  render(<VersionControlOverlay control={<select aria-label="Outer" />}>
+    <section><span>Outer text</span><VersionControlOverlay control={<select aria-label="Inner" />}>
+      <button onClick={action}>Inner text</button>
+    </VersionControlOverlay></section>
+  </VersionControlOverlay>);
+  const inner = screen.getByText("Inner text");
+  fireEvent.click(inner);
+  expect(action).toHaveBeenCalledOnce();
+  fireEvent.pointerMove(inner, { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  expect(action).toHaveBeenCalledOnce();
+  expect(screen.getByRole("combobox", { name: "Inner" })).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Outer" })).toBeNull();
+  fireEvent.pointerMove(screen.getByText("Outer text"), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  expect(screen.getByRole("combobox", { name: "Outer" })).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Inner" })).toBeNull();
+});
+
+it("supports the physical E key in another layout and ignores composing/repeated keys", () => {
+  render(<VersionControlOverlay control={<select aria-label="Version" />}><section>Target</section></VersionControlOverlay>);
+  fireEvent.pointerMove(screen.getByText("Target"), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true, isComposing: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true, repeat: true });
+  expect(screen.queryByRole("combobox")).toBeNull();
+  const event = new KeyboardEvent("keydown", { key: "у", code: "KeyE", ctrlKey: true, cancelable: true });
+  act(() => window.dispatchEvent(event));
+  expect(event.defaultPrevented).toBe(true);
+  expect(screen.getByRole("combobox")).toBeInTheDocument();
+});
+
+it("keeps the same tools DOM mounted and remeasures synchronously when the version changes", () => {
+  const control = <div className="version-tools-row"><select aria-label="Stable version"><option>v1</option></select></div>;
+  const view = render(<VersionControlOverlay version="v1" control={control}><section>Old version</section></VersionControlOverlay>);
+  fireEvent.pointerMove(screen.getByText("Old version"), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  const select = screen.getByRole("combobox");
+  const row = select.parentElement!;
+  view.rerender(<VersionControlOverlay version="v2" control={control}><section>New version</section></VersionControlOverlay>);
+  expect(screen.getByRole("combobox")).toBe(select);
+  expect(select.parentElement).toBe(row);
+  expect(row).toBeInTheDocument();
+});

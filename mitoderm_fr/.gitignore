@@ -1,0 +1,27 @@
+# Зависимости (Загружаются через npm/yarn/pnpm, их нельзя пушить)
+node_modules/
+/pnp
+.pnp.js
+
+# Сборка и продакшен (Генерируются автоматически при build)
+dist/
+build/
+out/
+.next/
+
+# Логи ошибок (Появляются при сбоях в работе менеджеров пакетов)
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Тестирование и покрытие кода
+coverage/
+.nyc_output/
+
+# Кэш инструментов (Vite, Next, ESLint и т.д.)
+.eslintcache
+.stylelintcache
+.cache/
+.parcel-cache/
+.turbo/

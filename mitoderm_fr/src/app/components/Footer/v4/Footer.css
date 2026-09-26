@@ -1,0 +1,198 @@
+.mito-footer-v4 {
+  position: relative;
+  isolation: isolate;
+  background: var(--mito-black);
+  color: var(--mito-cream);
+  border-top: 1px solid var(--mito-gold-edge);
+  font-family: var(--font-body);
+}
+
+/* Clip only the decoration: text selection and focus rings stay visible. */
+.mito-footer-v4__background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(115deg, var(--mito-black), var(--mito-ink));
+}
+
+.mito-footer-v4__glow {
+  position: absolute;
+  width: min(850px, 140vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  animation: mito-footer-v4-drift 24s ease-in-out infinite alternate;
+}
+
+.mito-footer-v4__glow--gold {
+  inset-inline-start: -15%;
+  top: -280px;
+  background: var(--mito-halo-strong);
+}
+
+.mito-footer-v4__glow--aura {
+  inset-inline-end: -20%;
+  bottom: -260px;
+  background: var(--mito-halo-aura);
+  animation-duration: 32s;
+  animation-delay: -12s;
+  animation-direction: alternate-reverse;
+}
+
+.mito-footer-v4__orbits {
+  position: absolute;
+  inset-inline-end: -130px;
+  top: -210px;
+  width: 680px;
+  height: 680px;
+  border: 1px solid var(--mito-gold-line);
+  border-radius: 50%;
+  animation: mito-footer-v4-orbit 80s linear infinite;
+}
+
+.mito-footer-v4__orbits::before,
+.mito-footer-v4__orbits::after,
+.mito-footer-v4__orbits span {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.mito-footer-v4__orbits::before {
+  inset: 65px;
+  border: 1px solid var(--mito-gold-line);
+}
+
+.mito-footer-v4__orbits::after {
+  inset: 135px;
+  border: 1px solid var(--mito-hairline-faint);
+}
+
+.mito-footer-v4__orbits span {
+  width: 5px;
+  height: 5px;
+  background: var(--mito-gold-soft);
+  box-shadow: 0 0 18px 3px var(--mito-glow-soft);
+  opacity: 0.65;
+}
+
+.mito-footer-v4__orbits span:nth-child(1) { top: 50%; left: -3px; }
+.mito-footer-v4__orbits span:nth-child(2) { top: 64px; left: 50%; }
+.mito-footer-v4__orbits span:nth-child(3) { bottom: 134px; left: 50%; }
+
+.mito-footer-v4__content { position: relative; }
+
+.mito-footer-v4__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+
+.mito-footer-v4__brand,
+.mito-footer-v4__group { min-width: 0; }
+
+.mito-footer-v4__tagline {
+  max-width: 22rem;
+  margin-top: 1.75rem;
+  color: var(--mito-text-strong);
+  font-size: 1rem;
+  line-height: 1.8;
+  font-weight: 300;
+}
+
+.mito-footer-v4__heading {
+  color: var(--mito-gold-soft);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.mito-footer-v4__link {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--mito-text-strong);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  transition: color 180ms ease;
+  text-underline-offset: 5px;
+}
+
+.mito-footer-v4__link:hover {
+  color: var(--mito-gold-soft);
+  text-decoration: underline;
+}
+
+.mito-footer-v4__social {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  color: var(--mito-gold-soft);
+  border: 1px solid var(--mito-gold-edge);
+  border-radius: 50%;
+  background: var(--mito-cream-wash);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.mito-footer-v4__social:hover {
+  border-color: var(--mito-gold);
+  background: var(--mito-gold-wash);
+}
+
+.mito-footer-v4__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  margin-top: 3.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--mito-gold-edge);
+}
+
+.mito-footer-v4__copyright {
+  color: var(--mito-text-strong);
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+
+.mito-footer-v4__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.mito-footer-v4__legal .mito-footer-v4__link { font-size: 0.8rem; }
+
+@media (min-width: 640px) {
+  .mito-footer-v4__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mito-footer-v4__brand { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1024px) {
+  .mito-footer-v4__grid { grid-template-columns: 1.7fr repeat(3, minmax(0, 1fr)); gap: 3rem; }
+  .mito-footer-v4__brand { grid-column: auto; }
+  .mito-footer-v4__bottom { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+@keyframes mito-footer-v4-drift {
+  from { transform: translate3d(-4%, 0, 0) scale(0.95); }
+  to { transform: translate3d(14%, 12%, 0) scale(1.12); }
+}
+
+@keyframes mito-footer-v4-orbit {
+  to { transform: rotate(360deg); }
+}
+
+.mito-footer-v4:focus-within .mito-footer-v4__background * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mito-footer-v4__background * { animation: none; }
+  .mito-footer-v4__link,
+  .mito-footer-v4__social { transition: none; }
+}

@@ -1,0 +1,13 @@
+import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
+import * as v1 from "./v1/SpotlightImageMask";
+
+export const SPOTLIGHT_IMAGE_MASK_COMPONENT_ID = "SpotlightImageMask";
+
+// Register versions here; implementation and translations switch together.
+const versions = () => ({
+  v1: { ...v1 },
+});
+
+export const SpotlightImageMask = createVersionedComponent<VersionedProps<typeof v1.SpotlightImageMask>>(SPOTLIGHT_IMAGE_MASK_COMPONENT_ID, () => Object.fromEntries(
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.SpotlightImageMask }]),
+));

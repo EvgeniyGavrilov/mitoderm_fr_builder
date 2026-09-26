@@ -1,0 +1,5 @@
+/manager-bin
+*.test
+*.exe
+/.tools/
+/bin/

@@ -1,0 +1,22 @@
+# Local backup of the repositories before migration
+/.git-backups/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Secrets and local environment (examples may be committed)
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Local Codex credentials and state
+.codex/auth.json
+.codex/sessions/

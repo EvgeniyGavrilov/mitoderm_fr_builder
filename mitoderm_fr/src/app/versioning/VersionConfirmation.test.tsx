@@ -1,0 +1,72 @@
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { renderWithLanguage } from "@test/renderWithLanguage";
+import { FOOTER_COMPONENT_ID } from "@components/Footer";
+import { VersionControl } from "./VersionControl";
+import { applyVersionConfig, getDefaultVersion } from "./versions";
+import configuredVersions from "./component-versions.json";
+
+function setup() {
+  applyVersionConfig({ ...configuredVersions, Footer: "v1" });
+  return renderWithLanguage(<VersionControl componentId={FOOTER_COMPONENT_ID} versions={["v1", "v2", "v3"]} />);
+}
+
+it("shows confirmation only for a different version and posts the component key and selection once", async () => {
+  let resolve!: (response: Response) => void;
+  const fetchMock = vi.fn(() => new Promise<Response>(done => { resolve = done; }));
+  vi.stubGlobal("fetch", fetchMock);
+  const view = setup();
+  const selector = screen.getByRole("combobox", { name: "Component version: Footer" });
+  expect(screen.queryByRole("button", { name: "Confirm version: Footer" })).toBeNull();
+  expect(view.target.querySelector(".version-confirm-button")).toBeNull();
+  expect(view.target.querySelector(".version-tools-feedback")).toBeNull();
+  await view.user.selectOptions(selector, "v2");
+  const confirm = screen.getByRole("button", { name: "Confirm version: Footer" });
+  expect(selector.nextElementSibling).toBe(confirm.parentElement);
+  expect(confirm.parentElement).toHaveClass("version-tools-feedback");
+  await view.user.click(confirm);
+  expect(confirm).toBeDisabled();
+  expect(confirm).toHaveTextContent(/^Confirm$/);
+  expect(confirm).toHaveClass("version-confirm-button--loading");
+  expect(confirm).toHaveAttribute("aria-busy", "true");
+  expect(selector).toBeDisabled();
+  fireEvent.click(confirm);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledWith("/ui-builder/component-version", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ component: FOOTER_COMPONENT_ID, version: "v2" }),
+  });
+  await act(async () => { resolve(new Response(null, { status: 204 })); });
+  expect(confirm).toBeDisabled();
+  expect(confirm).toHaveTextContent(/^Confirm$/);
+  expect(confirm).toHaveClass("version-confirm-button--loading");
+  expect(getDefaultVersion(FOOTER_COMPONENT_ID)).toBe("v1");
+  act(() => applyVersionConfig({ ...configuredVersions, Footer: "v2" }));
+  expect(selector).toHaveValue("v2");
+  expect(confirm).toBeInTheDocument();
+  expect(confirm).toBeDisabled();
+  await waitFor(() => expect(confirm).toHaveClass("version-confirm-button--exiting"));
+  expect(confirm).toHaveClass("version-confirm-button--loading");
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Confirm version: Footer" })).toBeNull());
+});
+
+it.each(["http", "network"])("unlocks confirmation after a %s error and allows retry", async (failure) => {
+  const fetchMock = vi.fn();
+  if (failure === "http") fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+  else fetchMock.mockRejectedValueOnce(new TypeError("Network error"));
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const view = setup();
+  await view.user.selectOptions(screen.getByRole("combobox"), "v3");
+  const confirm = screen.getByRole("button", { name: "Confirm version: Footer" });
+  await view.user.click(confirm);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
+  expect(confirm).toBeEnabled();
+  await view.user.click(confirm);
+  await waitFor(() => expect(confirm).toBeDisabled());
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("alert")).toBeNull();
+  await view.user.selectOptions(screen.getByRole("combobox"), "v1");
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Confirm version: Footer" })).toBeNull(), { timeout: 2000 });
+});

@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState } from "react";
+import { Bot, Send, Square, X } from "lucide-react";
+import "./AgentChat.css";
+
+type Approval = { id: string; method: string; details: unknown };
+export type AgentState = {
+  threadId: string; connected: boolean; busy: boolean; error?: string;
+  messages: { id: string; role: string; text: string }[];
+  activities: string[]; approvals: Approval[];
+};
+const initial: AgentState = { threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] };
+export async function agentRequest(path: string, body?: unknown, signal?: AbortSignal) {
+  const response = await fetch(`/ui-builder/agent/${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body), signal,
+  });
+  if (!response.ok) throw new Error((await response.text()) || `HTTP ${response.status}`);
+  return response.json();
+}
+
+/** Local developer tools: never mounted in the production build. */
+export function AgentChat() {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<AgentState>(initial);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false);
+  const busyRequest = useRef(false);
+  const transcript = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+
+  useEffect(() => {
+    const show = (event: Event) => {
+      const detail = (event as CustomEvent<{ componentId?: string; version?: string }>).detail;
+      setOpen(true);
+      if (detail?.componentId) setDraft(previous => previous || `Компонент ${detail.componentId}, исходная версия ${detail.version ?? "по умолчанию"}. `);
+    };
+    window.addEventListener("mitoderm-agent-open", show);
+    return () => window.removeEventListener("mitoderm-agent-open", show);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const next = await agentRequest("state", undefined, controller.signal);
+        if (!controller.signal.aborted) { setState(next); setOffline(false); }
+      } catch { if (!controller.signal.aborted) setOffline(true); }
+      finally { if (!controller.signal.aborted) timer = setTimeout(poll, 700); }
+    };
+    void poll();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [open]);
+
+  useEffect(() => {
+    const node = transcript.current;
+    if (node && follow.current) node.scrollTop = node.scrollHeight;
+  }, [state.messages, open]);
+
+  const run = async (path: string, body: unknown = {}) => {
+    if (busyRequest.current) return;
+    busyRequest.current = true; setPending(true); setError("");
+    try {
+      await agentRequest(path, body);
+      if (path === "message") setDraft("");
+      setState(await agentRequest("state"));
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+    finally { busyRequest.current = false; setPending(false); }
+  };
+
+  if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
+  return <aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
+    <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
+    <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
+    {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
+    {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
+    {!state.connected && <div className="agent-connect"><p>Используется установленный Codex CLI. Перед подключением выполните <code>codex login</code> на машине сервера.</p><button disabled={pending || offline} onClick={() => void run("connect")}>{pending ? "Подключение…" : "Подключить Codex"}</button></div>}
+    <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {
+      const node = transcript.current!; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60;
+    }}>
+      {state.messages.map(message => <article key={message.id} className={`agent-message agent-message--${message.role}`}><strong>{message.role === "user" ? "Вы" : "Codex"}</strong><div dir="auto">{message.text}</div></article>)}
+      {state.busy && <p role="status">Codex работает…</p>}
+    </div>
+    {state.activities.length > 0 && <details className="agent-activity"><summary>Ход работы ({state.activities.length})</summary><pre>{state.activities.join("\n")}</pre></details>}
+    {state.approvals.map(approval => <section className="agent-approval" key={approval.id} aria-label="Запрос разрешения"><strong>Codex запрашивает разрешение</strong><pre>{JSON.stringify(approval.details, null, 2)}</pre><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "accept" })}>Разрешить один раз</button><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "decline" })}>Отклонить</button></section>)}
+    <form onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy) void run("message", { text: draft }); }}>
+      <textarea aria-label="Запрос Codex" placeholder="Опишите изменение или задайте вопрос о коде…" value={draft} maxLength={12000} onChange={event => setDraft(event.target.value)} disabled={pending} />
+      <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending}><Send size={15} />Отправить</button>}</footer>
+    </form>
+  </aside>;
+}

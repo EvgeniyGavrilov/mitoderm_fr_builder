@@ -1,0 +1,20 @@
+import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
+import { selectVersion } from "@app/versioning/versions";
+import * as v1 from "./v1/Events";
+import { eventsDictionary } from "./v1/Events.dict";
+export * from "./v1/Events.dict";
+
+export const EVENTS_COMPONENT_ID = "Events";
+
+// Register versions here; implementation and translations switch together.
+const versions = () => ({
+  v1: { ...v1, dictionary: eventsDictionary },
+});
+
+export const Events = createVersionedComponent<VersionedProps<typeof v1.Events>>(EVENTS_COMPONENT_ID, () => Object.fromEntries(
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Events }]),
+));
+
+export function getEventsDictionary() {
+  return selectVersion(EVENTS_COMPONENT_ID, versions()).value.dictionary;
+}
