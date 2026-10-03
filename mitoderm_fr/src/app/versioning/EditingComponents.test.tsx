@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { fireEvent } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { checkEditPermission, clearToken, TOKEN_KEY } from "../auth/api";
 import { BeforeAfter } from "@components/BeforeAfter/v1/BeforeAfter";
 import { CTA } from "@components/CTA/v1/CTA";
 import { CookieBanner } from "@components/CookieBanner/v1/CookieBanner";
@@ -23,7 +24,17 @@ import { WhyMitoderm } from "@components/WhyMitoderm/v1/WhyMitoderm";
 import { hotspots } from "@data/hotspots";
 import { products, productLines } from "@data/products";
 import { renderWithLanguage } from "@test/renderWithLanguage";
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(async () => {
+  localStorage.setItem(TOKEN_KEY, "jwt-for-test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  await checkEditPermission();
+});
+
+afterEach(() => {
+  clearToken();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 const examples: [string, ReactNode][] = [
   ["BeforeAfter", <BeforeAfter />], ["CTA", <CTA />], ["CookieBanner", <CookieBanner />],

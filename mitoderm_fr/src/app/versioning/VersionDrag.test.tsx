@@ -1,9 +1,12 @@
 import { createEvent, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import configuredVersions from "./component-versions.json";
+import { applyVersionConfig } from "./versions";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { VersionControl } from "./VersionControl";
 
 beforeEach(() => {
+  applyVersionConfig({ ...configuredVersions, Footer: "v4" });
   vi.stubGlobal("PointerEvent", class extends MouseEvent {
     pointerId: number;
     constructor(type: string, init: PointerEventInit = {}) {
@@ -15,7 +18,7 @@ beforeEach(() => {
 
 function setup() {
   const close = vi.fn();
-  const view = renderWithLanguage(<VersionControl componentId="Footer" versions={["v1", "v2", "v3"]} onClose={close} />);
+  const view = renderWithLanguage(<VersionControl componentId="Footer" versions={["v1", "v2", "v3", "v4"]} onClose={close} />);
   const row = screen.getByRole("combobox").closest(".version-tools-row") as HTMLElement;
   vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ left: 100, top: 100, width: 300, height: 60, right: 400, bottom: 160, x: 100, y: 100, toJSON() {} });
   row.setPointerCapture = vi.fn();
@@ -38,15 +41,20 @@ it("moves the panel from its label, ignores other pointers and stops on release"
   expect(row.style.transform).toBe("translate(50px, 30px)");
 });
 
-it.each(["pointerCancel", "lostPointerCapture"])("keeps the panel in the viewport and stops on %s", (event) => {
-  const { row } = setup();
-  fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
-  fireEvent.pointerMove(row, { pointerId: 1, clientX: -1000, clientY: -1000 });
-  expect(row.style.transform).toBe("translate(-100px, -100px)");
-  fireEvent[event](row, { pointerId: 1 });
-  fireEvent.pointerMove(row, { pointerId: 1, clientX: 200, clientY: 200 });
-  expect(row.style.transform).toBe("translate(-100px, -100px)");
-});
+it.each(["pointerCancel", "lostPointerCapture"] as const)(
+  "keeps the panel in the viewport and stops on %s",
+  (event) => {
+    const { row } = setup();
+    fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
+    fireEvent.pointerMove(row, { pointerId: 1, clientX: -1000, clientY: -1000 });
+    expect(row.style.transform).toBe("translate(-100px, -100px)");
+
+    fireEvent[event](row, { pointerId: 1 });
+
+    fireEvent.pointerMove(row, { pointerId: 1, clientX: 200, clientY: 200 });
+    expect(row.style.transform).toBe("translate(-100px, -100px)");
+  }
+);
 
 it("preserves select and close-icon interaction without starting a drag", async () => {
   const { row, close, view } = setup();

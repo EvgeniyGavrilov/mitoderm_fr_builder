@@ -8,6 +8,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { motion } from "motion/react";
 import { Link, useLocation } from "react-router";
+import { checkEditPermission, clearToken, TOKEN_KEY } from "../auth/api";
 import { Footer } from "@components/Footer";
 import { Button } from "@components/ui/button";
 import { Table, TableBody, TableCell, TableRow } from "@components/ui/table";
@@ -16,9 +17,18 @@ import { EditableText } from "./EditableText";
 import { createVersionedComponent } from "./VersionedComponent";
 import { setComponentVersion } from "./versions";
 
-beforeEach(() => applyVersionConfig({ ...configuredVersions, Sample: "v1", LinkedText: "v1" }));
+beforeEach(async () => {
+  applyVersionConfig({ ...configuredVersions, Sample: "v1", LinkedText: "v1" });
+  localStorage.setItem(TOKEN_KEY, "jwt-for-test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  await checkEditPermission();
+});
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  clearToken();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 function developerMode() { vi.stubEnv("MODE", "versions"); vi.stubEnv("DEV", true); }
 function highlight(node: HTMLElement) {
   fireEvent.doubleClick(node);
@@ -153,6 +163,7 @@ it("highlights compound text once and resolves localized data values", () => {
 });
 
 it.each([{ dev: true, mode: "development" }, { dev: false, mode: "versions" }])("does not add editing affordances in $mode with DEV=$dev", ({ dev, mode }) => {
+  clearToken();
   vi.stubEnv("DEV", dev); vi.stubEnv("MODE", mode);
   const view = renderWithLanguage(<EditableText as="h2" translationKey="footer.company" className="title" />);
   const node = view.component.getByRole("heading");

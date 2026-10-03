@@ -57,35 +57,9 @@ function EditableTextImpl<T extends ElementType = "span">({
   const content = translationKey !== undefined ? language!.t(translationKey) : localized !== undefined ? language!.tr(localized) : children;
   useEffect(() => () => releaseText(identity), [identity, enabled, translationKey, localized]);
 
-  // Clear underlying input/textarea when editing is enabled or this element
-  // becomes the selected editable target. Preserve the previous value in
-  // a data attribute and restore it once editing is fully disabled.
-  useEffect(() => {
-    const node = anchor.current;
-    if (!node) return;
-    if (!(node instanceof HTMLInputElement) && !(node instanceof HTMLTextAreaElement)) return;
-
-    const shouldClear = Boolean(enabled || selected);
-    if (shouldClear) {
-      // Only stash the original value once.
-      if (node.dataset.editableOldValue === undefined) node.dataset.editableOldValue = node.value;
-      try { node.value = ""; } catch (e) { /* ignore DOM write failures */ }
-    } else {
-      const prev = node.dataset.editableOldValue;
-      if (prev !== undefined) {
-        try { node.value = prev; } catch (e) { /* ignore */ }
-        delete node.dataset.editableOldValue;
-      }
-    }
-
-    return () => {
-      const prev = node.dataset.editableOldValue;
-      if (prev !== undefined) {
-        try { node.value = prev; } catch (e) { /* ignore */ }
-        delete node.dataset.editableOldValue;
-      }
-    };
-  }, [enabled, selected]);
+  // Preserve the live input/textarea value across inspection and inline editing.
+  // A read-only inspection state should never blank out the form; editing is
+  // handled by the actual browser value while the element remains selected.
 
   // Подсвечиваем отсутствие ключа только после подтверждённого входа в редактор.
   const baseClass = enabled ? editingTextClass(selected, props.className, inline) : props.className;

@@ -1,10 +1,21 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { checkEditPermission, clearToken, TOKEN_KEY } from "@app/auth/api";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { LanguageSwitcher, LANGUAGE_SWITCHER_COMPONENT_ID } from "./index";
 import { readVersions } from "@app/versioning/versions";
 
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(async () => {
+  localStorage.setItem(TOKEN_KEY, "jwt-for-test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  await checkEditPermission();
+});
+
+afterEach(() => {
+  clearToken();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 it("switches to v2, clears text selection, and retains the selected language", async () => {
   vi.stubEnv("DEV", true);
@@ -25,11 +36,12 @@ it("switches to v2, clears text selection, and retains the selected language", a
   expect(next).not.toHaveClass("editable-text--active");
   expect(next).toHaveTextContent("RU");
   expect(readVersions()[LANGUAGE_SWITCHER_COMPONENT_ID]).toBe("v2");
-  expect(screen.queryByRole("combobox")).toBeNull();
-  expect(document.querySelector(".version-control-highlight")).toBeNull();
+  const selector = screen.getByRole("combobox", { name: "Версия компонента: LanguageSwitcher" });
+  expect(selector).toHaveValue("v2");
+  expect(document.querySelector(".version-control-highlight")).not.toBeNull();
   expect(view.target.querySelector('[data-text-selected="true"]')).toBeNull();
   await view.user.click(next);
-  expect(next).toHaveAttribute("aria-expanded", "true");
+  expect(next).toHaveAttribute("aria-expanded", "false");
   fireEvent.mouseDown(document.body);
   expect(next).toHaveAttribute("aria-expanded", "false");
 });

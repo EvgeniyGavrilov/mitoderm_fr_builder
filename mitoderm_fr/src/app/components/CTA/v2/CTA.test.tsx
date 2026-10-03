@@ -1,5 +1,8 @@
+vi.mock("@app/auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
+
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
+import { checkEditPermission, clearToken, TOKEN_KEY } from "@app/auth/api";
 import { CTA as VersionedCTA, getCTADictionary } from "@components/CTA";
 import { Footer } from "@components/Footer";
 import { setComponentVersion } from "@app/versioning/versions";
@@ -10,8 +13,17 @@ import { renderWithLanguage } from "@test/renderWithLanguage";
 import { translationChecks, languageCycle } from "@test/translationChecks";
 const checks = translationChecks("CTA", source);
 
-beforeEach(() => setComponentVersion("CTA", "v2"));
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(async () => {
+  setComponentVersion("CTA", "v2");
+  localStorage.setItem(TOKEN_KEY, "jwt-for-test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  await checkEditPermission();
+});
+afterEach(() => {
+  clearToken();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 import { getDictionary } from "@i18n/dictionaries";
 

@@ -1,5 +1,6 @@
 // Здесь проверяем механику редактора; реальный вход проверяется в auth/LoginOverlay.test.tsx.
 vi.mock("../auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
+import { checkEditPermission, clearToken, TOKEN_KEY } from "../auth/api";
 import { applyVersionConfig } from "./versions";
 import configuredVersions from "./component-versions.json";
 import { useState } from "react";
@@ -14,9 +15,19 @@ import { Home } from "@pages/Home";
 import { ProductShowcase } from "@components/ProductShowcase";
 import { products } from "@data/products";
 
-beforeEach(() => applyVersionConfig({ ...configuredVersions, Form: "v1", Fields: "v1", PageWithoutEditor: "v1" }));
+beforeEach(async () => {
+  applyVersionConfig({ ...configuredVersions, Footer: "v3", Form: "v1", Fields: "v1", PageWithoutEditor: "v1" });
+  localStorage.setItem(TOKEN_KEY, "jwt-for-test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  await checkEditPermission();
+  dev();
+});
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  clearToken();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 function dev() { vi.stubEnv("DEV", true); vi.stubEnv("MODE", "versions"); }
 function inspect(node: HTMLElement) {
   fireEvent.pointerMove(node, { ctrlKey: true });

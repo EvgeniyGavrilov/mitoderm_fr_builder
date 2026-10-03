@@ -1,5 +1,8 @@
+vi.mock("@app/auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
+
 import { afterEach, it, expect, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
+import { checkEditPermission, TOKEN_KEY } from "@app/auth/api";
 import { Footer as VersionedFooter, getFooterDictionary } from "@components/Footer";
 import { footerDictionary } from "./Footer.dict";
 import { footerFixtures } from "./Footer.fixtures";
@@ -40,6 +43,9 @@ it("offers v4 in the selector and preserves editable text and external link secu
   fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
   await view.user.selectOptions(screen.getByRole("combobox", { name: "Component version: Footer" }), "v4");
   expect(view.component.getByRole("contentinfo")).toHaveAttribute("data-version", "v4");
+  localStorage.setItem(TOKEN_KEY, "jwt-for-test");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  await act(async () => { await checkEditPermission(); });
   const tagline = view.component.getByText(/Advanced exosome/);
   fireEvent.doubleClick(tagline);
   expect(tagline).toHaveClass("editable-text--active");
