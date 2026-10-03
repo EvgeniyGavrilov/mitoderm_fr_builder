@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -67,7 +68,7 @@ func (s *Service) RequireEditor(next http.Handler) http.Handler {
 			return
 		}
 		// Только после всех проверок запускаем исходный обработчик.
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userContextKey{}, user)))
 	})
 }
 
@@ -76,4 +77,13 @@ func writeJSON(w http.ResponseWriter, value any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(value)
+}
+
+// Приватный тип ключа исключает совпадение с ключами других middleware.
+type userContextKey struct{}
+
+// CurrentUser возвращает только пользователя, которого проверил RequireEditor.
+func CurrentUser(r *http.Request) (User, bool) {
+	user, ok := r.Context().Value(userContextKey{}).(User)
+	return user, ok
 }

@@ -9,7 +9,9 @@ import (
 
 // User — запись временной базы. Пароль хранится только как bcrypt-хеш.
 type User struct {
-	Login        string
+	Login string
+	// Email пользователя редактора, не аккаунта OpenAI.
+	Email        string
 	PasswordHash []byte
 	CanEdit      bool
 }
@@ -27,7 +29,14 @@ type MemoryUsers struct {
 // NewLocalUsers заполняет имитацию БД тестовым пользователем.
 // Это данные для локальной разработки, а не учётная запись production.
 func NewLocalUsers() (*MemoryUsers, error) {
-	return NewMemoryUsers("editor", "editor-local-123")
+	users, err := NewMemoryUsers("editor", "editor-local-123")
+	if err != nil {
+		return nil, err
+	}
+	user := users.users["editor"]
+	user.Email = "editor@example.com"
+	users.users["editor"] = user
+	return users, nil
 }
 
 // NewMemoryUsers создаёт запись пользователя; login и password здесь — данные БД.

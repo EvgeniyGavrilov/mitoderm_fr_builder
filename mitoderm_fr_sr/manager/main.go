@@ -69,26 +69,22 @@ func main() {
 	configPath := filepath.Join(workspace, "src", "app", "versioning", "component-versions.json")
 	// Читает необязательную переменную окружения с путём к исполняемому файлу Codex. Это путь, не API-ключ.
 	binary := os.Getenv("CODEX_BIN")
-	// Проверяет, задан ли CODEX_BIN. При пустом значении ниже используется имя codex из PATH.
+	// Проверяет, задан ли CODEX_BIN. При пустом значении используется установка проекта.
 	if binary == "" {
-		// Если путь явно не задан, операционная система будет искать codex через PATH.
-		binary = "codex"
+		// Бинарник установлен рядом с приложениями и не зависит от расширения IDE.
+		binary = filepath.Join(filepath.Dir(workspace), "agents", "node_modules", ".bin", "codex")
 	}
 	// Создаёт состояние Go-сервиса агента. Дочерний процесс здесь ещё не запускается.
-	codex := agent.New(workspace, binary)
+	codex := agent.NewUsers(workspace, binary, filepath.Join(filepath.Dir(workspace), "agent-data"))
 	// Планирует завершение дочернего Codex при выходе из main.
 	defer codex.Close()
-	// Создаёт отдельный маршрутизатор для endpoint-ов агента.
-	agentMux := http.NewServeMux()
-	// Добавляет обработчики state, connect, message, interrupt и approval в маршрутизатор агента.
-	codex.Register(agentMux)
 
 	// Создаёт HTTP-маршрутизатор: он выбирает обработчик по методу и пути запроса.
 	mux := http.NewServeMux()
 	// Регистрирует вход и проверку права редактирования.
 	authorization.Register(mux)
 	// Запросы агента требуют локального адреса и действующего JWT редактора.
-	mux.Handle("/api/agent/", localAgentOnly(authorization.RequireEditor(agentMux)))
+	mux.Handle("/api/agent/", localAgentOnly(authorization.RequireEditor(codex)))
 
 	// Начинает регистрацию HTTP-обработчика; ниже переданы метод/путь и функция.
 	mux.Handle(

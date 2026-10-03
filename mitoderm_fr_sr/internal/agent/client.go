@@ -19,6 +19,7 @@ import (
 	// Импорт: Запуск внешнего процесса Codex или Git.
 	"os/exec"
 	// Импорт: Mutex для защиты совместно используемого состояния.
+	"strings"
 	"sync"
 )
 
@@ -63,9 +64,21 @@ type client struct {
 }
 
 // startClient — Запускает app-server и goroutine чтения его stdout.
-func startClient(binary, workspace string, event func(packet), exited func(error)) (*client, error) {
+func startClient(binary, workspace string, event func(packet), exited func(error), homes ...string) (*client, error) {
 	// Описывает запуск Codex с аргументом app-server. Shell не используется, текст пользователя не превращается в командную строку.
 	cmd := exec.Command(binary, "app-server")
+	// Изолируем авторизацию от расширения и от других пользователей.
+	if len(homes) > 0 && homes[0] != "" {
+		cmd.Args = append(cmd.Args, "-c", `cli_auth_credentials_store="file"`)
+		for _, item := range os.Environ() {
+			name, _, _ := strings.Cut(item, "=")
+			// Не подмешиваем общую авторизацию из окружения Go.
+			if name != "CODEX_HOME" && name != "OPENAI_API_KEY" && name != "CODEX_API_KEY" && name != "CODEX_ACCESS_TOKEN" {
+				cmd.Env = append(cmd.Env, item)
+			}
+		}
+		cmd.Env = append(cmd.Env, "CODEX_HOME="+homes[0])
+	}
 	// Задаёт рабочую директорию дочернего процесса. Само по себе cwd не является sandbox.
 	cmd.Dir = workspace
 	// Направляет диагностические сообщения Codex в терминал сервиса, отдельно от stdout с JSONL.

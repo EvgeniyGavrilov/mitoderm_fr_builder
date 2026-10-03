@@ -19,3 +19,12 @@
 .agent-chat form { padding: 12px; border-top: 1px solid #444; }
 .agent-chat textarea { width: 100%; min-height: 80px; resize: vertical; max-height: 180px; background: #222; color: inherit; border: 1px solid #555; border-radius: 8px; padding: 10px; }
 .agent-chat footer { margin-top: 8px; font-size: 12px; }
+
+/* Запасная ссылка входа остаётся узнаваемой и при наведении, и с клавиатуры. */
+.agent-chat .agent-login-link {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px;
+  color: #f3d58b; border: 1px solid currentColor; border-radius: 6px;
+  text-decoration: underline; text-underline-offset: 3px; font-weight: 600;
+}
+.agent-chat .agent-login-link:hover { background: rgb(243 213 139 / 12%); }
+.agent-chat .agent-login-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

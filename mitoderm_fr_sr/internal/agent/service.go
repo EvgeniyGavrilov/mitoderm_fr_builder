@@ -42,6 +42,9 @@ type Approval struct {
 
 // State — снимок беседы для интерфейса. Поля читаются и изменяются под Service.mu.
 type State struct {
+	// Авторизация относится к папке пользователя, не к JWT редактора.
+	Account *Account `json:"account,omitempty"`
+	Login   *Login   `json:"login,omitempty"`
 	// Идентификатор беседы Codex. Одна беседа включает несколько turn. Тег json определяет имя поля в JSON, а не в Go.
 	ThreadID string `json:"threadId"`
 	// Есть ли активная задача; служит для блокировки параллельного запуска. Тег json определяет имя поля в JSON, а не в Go.
@@ -58,7 +61,7 @@ type State struct {
 	Error string `json:"error,omitempty"`
 }
 
-// Service — одна локальная беседа Codex и не более одной активной задачи на workspace.
+// Service — одна беседа Codex и не более одной активной задачи в этой беседе.
 type Service struct {
 	// Mutex для совместного состояния, которое используют HTTP goroutine и reader Codex.
 	mu sync.Mutex
@@ -68,6 +71,10 @@ type Service struct {
 	client *client
 	// Два строковых поля: рабочая папка frontend и путь/имя исполняемого Codex.
 	workspace, binary string
+	// Папка авторизации конкретного пользователя; устанавливается при создании.
+	home string
+	// Последнее завершение входа может прийти раньше ответа login/start.
+	loginCompletedID string
 	// Снимок данных, который сериализуется в HTTP state.
 	state State
 	// Идентификатор текущей задачи для адресной остановки.
@@ -112,6 +119,10 @@ func (s *Service) event(p packet) {
 	s.mu.Lock()
 	// Откладывает освобождение блокировку общего состояния. Это выполнится при выходе из функции.
 	defer s.mu.Unlock()
+	if p.Method == "account/login/completed" {
+		s.loginEvent(p)
+		return
+	}
 	// В event наличие id означает обратный запрос Codex, на который он ожидает ответ, а не просто уведомление.
 	if len(p.ID) > 0 {
 		// Распознаёт два поддержанных запроса разрешений: запуск команды и изменение файлов.
@@ -285,52 +296,8 @@ func (s *Service) connect(ctx context.Context) error {
 	if connected {
 		return nil
 	}
-	// После неудачного ранее созданного клиента требуется перезапуск Go, а не скрытая замена сессии.
-	if c != nil {
-		// Возвращает понятное требование перезапуска: reconnect/resume в этом прототипе отсутствует.
-		return errors.New("Codex disconnected. Restart the Go service to start a new session")
-	}
-	// Запускает транспорт и передаёт callbacks: события и обработчик завершения процесса.
-	c, err := startClient(s.binary, s.workspace, s.event, func(err error) {
-		// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
-		s.mu.Lock()
-		// Откладывает освобождение блокировку общего состояния. Это выполнится при выходе из функции.
-		defer s.mu.Unlock()
-		// Помечает потерю соединения с дочерним Codex.
-		s.state.Connected = false
-		// Разрешает отправку следующего сообщения.
-		s.state.Busy = false
-		// Убирает запросы разрешений, которые больше не относятся к активной задаче.
-		s.state.Approvals = []Approval{}
-		// Записывает базовое сообщение об остановке процесса.
-		s.state.Error = "Codex app-server stopped"
-		// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
-		if err != nil {
-			// Дополняет сообщение конкретной причиной завершения процесса.
-			s.state.Error += ": " + err.Error()
-		}
-	})
-	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
+	c, err := s.ensureClient(ctx, c)
 	if err != nil {
-		// Оборачивает ошибку старта, подсказывая проверить путь к CLI.
-		return fmt.Errorf("start Codex (check CODEX_BIN): %w", err)
-	}
-	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
-	s.mu.Lock()
-	// Сохраняет запущенный транспорт в сервисе для последующих HTTP-запросов.
-	s.client = c
-	// Освобождает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
-	s.mu.Unlock()
-	// Представляет приложение Codex и ждёт ответа на initialize. Здесь ещё нет запроса модели.
-	if err = c.call(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "mitoderm_editor", "title": "Mitoderm Editor", "version": "0.1.0"}}, nil); err != nil {
-		// Завершает транспортный процесс, если продолжение работы не имеет смысла.
-		c.close()
-		return err
-	}
-	// Отправляет подтверждение готовности клиента без id, то есть без ожидания отдельного ответа.
-	if err = c.send(map[string]any{"method": "initialized", "params": map[string]any{}}); err != nil {
-		// Завершает транспортный процесс, если продолжение работы не имеет смысла.
-		c.close()
 		return err
 	}
 	// Создаёт структуру для полей результата RPC, которые понадобятся дальше.
@@ -542,3 +509,58 @@ func respond(w http.ResponseWriter, v any) {
 
 // Register — Публичная точка регистрации маршрутов; делегирует работу внутреннему методу routes.
 func (s *Service) Register(mux *http.ServeMux) { s.routes(mux) }
+
+// ensureClient запускает только транспорт и handshake, без беседы или запроса модели.
+// Вызывающий код держит connectMu.
+func (s *Service) ensureClient(ctx context.Context, c *client) (*client, error) {
+	// После неудачного ранее созданного клиента требуется перезапуск Go, а не скрытая замена сессии.
+	if c != nil {
+		// Возвращает понятное требование перезапуска: reconnect/resume в этом прототипе отсутствует.
+		return c, nil
+	}
+	// Запускает транспорт и передаёт callbacks: события и обработчик завершения процесса.
+	c, err := startClient(s.binary, s.workspace, s.event, func(err error) {
+		// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
+		s.mu.Lock()
+		// Откладывает освобождение блокировку общего состояния. Это выполнится при выходе из функции.
+		defer s.mu.Unlock()
+		// Помечает потерю соединения с дочерним Codex.
+		s.state.Connected = false
+		// Разрешает отправку следующего сообщения.
+		s.state.Busy = false
+		// Убирает запросы разрешений, которые больше не относятся к активной задаче.
+		s.state.Approvals = []Approval{}
+		// Записывает базовое сообщение об остановке процесса.
+		s.state.Error = "Codex app-server stopped"
+		// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
+		if err != nil {
+			// Дополняет сообщение конкретной причиной завершения процесса.
+			s.state.Error += ": " + err.Error()
+		}
+	}, s.home)
+	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
+	if err != nil {
+		// Оборачивает ошибку старта, подсказывая проверить путь к CLI.
+		return nil, fmt.Errorf("start Codex (check CODEX_BIN): %w", err)
+	}
+	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
+	s.mu.Lock()
+	// Сохраняет запущенный транспорт в сервисе для последующих HTTP-запросов.
+	s.client = c
+	// Освобождает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
+	s.mu.Unlock()
+	// Представляет приложение Codex и ждёт ответа на initialize. Здесь ещё нет запроса модели.
+	if err = c.call(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "mitoderm_editor", "title": "Mitoderm Editor", "version": "0.1.0"}}, nil); err != nil {
+		// Завершает транспортный процесс, если продолжение работы не имеет смысла.
+		c.close()
+		return nil, err
+	}
+	// Отправляет подтверждение готовности клиента без id, то есть без ожидания отдельного ответа.
+	if err = c.send(map[string]any{"method": "initialized", "params": map[string]any{}}); err != nil {
+		// Завершает транспортный процесс, если продолжение работы не имеет смысла.
+		c.close()
+		return nil, err
+	}
+
+	return c, nil
+}

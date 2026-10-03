@@ -1,0 +1,8 @@
+{
+  "name": "mitoderm-agent-binaries",
+  "private": true,
+  "description": "Отдельные CLI-зависимости редактора, вне расширений IDE",
+  "dependencies": {
+    "@openai/codex": "0.159.2"
+  }
+}

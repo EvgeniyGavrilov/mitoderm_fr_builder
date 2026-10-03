@@ -1,3 +1,5 @@
+import { AccountControls, type CodexAccount, type CodexLogin } from "./AccountControls";
+import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
 import { useEffect, useRef, useState } from "react";
 import { Bot, Send, Square, X } from "lucide-react";
@@ -5,6 +7,7 @@ import "./AgentChat.css";
 
 type Approval = { id: string; method: string; details: unknown };
 export type AgentState = {
+  account?: CodexAccount | null; login?: CodexLogin | null;
   threadId: string; connected: boolean; busy: boolean; error?: string;
   messages: { id: string; role: string; text: string }[];
   activities: string[]; approvals: Approval[];
@@ -31,6 +34,14 @@ export function AgentChat() {
   const busyRequest = useRef(false);
   const transcript = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  // Ответ старого polling не должен вернуть аккаунт после logout.
+  const revision = useRef(0);
+
+  useEffect(() => {
+    const clear = () => { revision.current++; setState(initial); setDraft(""); setOpen(false); };
+    window.addEventListener(AUTH_LOST_EVENT, clear);
+    return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
+  }, []);
 
   useEffect(() => {
     const show = (event: Event) => {
@@ -48,8 +59,10 @@ export function AgentChat() {
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
+        if (busyRequest.current) return false;
+        const expected = revision.current;
         const next = await agentRequest("state", undefined, controller.signal);
-        if (!controller.signal.aborted) { setState(next); setOffline(false); }
+        if (!controller.signal.aborted && expected === revision.current) { setState(next); setOffline(false); }
       } catch { if (!controller.signal.aborted) setOffline(true); }
       finally { if (!controller.signal.aborted) timer = setTimeout(poll, 700); }
     };
@@ -63,13 +76,17 @@ export function AgentChat() {
   }, [state.messages, open]);
 
   const run = async (path: string, body: unknown = {}) => {
-    if (busyRequest.current) return;
-    busyRequest.current = true; setPending(true); setError("");
+    if (busyRequest.current) return false;
+    busyRequest.current = true;
+    const operation = ++revision.current;
+    setPending(true); setError("");
     try {
       await agentRequest(path, body);
-      if (path === "message") setDraft("");
-      setState(await agentRequest("state"));
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+      if (path === "message" || path === "logout") setDraft("");
+      const next = await agentRequest("state");
+      if (operation === revision.current) setState(next);
+      return operation === revision.current;
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; }
     finally { busyRequest.current = false; setPending(false); }
   };
 
@@ -79,7 +96,7 @@ export function AgentChat() {
     <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
     {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
-    {!state.connected && <div className="agent-connect"><p>Используется установленный Codex CLI. Перед подключением выполните <code>codex login</code> на машине сервера.</p><button disabled={pending || offline} onClick={() => void run("connect")}>{pending ? "Подключение…" : "Подключить Codex"}</button></div>}
+    <AccountControls account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
     <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {
       const node = transcript.current!; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60;
     }}>

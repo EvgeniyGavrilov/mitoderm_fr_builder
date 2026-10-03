@@ -34,16 +34,12 @@ Pkgsite работает до Ctrl+C и не экспортирует стати
 make -C mitoderm_fr_sr install
 
 # Запустить Go API и frontend с редактором в одном терминале
-CODEX_BIN="/absolute/path/to/codex" make -C mitoderm_fr_sr dev
+make -C mitoderm_fr_sr dev
 ```
 
-Замените путь абсолютным путём к локальному исполняемому файлу Codex.
-Добавлять его в PATH не требуется. Файл должен иметь право на выполнение.
-Авторизацию выполняйте этим же бинарником до подключения чата:
-
-```sh
-"/absolute/path/to/codex" login
-```
+Makefile устанавливает отдельный Codex из `agents/package-lock.json`.
+Расширение VS Code и глобальный PATH не используются. Вход OpenAI выполняется
+в чате: «Войти в OpenAI» → завершить вход в открывшемся окне. Беседа подключается автоматически.
 
 `dev` сначала собирает Go-сервис в `mitoderm_fr_sr/bin/manager`, затем запускает
 API на localhost:8080 и Vite (адрес выводится в терминал). `CODEX_BIN` передаётся
@@ -56,11 +52,11 @@ Makefile собирает её в `bin/dev`. Node.js и npm нужны толь�
 Раздельный запуск в двух терминалах:
 
 ```sh
-CODEX_BIN="/absolute/path/to/codex" make -C mitoderm_fr_sr run
+make -C mitoderm_fr_sr run
 make -C mitoderm_fr_sr frontend
 ```
 
-Без `CODEX_BIN` используется `codex` из PATH. Для frontend без редактора:
+Без `CODEX_BIN` используется `agents/node_modules/.bin/codex` из корня репозитория. Для frontend без редактора:
 `npm --prefix mitoderm_fr run dev`.
 Команда общего запуска frontend задана напрямую в `cmd/dev/main.go` сервиса;
 Makefile не передаёт настройки npm или режима frontend.
@@ -123,3 +119,12 @@ JWT действует один час и хранится в localStorage по�
 
 Проверка: `make -C mitoderm_fr_sr test` и
 `cd mitoderm_fr && npx vitest run src/app/auth`.
+
+## Персональная авторизация Codex
+
+CLI установлен отдельно в agents, папки пользователей — в agent-data.
+Вход OpenAI и смена аккаунта теперь доступны в чате, без общего codex login.
+Тестовый editor имеет email editor@example.com.
+Полный порядок запуска и ограничения: [agents/README.md](../agents/README.md).
+Новые файлы: internal/agent/users.go выбирает процесс по пользователю JWT,
+accounts.go выполняет account/login/start, account/read и account/logout.

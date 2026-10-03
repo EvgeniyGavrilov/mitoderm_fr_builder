@@ -1,6 +1,7 @@
 import { createElement, forwardRef, useCallback, useEffect, useRef, useState, type ForwardedRef, type Ref, type ReactElement, type ComponentPropsWithoutRef, type ElementType, type ReactNode } from "react";
 import { useOptionalLang, type Localized } from "@i18n/i18n";
 import type { DictKey } from "@i18n/dictionary";
+import { useEditorAuthenticated } from "../auth/useEditorAuthenticated";
 import { EditingAvailabilityProvider, editingTextClass, useTextEditingEnabled, useVersionInspection } from "./EditingContext";
 
 import { ACTIVATE_TEXT_EVENT, releaseText, selectText, useTextSelection } from "./textSelection";
@@ -20,6 +21,7 @@ function EditableTextImpl<T extends ElementType = "span">({
   as, editField = "text", translationKey, localized, prefix, suffix, children, ...props
 }: EditableTextProps<T>, forwardedRef: ForwardedRef<HTMLElement>) {
   const language = useOptionalLang();
+  const authenticated = useEditorAuthenticated();
   const inspecting = useVersionInspection();
   const editingAvailable = useTextEditingEnabled();
   const enabled = editingAvailable && (editField === "text" || (inspecting && (translationKey !== undefined || localized !== undefined || Boolean(props.placeholder))));
@@ -33,16 +35,16 @@ function EditableTextImpl<T extends ElementType = "span">({
     else if (forwardedRef) forwardedRef.current = node;
   }, [forwardedRef]);
   const activate = useCallback(() => {
+    if (!authenticated) return;
     const node = anchor.current;
     if (!node) return;
     // Inspection routes double-clicks here through ACTIVATE_TEXT_EVENT,
     // bypassing React mouse handlers to prevent application actions.
-    console.log("translationKey: ", translationKey);
     const style = getComputedStyle(node);
     setInline(style.display === "inline" && !["absolute", "fixed", "sticky"].includes(style.position));
     selectText(identity, node);
     node.focus({ preventScroll: true });
-  }, [identity, translationKey]);
+  }, [authenticated, identity, translationKey]);
   useEffect(() => {
     const node = anchor.current;
     if (!enabled || !node) return;
@@ -85,11 +87,9 @@ function EditableTextImpl<T extends ElementType = "span">({
     };
   }, [enabled, selected]);
 
-  // Compute class names: use the editing helper when enabled, otherwise fall
-  // back to the provided class. Always append `noTranslationKey` when the
-  // `translationKey` prop is undefined.
+  // Подсвечиваем отсутствие ключа только после подтверждённого входа в редактор.
   const baseClass = enabled ? editingTextClass(selected, props.className, inline) : props.className;
-  const finalClassName = translationKey === undefined ? [baseClass, "noTranslationKey"].filter(Boolean).join(" ") : baseClass;
+  const finalClassName = authenticated && translationKey === undefined ? [baseClass, "noTranslationKey"].filter(Boolean).join(" ") : baseClass;
 
   const element = createElement(as ?? "span", {
     ...props,
@@ -117,6 +117,10 @@ function EditableTextImpl<T extends ElementType = "span">({
         props.onClick?.(event);
       },
       onDoubleClick: (event: React.MouseEvent<HTMLElement>) => {
+        if (!authenticated) {
+          props.onDoubleClick?.(event);
+          return;
+        }
         if (!inspecting) props.onDoubleClick?.(event);
         if (event.defaultPrevented) return;
         event.preventDefault();

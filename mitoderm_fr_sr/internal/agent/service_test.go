@@ -123,6 +123,21 @@ func TestFakeCodexProcess(t *testing.T) {
 		case "initialized":
 			continue
 		// Имитирует создание беседы в fake-сервере.
+		case "account/read":
+			data, _ := os.ReadFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-account"))
+			result = map[string]any{"account": nil}
+			if len(data) > 0 {
+				result = map[string]any{"account": map[string]string{"type": "chatgpt", "email": string(data)}}
+			}
+		case "account/login/start":
+			home := os.Getenv("CODEX_HOME")
+			// Подставной аккаунт проверяет, что процесс получил именно свою папку.
+			email := filepath.Base(filepath.Dir(home))
+			_ = os.WriteFile(filepath.Join(home, "test-account"), []byte(email), 0600)
+			result = map[string]string{"loginId": "login-test", "authUrl": "https://auth.openai.com/test"}
+		case "account/login/cancel":
+		case "account/logout":
+			_ = os.Remove(filepath.Join(os.Getenv("CODEX_HOME"), "test-account"))
 		case "thread/start":
 			// Задаёт ожидаемый тестом ответ с id фиктивной беседы.
 			result = map[string]any{"thread": map[string]string{"id": "fake-thread"}}
