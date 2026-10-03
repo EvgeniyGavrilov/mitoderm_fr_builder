@@ -34,7 +34,8 @@ it("shows confirmation only for a different version and posts the component key 
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenCalledWith("/ui-builder/component-version", {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: expect.any(Headers),
+    redirect: "error",
     body: JSON.stringify({ component: FOOTER_COMPONENT_ID, version: "v2" }),
   });
   await act(async () => { resolve(new Response(null, { status: 204 })); });

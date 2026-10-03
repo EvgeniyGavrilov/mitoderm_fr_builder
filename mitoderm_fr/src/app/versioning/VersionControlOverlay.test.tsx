@@ -1,3 +1,5 @@
+// Здесь проверяем механику редактора; реальный вход проверяется в auth/LoginOverlay.test.tsx.
+vi.mock("../auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";

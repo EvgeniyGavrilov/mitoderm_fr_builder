@@ -1,3 +1,5 @@
+// Здесь проверяем механику редактора; реальный вход проверяется в auth/LoginOverlay.test.tsx.
+vi.mock("../auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
 import { applyVersionConfig } from "./versions";
 import configuredVersions from "./component-versions.json";
 import { useState } from "react";

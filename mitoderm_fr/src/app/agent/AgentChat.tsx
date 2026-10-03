@@ -1,3 +1,4 @@
+import { editorFetch } from "@app/auth/api";
 import { useEffect, useRef, useState } from "react";
 import { Bot, Send, Square, X } from "lucide-react";
 import "./AgentChat.css";
@@ -10,7 +11,7 @@ export type AgentState = {
 };
 const initial: AgentState = { threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] };
 export async function agentRequest(path: string, body?: unknown, signal?: AbortSignal) {
-  const response = await fetch(`/ui-builder/agent/${path}`, {
+  const response = await editorFetch(`/ui-builder/agent/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body), signal,

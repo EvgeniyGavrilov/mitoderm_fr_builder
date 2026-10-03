@@ -1,4 +1,6 @@
-import { ACTIVATE_TEXT_EVENT } from "./textSelection";
+import { requestEditAccess } from "../auth/access";
+import { AUTH_LOST_EVENT } from "../auth/api";
+import { ACTIVATE_TEXT_EVENT, clearTextSelection } from "./textSelection";
 
 type Target = {
   start: HTMLElement;
@@ -35,9 +37,14 @@ function key(event: KeyboardEvent) {
     if (!target) return;
     event.preventDefault();
     event.stopPropagation();
-    selected = target;
-    hovered = null;
-    notify();
+    resetSelection();
+    requestEditAccess(() => {
+      // Компонент мог исчезнуть, пока пользователь вводил пароль.
+      if (!targets.has(target)) return;
+      selected = target;
+      hovered = null;
+      notify();
+    });
     return;
   }
   if (event.key !== "Control") return;
@@ -69,8 +76,16 @@ function guard(event: Event) {
 }
 const guardedEvents = ["click", "auxclick", "dblclick", "pointerdown", "mousedown", "pointerup", "mouseup", "submit", "reset", "beforeinput", "input", "change", "keydown", "keyup", "keypress"];
 
+function resetSelection() {
+  selected = null;
+  hovered = null;
+  clearTextSelection();
+  notify();
+}
+
 function listen(add: boolean) {
   const method = add ? "addEventListener" : "removeEventListener";
+  window[method](AUTH_LOST_EVENT, resetSelection);
   window[method]("pointermove", move as EventListener, true);
   window[method]("pointerout", leave as EventListener, true);
   window[method]("blur", leave as EventListener, true);

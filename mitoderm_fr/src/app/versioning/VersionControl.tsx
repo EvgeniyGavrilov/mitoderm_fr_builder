@@ -1,3 +1,4 @@
+import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { L, useLang } from "@i18n/i18n";
@@ -42,7 +43,7 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
     setSaving(true);
     setSaveError(false);
     try {
-      const response = await fetch("/ui-builder/component-version", {
+      const response = await editorFetch("/ui-builder/component-version", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ component: componentId, version: selected }),

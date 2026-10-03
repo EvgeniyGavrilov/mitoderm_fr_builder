@@ -14,6 +14,8 @@ import (
 	"log"
 	// Импорт: Наш пакет управления Codex.
 	"mitoderm.local/service/internal/agent"
+	// JWT и локальное хранилище пользователей.
+	"mitoderm.local/service/internal/auth"
 	// Импорт: Разбор Host и порта.
 	"net"
 	// Импорт: HTTP-сервер, обработчики, запросы и коды статуса.
@@ -46,7 +48,17 @@ type UpdateVersionRequest struct {
 
 // main — Вход в Go-программу: настраивает маршруты и запускает сервер.
 func main() {
-	// Определяет абсолютный путь frontend. Именно в этой папке будет работать Codex.
+	// Создаёт локальную имитацию БД с тестовым пользователем; вход выполняется через frontend.
+	users, err := auth.NewLocalUsers()
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Один сервис проверяет JWT для всех защищённых маршрутов.
+	authorization, err := auth.New(users)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// Определяет абсолютный путь frontend для процесса Codex.
 	workspace, err := frontendRoot()
 	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
 	if err != nil {
@@ -73,18 +85,20 @@ func main() {
 
 	// Создаёт HTTP-маршрутизатор: он выбирает обработчик по методу и пути запроса.
 	mux := http.NewServeMux()
-	// Все пути /api/agent/ проходят через проверку локального запроса, затем попадают в agentMux.
-	mux.Handle("/api/agent/", localAgentOnly(agentMux))
+	// Регистрирует вход и проверку права редактирования.
+	authorization.Register(mux)
+	// Запросы агента требуют локального адреса и действующего JWT редактора.
+	mux.Handle("/api/agent/", localAgentOnly(authorization.RequireEditor(agentMux)))
 
 	// Начинает регистрацию HTTP-обработчика; ниже переданы метод/путь и функция.
-	mux.HandleFunc(
+	mux.Handle(
 		// Регистрируемый метод и путь существующего API сохранения выбранной версии.
 		"PATCH /api/component-version",
 		// Объявляет HTTP-обработчик: r содержит запрос браузера, w используется для записи ответа.
-		func(w http.ResponseWriter, r *http.Request) {
+		authorization.RequireEditor(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Передаёт запрос существующей функции записи component-versions.json; это не вызов агента.
 			updateComponentVersion(w, r, configPath)
-		},
+		})),
 	)
 
 	// Выводит адрес и рабочую папку в терминал. Сообщение печатается до фактического открытия порта.

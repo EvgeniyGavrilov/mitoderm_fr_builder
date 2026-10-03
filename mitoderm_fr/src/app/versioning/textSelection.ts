@@ -49,3 +49,6 @@ export function selectText(id: symbol, element?: HTMLElement) {
 export function releaseText(id: symbol) {
   if (active === id) setActive(null);
 }
+
+// Выход из авторизованного редактирования снимает выделение текста.
+export function clearTextSelection() { setActive(null); }
