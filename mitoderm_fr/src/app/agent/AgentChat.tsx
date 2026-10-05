@@ -1,3 +1,4 @@
+import { buildComponentPrompt, type BuilderContext } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin } from "./AccountControls";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
@@ -45,9 +46,17 @@ export function AgentChat() {
 
   useEffect(() => {
     const show = (event: Event) => {
-      const detail = (event as CustomEvent<{ componentId?: string; version?: string }>).detail;
+      const detail = (event as CustomEvent<{ builder?: BuilderContext; componentId?: string; version?: string; index?: number; before?: string; after?: string }>).detail;
       setOpen(true);
-      if (detail?.componentId) setDraft(previous => previous || `Компонент ${detail.componentId}, исходная версия ${detail.version ?? "по умолчанию"}. `);
+      if (detail?.builder) {
+        setDraft(buildComponentPrompt(detail.builder));
+      } else if (detail?.index !== undefined || detail?.before || detail?.after) {
+        const info = detail?.index !== undefined ? `index=${detail.index}` : "позиция";
+        const segment = detail?.before || detail?.after ? ` before=${detail.before ?? "start"} after=${detail.after ?? "end"}` : "";
+        setDraft(previous => previous || `Компонент ${detail?.componentId ?? "ComponentBuilder"}, ${info}${segment}. Подготовь корректное изменение для этого места в странице и сохрани контракт блока. `);
+      } else if (detail?.componentId) {
+        setDraft(previous => previous || `Компонент ${detail.componentId}, исходная версия ${detail.version ?? "по умолчанию"}. `);
+      }
     };
     window.addEventListener("mitoderm-agent-open", show);
     return () => window.removeEventListener("mitoderm-agent-open", show);

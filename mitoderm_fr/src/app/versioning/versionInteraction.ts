@@ -25,6 +25,7 @@ function find(node: Node | null) {
   return match;
 }
 function move(event: PointerEvent) {
+  if (event.type === "pointerdown" && event.button !== 0) return;
   pointer = event.target instanceof Node ? event.target : null;
   controlHeld = event.ctrlKey;
   hovered = controlHeld ? find(pointer) : null;
@@ -86,6 +87,7 @@ function resetSelection() {
 function listen(add: boolean) {
   const method = add ? "addEventListener" : "removeEventListener";
   window[method](AUTH_LOST_EVENT, resetSelection);
+  window[method]("pointerdown", move as EventListener, true);
   window[method]("pointermove", move as EventListener, true);
   window[method]("pointerout", leave as EventListener, true);
   window[method]("blur", leave as EventListener, true);

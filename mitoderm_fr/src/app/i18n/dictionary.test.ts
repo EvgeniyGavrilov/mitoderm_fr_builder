@@ -12,13 +12,13 @@ import { dataDictionary } from "./dataTranslations";
 const dictionary = getDictionary();
 
 const modules = import.meta.glob<Record<string, Dictionary>>([
-  "../components/**/*.dict.ts", "../pages/**/*.dict.ts",
+  "../components/**/*.dict.ts", "../pages/**/*.dict.ts", "../generated/**/*.dict.ts",
 ], { eager: true });
 const components = import.meta.glob([
-  "../components/**/*.tsx", "../pages/**/*.tsx", "!../**/*.test.tsx",
+  "../components/**/*.tsx", "../pages/**/*.tsx", "../generated/**/*.tsx", "!../**/*.test.tsx",
 ]);
 const activeModules = import.meta.glob<Record<string, unknown>>([
-  "../components/*/index.ts", "../pages/*/index.ts",
+  "../components/*/index.ts", "../pages/*/index.ts", "../generated/*/index.ts",
 ], { eager: true });
 
 describe("translation completeness", () => {
@@ -26,7 +26,7 @@ describe("translation completeness", () => {
     const keys = new Set<string>();
     expect(Object.keys(modules).length).toBeGreaterThan(0);
     for (const [path, module] of Object.entries(activeModules)) {
-      const dictionaries = Object.entries(module).filter(([name]) => name.startsWith("get") && name.endsWith("Dictionary"));
+      const dictionaries = Object.entries(module).filter(([name]) => name === "getDictionary" || (name.startsWith("get") && name.endsWith("Dictionary")));
       for (const [, getActiveDictionary] of dictionaries) {
         const activeDictionary = (getActiveDictionary as () => Dictionary)();
         expect(Object.values(modules).some((module) => Object.values(module).includes(activeDictionary as Dictionary)), path).toBe(true);

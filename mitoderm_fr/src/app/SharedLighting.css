@@ -1,0 +1,25 @@
+/* One continuous light field for Benefits, CTA v2 and Footer v4.
+   Other sections retain their own opaque backgrounds. Root owns the animation. */
+.mito-site {
+  position: relative;
+  isolation: isolate;
+}
+.mito-site__light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85vw 160vh at 5% 100%, var(--mito-glow-soft), transparent 75%),
+    radial-gradient(ellipse 70vw 200vh at 95% 100%, var(--mito-aura-wash, rgb(110 231 224 / 10%)), transparent 75%),
+    linear-gradient(115deg, var(--mito-black), var(--mito-ink));
+  /* Animate the one field, never transforms/coordinates in separate sections. */
+  animation: mito-shared-light 24s ease-in-out infinite alternate;
+}
+@keyframes mito-shared-light {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mito-site__light { animation: none; }
+}

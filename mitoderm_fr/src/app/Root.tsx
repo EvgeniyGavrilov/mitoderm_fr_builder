@@ -1,3 +1,4 @@
+import "./SharedLighting.css";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Navbar } from "@components/Navbar";
@@ -20,7 +21,8 @@ export function Root() {
   }, [pathname, hash]);
 
   return (
-    <div className="min-h-screen w-full" style={{ backgroundColor: "var(--mito-black)" }}>
+    <div className="mito-site min-h-screen w-full" style={{ backgroundColor: "var(--mito-black)" }}>
+      <div className="mito-site__light" aria-hidden="true" />
       <Navbar />
       <main>
         <Outlet />

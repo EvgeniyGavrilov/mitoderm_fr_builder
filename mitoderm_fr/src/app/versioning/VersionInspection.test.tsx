@@ -149,6 +149,66 @@ it("selects only one placeholder/text, translates placeholders, and restores fie
   expect(textarea).toHaveValue("draft text");
 });
 
+it("opens Codex with builder context when Ctrl highlights the plus and E is pressed on hover", () => {
+  dev();
+  const view = renderWithLanguage(<Home />);
+  const openSpy = vi.fn();
+  window.addEventListener("mitoderm-agent-open", (event) => openSpy((event as CustomEvent).detail));
+
+  fireEvent.keyDown(window, { key: "Control", code: "ControlLeft" });
+  const plus = view.target.querySelector('[aria-label^="Add block"]') as HTMLButtonElement | null;
+  expect(plus).not.toBeNull();
+
+  fireEvent.mouseEnter(plus!);
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+
+  expect(openSpy).toHaveBeenCalledWith(expect.objectContaining({
+    componentId: expect.stringContaining("ComponentBuilder"),
+    index: expect.any(Number),
+    before: expect.any(String),
+    after: expect.any(String),
+  }));
+});
+
+it("keeps the builder visible while Ctrl is held during inspection and hides on release", () => {
+  dev();
+  const view = renderWithLanguage(<Home />);
+  const text = view.target.querySelector<HTMLElement>('[data-translation-key="hero.badge"]')!;
+  expect(text).not.toBeNull();
+
+  inspect(text);
+  fireEvent.keyDown(window, { key: "Control", code: "ControlLeft" });
+  expect(view.target.querySelectorAll("[data-component-builder='true']").length).toBeGreaterThan(0);
+
+  fireEvent.keyUp(window, { key: "Control", code: "ControlLeft" });
+  expect(view.target.querySelectorAll("[data-component-builder='true']")).toHaveLength(0);
+});
+
+it("shows insertion markers between blocks while Ctrl is held and opens the builder on click", () => {
+  dev();
+  const view = renderWithLanguage(<Home />);
+  expect(view.target.querySelectorAll("[data-component-builder='true']")).toHaveLength(0);
+
+  fireEvent.keyDown(window, { key: "Control", code: "ControlLeft" });
+  expect(view.target.querySelectorAll("[data-component-builder='true']").length).toBeGreaterThan(0);
+
+  const targetNode = view.target.querySelector("main") ?? view.target.querySelector("section") ?? view.target.querySelector("body");
+  expect(targetNode).not.toBeNull();
+  fireEvent.pointerDown(targetNode!, { button: 0, ctrlKey: true });
+
+  const plus = view.target.querySelector('[aria-label^="Add block"]') as HTMLButtonElement | null;
+  expect(plus).not.toBeNull();
+  fireEvent.click(plus!);
+
+  expect(view.target.querySelector('[data-component-builder-panel="true"]')).toBeInTheDocument();
+  expect(view.target.querySelectorAll('[data-component-builder-panel="true"] button').length).toBeGreaterThan(0);
+  fireEvent.click(view.target.querySelector('[aria-label="Close component builder"]')!);
+  expect(view.target.querySelector('[data-component-builder-panel="true"]')).not.toBeInTheDocument();
+
+  fireEvent.keyUp(window, { key: "Control", code: "ControlLeft" });
+  expect(view.target.querySelectorAll("[data-component-builder='true']")).toHaveLength(0);
+});
+
 it("CTA keeps its form visible when double-clicking the submit text or placeholder in inspection", async () => {
   dev();
   const view = renderWithLanguage(<CTA />);

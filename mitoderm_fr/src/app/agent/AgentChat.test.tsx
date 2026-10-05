@@ -86,3 +86,16 @@ it("disables account switching during an active task", async () => {
   fireEvent.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
   expect(await screen.findByRole("button",{name:"Выйти из OpenAI"})).toBeDisabled();
 });
+
+it("puts builder instructions and stable insertion anchors into the draft", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
+  render(<AgentChat />);
+  act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { builder: {
+    sourceFile: "src/app/pages/Home/v1/Home.tsx", collection: "pageBlocks", afterKey: "hero", beforeKey: "spotlight",
+  } } })));
+  const draft = screen.getByRole("textbox") as HTMLTextAreaElement;
+  expect(draft.value).toContain("ComponentBuilder/README.md");
+  expect(draft.value).toContain('"afterKey": "hero"');
+  expect(draft.value).toContain('"beforeKey": "spotlight"');
+  await act(async () => {});
+});

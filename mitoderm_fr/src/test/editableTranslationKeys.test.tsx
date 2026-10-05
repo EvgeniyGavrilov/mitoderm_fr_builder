@@ -7,7 +7,7 @@ import { productLines } from "@data/products";
 import { renderWithLanguage } from "./renderWithLanguage";
 
 const sources = import.meta.glob<string>([
-  "../app/components/**/*.tsx", "../app/pages/**/*.tsx", "!../app/**/*.test.tsx",
+  "../app/components/**/*.tsx", "../app/pages/**/*.tsx", "../app/generated/**/*.tsx", "!../app/**/*.test.tsx",
 ], { eager: true, query: "?raw", import: "default" });
 
 it("passes translation identity instead of calling t/tr in rendered children or translated component props", () => {

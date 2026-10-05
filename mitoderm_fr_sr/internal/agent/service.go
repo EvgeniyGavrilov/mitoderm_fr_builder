@@ -313,7 +313,7 @@ func (s *Service) connect(ctx context.Context) error {
 		// Разрешает запись в workspace в рамках sandbox и запрос разрешений по инициативе Codex; ограничения ОС и конфигурации также действуют.
 		"cwd": s.workspace, "sandbox": "workspace-write", "approvalPolicy": "on-request",
 		// Задаёт постоянные инструкции агенту: читать правила проекта, сохранять чужие изменения, проверять код, отвечать на языке пользователя, не делать commit/push/deploy без запроса. Это инструкция модели, не системный запрет ОС.
-		"developerInstructions": "You work on the Mitoderm frontend. Read AGENTS.md, src/app/components/AI_WORKFLOW.md and the relevant component GUIDELINE.md before changes. Preserve unrelated user changes. Test relevant changes. Reply in the user's language. Ask clarification in ordinary assistant messages; this client supports command/file approvals, not interactive question tools. Do not commit, push or deploy unless explicitly asked.",
+		"developerInstructions": "You work on the Mitoderm frontend. Read AGENTS.md, src/app/components/AI_WORKFLOW.md and the relevant component GUIDELINE.md before changes. For new sections or ComponentBuilder requests, first read src/app/versioning/ComponentBuilder/README.md and all guides it links; validate the insertion anchors against the current source before editing. Preserve unrelated user changes. Test relevant changes. Reply in the user's language. Ask clarification in ordinary assistant messages; this client supports command/file approvals, not interactive question tools. Do not commit, push or deploy unless explicitly asked.",
 		// Передаёт указатель на result для заполнения из JSON-ответа thread/start.
 	}, &result)
 	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.

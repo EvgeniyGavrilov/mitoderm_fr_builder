@@ -1,0 +1,99 @@
+[
+  {
+    "componentId": "Hero",
+    "key": "hero",
+    "label": "Hero",
+    "props": {}
+  },
+  {
+    "componentId": "SpotlightImageMask",
+    "key": "spotlight",
+    "label": "Spotlight",
+    "props": {
+      "radius": 230,
+      "imgBottomSrc": "https://range-unify-55494204.figma.site/_components/v2/e257315aa58617cb87d78b7992ee2b1dc18a6239/112.c9695e2c.png",
+      "imgTopSrc": "https://range-unify-55494204.figma.site/_components/v2/e257315aa58617cb87d78b7992ee2b1dc18a6239/111.40a77c3c.png"
+    }
+  },
+  {
+    "componentId": "Intro",
+    "key": "intro",
+    "label": "Intro",
+    "props": {}
+  },
+  {
+    "componentId": "component_0f1277d1f50ee3525e4c07e5248255dc",
+    "key": "component_0f1277d1f50ee3525e4c07e5248255dc",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ProductCategories",
+    "key": "categories",
+    "label": "Product categories",
+    "props": {}
+  },
+  {
+    "componentId": "TechExplainer",
+    "key": "tech",
+    "label": "Tech explainer",
+    "props": {
+      "line": "biospicules"
+    }
+  },
+  {
+    "componentId": "WhyMitoderm",
+    "key": "why",
+    "label": "Why Mitoderm",
+    "props": {}
+  },
+  {
+    "componentId": "Philosophy",
+    "key": "philosophy",
+    "label": "Philosophy",
+    "props": {}
+  },
+  {
+    "componentId": "ProductShowcase",
+    "dataSource": "products",
+    "key": "showcase",
+    "label": "Product showcase",
+    "props": {}
+  },
+  {
+    "componentId": "Science",
+    "key": "science",
+    "label": "Science",
+    "props": {}
+  },
+  {
+    "componentId": "Trust",
+    "key": "trust",
+    "label": "Trust",
+    "props": {}
+  },
+  {
+    "componentId": "component_f6ead4e15cc0cf64a354e57538800809",
+    "key": "component_f6ead4e15cc0cf64a354e57538800809",
+    "label": "Преимущества",
+    "props": {}
+  },
+  {
+    "componentId": "component_5051df51d59365fba091bfa9cb1ab11a",
+    "key": "component_5051df51d59365fba091bfa9cb1ab11a",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "CTA",
+    "key": "cta",
+    "label": "CTA",
+    "props": {}
+  },
+  {
+    "componentId": "component_fa6ad49a34e481acacab62eff2a17a41",
+    "key": "component_fa6ad49a34e481acacab62eff2a17a41",
+    "label": "Новая секция",
+    "props": {}
+  }
+]

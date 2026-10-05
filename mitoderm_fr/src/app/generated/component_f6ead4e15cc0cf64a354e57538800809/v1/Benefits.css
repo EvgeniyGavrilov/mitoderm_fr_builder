@@ -1,0 +1,10 @@
+.mito-benefits-v1 { position: relative;  background: transparent; color: var(--mito-cream); font-family: var(--font-body); }
+.mito-benefits-v1__kicker { color: var(--mito-gold-soft); font-size: .75rem; text-transform: uppercase; letter-spacing: .18em; }
+.mito-benefits-v1__title { margin-top: 1.5rem; font-family: var(--font-display); font-size: clamp(2.3rem, 4.8vw, 4.5rem); font-weight: 400; line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; }
+.mito-benefits-v1__card { border: 1px solid var(--mito-gold-edge); border-radius: 1.25rem; background: var(--mito-panel); }
+.mito-benefits-v1__image { position: relative; aspect-ratio: 4 / 3; background: var(--mito-cream-wash); border-radius: 1.25rem 1.25rem 0 0; overflow: hidden; }
+.mito-benefits-v1__image img { width: 100%; height: 100%; object-fit: contain; padding: 1.5rem; }
+.mito-benefits-v1__number { position: absolute; top: 1.25rem; inset-inline-start: 1.25rem; z-index: 1; color: var(--mito-gold-soft); font-size: .75rem; letter-spacing: .15em; }
+.mito-benefits-v1__card-title { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mito-benefits-v1__description { margin-top: 1rem; color: var(--mito-text-strong); line-height: 1.8; overflow-wrap: anywhere; }
+@media (min-width: 1024px) { .mito-benefits-v1__card:nth-last-child(-n+2) { grid-column: span 3; } }

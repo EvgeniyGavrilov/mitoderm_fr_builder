@@ -1,0 +1,65 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { ComponentBuilder } from "../ComponentBuilder";
+import { buildComponentPrompt } from "./context";
+
+const state = vi.hoisted(() => ({ authenticated: true }));
+vi.mock("../../auth/useEditorAuthenticated", () => ({ useEditorAuthenticated: () => state.authenticated }));
+vi.mock("../../auth/access", () => ({ requestEditAccess: (callback: () => void) => callback() }));
+afterEach(() => { vi.unstubAllEnvs(); state.authenticated = true; });
+const placement = { sourceFile: "src/app/pages/Home/v1/Home.tsx", collection: "pageBlocks", after: "hero", before: "spotlight" };
+
+it("sends exact anchors and the selected rule to chat", () => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("MODE", "versions");
+  const listener = vi.fn();
+  window.addEventListener("mitoderm-agent-open", listener);
+  render(<ComponentBuilder {...placement} />);
+  fireEvent.keyDown(window, { key: "Control" });
+  fireEvent.click(screen.getByRole("button", { name: /Add block/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Full-width/ }));
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(listener.mock.calls[0][0].detail.builder).toMatchObject({
+    sourceFile: placement.sourceFile, collection: "pageBlocks", afterKey: "hero", beforeKey: "spotlight", rule: { id: "section" },
+  });
+  window.removeEventListener("mitoderm-agent-open", listener);
+});
+
+it("hides markers when logged out and on the public site", () => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("MODE", "versions");
+  state.authenticated = false;
+  const view = render(<ComponentBuilder {...placement} />);
+  fireEvent.keyDown(window, { key: "Control" });
+  expect(view.container).toBeEmptyDOMElement();
+  state.authenticated = true;
+  vi.stubEnv("DEV", false);
+  view.rerender(<ComponentBuilder {...placement} />);
+  expect(view.container).toBeEmptyDOMElement();
+});
+
+it("includes the required guide and unambiguous end boundary in the prompt", () => {
+  const prompt = buildComponentPrompt({ sourceFile: placement.sourceFile, collection: "pageBlocks", afterKey: "cta", beforeKey: null });
+  expect(prompt).toContain("ComponentBuilder/README.md");
+  expect(prompt).toContain('"beforeKey": null');
+  expect(prompt).toContain("component-versions.json");
+});
+
+it("creates a section through Go on Ctrl+E over the plus without opening AI", async () => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("MODE", "versions");
+  const fetch = vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(
+    init?.method === "POST" ? { componentId: "component_test" } : { revision: "revision-test" },
+  )));
+  vi.stubGlobal("fetch", fetch);
+  render(<ComponentBuilder {...placement} />);
+  fireEvent.keyDown(window, { key: "Control" });
+  fireEvent.mouseEnter(screen.getByRole("button", { name: /Add block/ }));
+  await act(async () => { fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true }); });
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toMatchObject({
+    pageId: "Home", expectedRevision: "revision-test",
+    placement: { afterKey: "hero", beforeKey: "spotlight" },
+  });
+  vi.unstubAllGlobals();
+});

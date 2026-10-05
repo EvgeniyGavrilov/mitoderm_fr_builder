@@ -1,3 +1,4 @@
+import { getGeneratedDictionary } from "@app/generated/registry";
 import { getNavbarDictionary } from "@components/Navbar";
 import { dataDictionary } from "./dataTranslations";
 import { getIntroDictionary } from "@components/Intro";
@@ -24,6 +25,7 @@ import { getTechExplainerDictionary } from "@components/TechExplainer";
 export function getDictionary() {
   return {
     ...dataDictionary,
+    ...getGeneratedDictionary(),
     ...getNavbarDictionary(),
     ...getIntroDictionary(),
     ...getProductSpotlightDictionary(),
