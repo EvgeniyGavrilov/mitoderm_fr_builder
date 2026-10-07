@@ -14,8 +14,6 @@
   "LanguageSwitcher": "v1",
   "Legal": "v1",
   "Logo": "v1",
-  "MyNewComponent1": "v1",
-  "MyNewComponent2": "v1",
   "Navbar": "v1",
   "PageHeader": "v1",
   "Philosophy": "v1",
@@ -29,9 +27,5 @@
   "SpotlightImageMask": "v1",
   "TechExplainer": "v1",
   "Trust": "v1",
-  "WhyMitoderm": "v1",
-  "MyNewComponent3": "v1",
-  "MyNewComponent4": "v1",
-  "MyNewComponent5": "v1",
-  "MyNewComponent6": "v1"
+  "WhyMitoderm": "v1"
 }

@@ -1,3 +1,4 @@
+import { ComponentDelete } from "./ComponentDelete";
 import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
@@ -134,6 +135,8 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         <ComponentNameEditor key={componentId} componentId={componentId}
           versions={JSON.parse(snapshot).defaults}
           onRenamed={() => { onClose?.(); window.location.reload(); }} />}
+      {Object.values(generatedIdentities).some(identity => identity.id === componentId) &&
+        <ComponentDelete key={componentId + "-delete"} componentId={componentId} onDeleted={() => { onClose?.(); window.location.reload(); }} />}
       <select
         id={id}
         value={selected}
