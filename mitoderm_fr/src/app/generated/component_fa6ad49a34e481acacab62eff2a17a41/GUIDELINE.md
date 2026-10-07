@@ -20,3 +20,7 @@ src/app/versioning/ComponentBuilder/README.md. Добавлять текст ч�
 секциями» в src/app/components/GUIDELINES.md: правила clipping, z-index, адаптивности
 и визуальных проверок обязательны. При необходимости использовать общую обёртку
 с одним слоем. Смена версии соседа не должна создавать шов или обрезать свечение.
+
+
+Файлы версии: Component.tsx, Component.css, Component.dict.ts, Component.test.tsx.
+Публичная реализация экспортируется как Component. Общие правила: ../GUIDELINE.md.

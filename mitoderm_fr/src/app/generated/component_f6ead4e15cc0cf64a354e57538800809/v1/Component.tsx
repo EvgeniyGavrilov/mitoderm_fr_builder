@@ -6,7 +6,7 @@ import renewalImage from "@imports/Gel_Packege2.png";
 import balanceImage from "@imports/NAD_.png";
 import precisionImage from "@imports/Mitopen_2.png";
 import ritualImage from "@imports/Gemini_Generated_Image_km7ukykm7ukykm7u.png";
-import "./Benefits.css";
+import "./Component.css";
 
 const cards = [
   { id: "care", image: careImage, title: "component_f6ead4e15cc0cf64a354e57538800809.care.title", description: "component_f6ead4e15cc0cf64a354e57538800809.care.description" },
@@ -16,7 +16,7 @@ const cards = [
   { id: "ritual", image: ritualImage, title: "component_f6ead4e15cc0cf64a354e57538800809.ritual.title", description: "component_f6ead4e15cc0cf64a354e57538800809.ritual.description" },
 ] as const;
 
-export function Benefits() {
+export function Component() {
   const headingId = useId();
   const { t } = useLang();
   return (
@@ -45,5 +45,4 @@ export function Benefits() {
   );
 }
 
-// Keep the generated registry's public contract.
-export { Benefits as Component };
+

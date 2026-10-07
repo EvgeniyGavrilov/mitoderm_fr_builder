@@ -13,3 +13,7 @@ src/app/versioning/ComponentBuilder/README.md. Добавлять текст ч�
 ключи перевода с namespace ID из identity.json, значения через L(en, ru, he).
 До добавления текста словарь пуст: две копии не создают дубликаты ключей.
 Сохранить экспорт Component, getDictionary, getVersions и совместимость props.
+
+
+Файлы версии: Component.tsx, Component.css, Component.dict.ts, Component.test.tsx.
+Публичная реализация экспортируется как Component. Общие правила: ../GUIDELINE.md.

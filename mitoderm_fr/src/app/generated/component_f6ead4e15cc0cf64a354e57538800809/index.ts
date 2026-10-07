@@ -11,4 +11,4 @@ export const Component = createVersionedComponent<Record<string, never>>(COMPONE
 export function getDictionary() { return selectVersion(COMPONENT_ID, versions()).value.dictionary; }
 export function getVersions() { return Object.keys(versions()); }
 
-export { Component as Benefits };
+

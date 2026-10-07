@@ -4,7 +4,7 @@
 EN Placeholder text, HE טקסט לדוגמה. Названия тем — декоративные, без клинических обещаний.
 Изначально пустая v1 заполнена по запросу; новых версий не добавлено.
 
-Публичные экспорты Component, Benefits, COMPONENT_ID, getDictionary, getVersions.
+Публичные экспорты Component, COMPONENT_ID, getDictionary, getVersions.
 Props отсутствуют (Record<string, never>), callbacks/ref/state/effects нет.
 ID из identity.json постоянный. Home/components-list.json: существующий блок между
 trust и cta, label «Преимущества». Реестр и словарь подключаются автоматически.
@@ -28,7 +28,7 @@ blockId kicker, title; care/renewal/balance/precision/ritual + title/description
 База: mitoderm_fr, commit 9dd2ea5c740e710bf8753222fe2b368e468d0ca1.
 Область: дизайн/контент существующей пустой v1; публичный API сохранён.
 
-Проверки: Benefits.test.tsx — публичный рендер EN/RU/HE, пять карточек/изображений,
+Проверки: Component.test.tsx — публичный рендер EN/RU/HE, пять карточек/изображений,
 описания RU, регистрация и выделение отдельных текстовых блоков.
 Также dictionary.test.ts, editableTranslationKeys.test.tsx, npm run build.
 Браузерная приёмка: 320/390/768/1024/1440px, HE RTL, reduced motion,
@@ -36,3 +36,7 @@ Ctrl+E и выделение, отсутствие горизонтальног�
 
 
 Shared lighting: the active CTA v2, Footer v4 and Benefits v1 use the single Root layer in src/app/SharedLighting.css. Keep their section backgrounds transparent. Do not recreate local glows/orbits; other versions may retain opaque backgrounds. The layer is non-interactive and honors reduced motion.
+
+
+Файлы версии: Component.tsx, Component.css, Component.dict.ts, Component.test.tsx.
+Публичная реализация экспортируется как Component. Общие правила: ../GUIDELINE.md.
