@@ -6,7 +6,7 @@ export default mergeConfig(viteConfig, defineConfig({
     globals: true, 
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "templates/**/*.test.{ts,tsx}"],
     clearMocks: true,
     restoreMocks: true,
     // Avoid starting a jsdom worker per CPU on machines with many cores.

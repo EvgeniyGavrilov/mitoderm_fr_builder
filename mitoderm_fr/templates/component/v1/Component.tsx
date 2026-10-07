@@ -2,3 +2,4 @@
 export function Component() {
   return <section className="min-h-24" />;
 }
+import "./Component.css";

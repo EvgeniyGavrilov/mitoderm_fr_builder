@@ -35,8 +35,13 @@ func TestGenerate(t *testing.T) {
 	if !strings.Contains(string(plan.Versions), `"`+plan.ComponentID+`": "v1"`) || !strings.Contains(string(plan.Versions), `"CTA": "v2"`) {
 		t.Fatal(string(plan.Versions))
 	}
-	if len(plan.Files) != 5 || !strings.Contains(plan.Files["src/app/generated/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
+	if len(plan.Files) != 7 || !strings.Contains(plan.Files["src/app/generated/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
 		t.Fatal("missing scaffold")
+	}
+	for _, name := range []string{"Component.tsx", "Component.css", "Component.dict.ts", "Component.test.tsx"} {
+		if _, exists := plan.Files["src/app/generated/"+plan.ComponentID+"/v1/"+name]; !exists {
+			t.Fatalf("missing neutral template file: %s", name)
+		}
 	}
 	// Вторая вставка того же шаблона получает новый ID, не изменяя первую.
 	request.ExpectedRevision = Revision(plan.List)
