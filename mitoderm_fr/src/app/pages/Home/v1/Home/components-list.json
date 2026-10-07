@@ -6,6 +6,12 @@
     "props": {}
   },
   {
+    "componentId": "MyNewComponent1",
+    "key": "MyNewComponent1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "SpotlightImageMask",
     "key": "spotlight",
     "label": "Spotlight",
@@ -16,14 +22,20 @@
     }
   },
   {
+    "componentId": "MyNewComponent4",
+    "key": "MyNewComponent4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "Intro",
     "key": "intro",
     "label": "Intro",
     "props": {}
   },
   {
-    "componentId": "component_0f1277d1f50ee3525e4c07e5248255dc",
-    "key": "component_0f1277d1f50ee3525e4c07e5248255dc",
+    "componentId": "MyNewComponent3",
+    "key": "MyNewComponent3",
     "label": "Новая секция",
     "props": {}
   },
@@ -73,14 +85,14 @@
     "props": {}
   },
   {
-    "componentId": "component_f6ead4e15cc0cf64a354e57538800809",
-    "key": "component_f6ead4e15cc0cf64a354e57538800809",
+    "componentId": "MyNewComponent6",
+    "key": "MyNewComponent6",
     "label": "Преимущества",
     "props": {}
   },
   {
-    "componentId": "component_5051df51d59365fba091bfa9cb1ab11a",
-    "key": "component_5051df51d59365fba091bfa9cb1ab11a",
+    "componentId": "MyNewComponent5",
+    "key": "MyNewComponent5",
     "label": "Новая секция",
     "props": {}
   },
@@ -91,8 +103,8 @@
     "props": {}
   },
   {
-    "componentId": "component_fa6ad49a34e481acacab62eff2a17a41",
-    "key": "component_fa6ad49a34e481acacab62eff2a17a41",
+    "componentId": "MyNewComponent2",
+    "key": "MyNewComponent2",
     "label": "Новая секция",
     "props": {}
   }

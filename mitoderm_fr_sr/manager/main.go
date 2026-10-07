@@ -84,7 +84,10 @@ func main() {
 	mux := http.NewServeMux()
 	// Регистрирует вход и проверку права редактирования.
 	authorization.Register(mux)
-	mux.Handle("/api/component-builder", localAgentOnly(authorization.RequireEditor(componentbuilder.NewHandler(workspace))))
+	builder := componentbuilder.NewHandler(workspace)
+	mux.Handle("/api/component-builder", localAgentOnly(authorization.RequireEditor(builder)))
+	// Тот же экземпляр сериализует создание и переименование из HTTP.
+	mux.Handle("/api/generated-components/rename", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.RenameHTTP))))
 	// Запросы агента требуют локального адреса и действующего JWT редактора.
 	mux.Handle("/api/agent/", localAgentOnly(authorization.RequireEditor(codex)))
 

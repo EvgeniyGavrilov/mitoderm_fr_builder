@@ -1,8 +1,12 @@
+import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { L, useLang } from "@i18n/i18n";
 import { getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
+
+// Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
+const generatedIdentities = import.meta.glob<{ id: string }>("../generated/*/identity.json", { eager: true, import: "default" });
 
 export function VersionControl({ componentId, versions, onClose }: { componentId: string; versions: readonly string[]; onClose?: () => void }) {
   const id = useId();
@@ -119,13 +123,17 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
       onLostPointerCapture={stopDragging}
       onPointerLeave={(event) => {
         const active = document.activeElement;
-        if (active instanceof HTMLElement && event.currentTarget.contains(active)) {
+        if (active instanceof HTMLElement && !active.matches("input, textarea") && event.currentTarget.contains(active)) {
           active.blur();
         }
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
       <label htmlFor={id} style={{ cursor: "inherit" }}>{tr(L("Component version", "Версия компонента", "גרסת רכיב"))}: {componentId}</label>
+      {Object.values(generatedIdentities).some(identity => identity.id === componentId) &&
+        <ComponentNameEditor key={componentId} componentId={componentId}
+          versions={JSON.parse(snapshot).defaults}
+          onRenamed={() => { onClose?.(); window.location.reload(); }} />}
       <select
         id={id}
         value={selected}

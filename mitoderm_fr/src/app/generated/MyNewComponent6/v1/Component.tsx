@@ -9,11 +9,11 @@ import ritualImage from "@imports/Gemini_Generated_Image_km7ukykm7ukykm7u.png";
 import "./Component.css";
 
 const cards = [
-  { id: "care", image: careImage, title: "component_f6ead4e15cc0cf64a354e57538800809.care.title", description: "component_f6ead4e15cc0cf64a354e57538800809.care.description" },
-  { id: "renewal", image: renewalImage, title: "component_f6ead4e15cc0cf64a354e57538800809.renewal.title", description: "component_f6ead4e15cc0cf64a354e57538800809.renewal.description" },
-  { id: "balance", image: balanceImage, title: "component_f6ead4e15cc0cf64a354e57538800809.balance.title", description: "component_f6ead4e15cc0cf64a354e57538800809.balance.description" },
-  { id: "precision", image: precisionImage, title: "component_f6ead4e15cc0cf64a354e57538800809.precision.title", description: "component_f6ead4e15cc0cf64a354e57538800809.precision.description" },
-  { id: "ritual", image: ritualImage, title: "component_f6ead4e15cc0cf64a354e57538800809.ritual.title", description: "component_f6ead4e15cc0cf64a354e57538800809.ritual.description" },
+  { id: "care", image: careImage, title: "MyNewComponent6.care.title", description: "MyNewComponent6.care.description" },
+  { id: "renewal", image: renewalImage, title: "MyNewComponent6.renewal.title", description: "MyNewComponent6.renewal.description" },
+  { id: "balance", image: balanceImage, title: "MyNewComponent6.balance.title", description: "MyNewComponent6.balance.description" },
+  { id: "precision", image: precisionImage, title: "MyNewComponent6.precision.title", description: "MyNewComponent6.precision.description" },
+  { id: "ritual", image: ritualImage, title: "MyNewComponent6.ritual.title", description: "MyNewComponent6.ritual.description" },
 ] as const;
 
 export function Component() {
@@ -23,8 +23,8 @@ export function Component() {
     <section className="mito-benefits-v1" aria-labelledby={headingId}>
       <div className="relative mx-auto max-w-[1300px] px-6 py-20 lg:px-10 lg:py-28">
         <header className="mb-12 max-w-[760px]">
-          <EditableText as="p" translationKey="component_f6ead4e15cc0cf64a354e57538800809.kicker" className="mito-benefits-v1__kicker" />
-          <EditableText as="h2" id={headingId} translationKey="component_f6ead4e15cc0cf64a354e57538800809.title" className="mito-benefits-v1__title" />
+          <EditableText as="p" translationKey="MyNewComponent6.kicker" className="mito-benefits-v1__kicker" />
+          <EditableText as="h2" id={headingId} translationKey="MyNewComponent6.title" className="mito-benefits-v1__title" />
         </header>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {cards.map((card, index) => (

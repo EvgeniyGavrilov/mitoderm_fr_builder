@@ -16,7 +16,7 @@ it.each(["en", "ru", "he"] as const)("renders five editable benefit cards throug
   expect(view.component.getAllByRole("article")).toHaveLength(5);
   expect(view.component.getAllByRole("heading", { level: 3 })).toHaveLength(5);
   expect(view.component.getAllByRole("img")).toHaveLength(5);
-  expect(view.component.getByRole("region")).toHaveAccessibleName(dictionary["component_f6ead4e15cc0cf64a354e57538800809.title"][lang]);
+  expect(view.component.getByRole("region")).toHaveAccessibleName(dictionary["MyNewComponent6.title"][lang]);
   if (lang === "ru") expect(view.component.getAllByText("рыба")).toHaveLength(5);
   for (const image of view.component.getAllByRole("img")) {
     expect(image.getAttribute("src")).toBeTruthy();
