@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { ArrowLeft, Clock } from "lucide-react";
 import { articles, getArticle, type ArticleBlock, type ArticleCategory } from "@data/articles";
 import { products } from "@data/products";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { useLang } from "@i18n/i18n";
 import { JournalKey } from "@pages/Journal";
 import { useDocumentMeta } from "@hooks/useDocumentMeta";

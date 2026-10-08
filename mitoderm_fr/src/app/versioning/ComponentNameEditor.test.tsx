@@ -16,7 +16,7 @@ it("opens with a pencil, rejects duplicates and saves with an icon", async () =>
  fireEvent.change(input,{target:{value:"Benefits"}});
  fireEvent.click(screen.getByRole("button",{name:"Сохранить имя"}));
  await waitFor(()=>expect(done).toHaveBeenCalledWith("Benefits"));
- expect(fetch).toHaveBeenCalledWith("/ui-builder/generated-components/rename",expect.objectContaining({method:"PATCH",body:JSON.stringify({componentId:"component_old",newName:"Benefits"})}));
+ expect(fetch).toHaveBeenCalledWith("/ui-builder/components/rename",expect.objectContaining({method:"PATCH",body:JSON.stringify({componentId:"component_old",newName:"Benefits"})}));
 });
 
 it("cancels with Escape and reports a server conflict on Enter", async () => {

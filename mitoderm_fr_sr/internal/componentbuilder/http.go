@@ -77,7 +77,7 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 		return err
 	}
 	defer root.Close()
-	folder := "src/app/generated/" + plan.ComponentID
+	folder := "src/app/components/" + plan.ComponentID
 	if err = root.Mkdir(folder, 0755); err != nil {
 		return err
 	}

@@ -34,7 +34,7 @@ func ValidateComponentName(frontendRoot, currentID, name string, versions map[st
 		}
 	}
 	// Папка может существовать даже без записи в конфигурации.
-	entries, err := os.ReadDir(filepath.Join(frontendRoot, "src/app/generated"))
+	entries, err := os.ReadDir(filepath.Join(frontendRoot, "src/app/components"))
 	if err != nil {
 		return fmt.Errorf("не удалось проверить папки компонентов: %w", err)
 	}

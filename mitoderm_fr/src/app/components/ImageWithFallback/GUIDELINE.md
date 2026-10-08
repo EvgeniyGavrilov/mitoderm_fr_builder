@@ -12,7 +12,7 @@ ImageWithFallback — img с визуальной заглушкой при ош
 
 ## Публичная точка входа и совместимость
 
-Публичный импорт: `@components/figma`. Реестр: [index.ts](./index.ts).
+Публичный импорт: `@components/ImageWithFallback`. Реестр: [index.ts](./index.ts).
 Идентификатор: `IMAGE_WITH_FALLBACK_COMPONENT_ID` = `ImageWithFallback`.
 Версии: v1.
 
@@ -49,7 +49,7 @@ didError не сбрасывается при смене src, пользоват
 - [ImageWithFallback.test.tsx](v1/ImageWithFallback.test.tsx): ImageWithFallback: forwards translated alt changes to the image
 
 ```sh
-npm test -- src/app/components/figma/v1/ImageWithFallback.test.tsx
+npm test -- src/app/components/ImageWithFallback/v1/ImageWithFallback.test.tsx
 npm test -- src/app/i18n/dictionary.test.ts src/test/translationCoverage.test.ts
 npm run build
 ```

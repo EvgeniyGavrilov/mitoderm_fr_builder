@@ -35,11 +35,11 @@ func TestGenerate(t *testing.T) {
 	if !strings.Contains(string(plan.Versions), `"`+plan.ComponentID+`": "v1"`) || !strings.Contains(string(plan.Versions), `"CTA": "v2"`) {
 		t.Fatal(string(plan.Versions))
 	}
-	if len(plan.Files) != 7 || !strings.Contains(plan.Files["src/app/generated/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
+	if len(plan.Files) != 7 || !strings.Contains(plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
 		t.Fatal("missing scaffold")
 	}
 	for _, name := range []string{"Component.tsx", "Component.css", "Component.dict.ts", "Component.test.tsx"} {
-		if _, exists := plan.Files["src/app/generated/"+plan.ComponentID+"/v1/"+name]; !exists {
+		if _, exists := plan.Files["src/app/components/"+plan.ComponentID+"/v1/"+name]; !exists {
 			t.Fatalf("missing neutral template file: %s", name)
 		}
 	}
@@ -53,10 +53,10 @@ func TestGenerate(t *testing.T) {
 	if second.ComponentID == plan.ComponentID {
 		t.Fatal("shared identity")
 	}
-	if second.Files["src/app/generated/"+second.ComponentID+"/index.ts"] != plan.Files["src/app/generated/"+plan.ComponentID+"/index.ts"] {
+	if second.Files["src/app/components/"+second.ComponentID+"/index.ts"] != plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"] {
 		t.Fatal("template was rewritten")
 	}
-	if second.Files["src/app/generated/"+second.ComponentID+"/identity.json"] == plan.Files["src/app/generated/"+plan.ComponentID+"/identity.json"] {
+	if second.Files["src/app/components/"+second.ComponentID+"/identity.json"] == plan.Files["src/app/components/"+plan.ComponentID+"/identity.json"] {
 		t.Fatal("shared metadata")
 	}
 

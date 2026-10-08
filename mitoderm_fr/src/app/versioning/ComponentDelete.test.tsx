@@ -9,7 +9,7 @@ it("requires confirmation and sends the component ID",async()=>{
  expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Example"}));
  await waitFor(()=>expect(done).toHaveBeenCalledTimes(1));
- expect(fetch).toHaveBeenCalledWith("/ui-builder/generated-components/delete",expect.objectContaining({method:"DELETE",body:JSON.stringify({componentId:"Example"})}));
+ expect(fetch).toHaveBeenCalledWith("/ui-builder/components/delete",expect.objectContaining({method:"DELETE",body:JSON.stringify({componentId:"Example"})}));
 });
 it("cancels and shows server errors without reporting success",async()=>{
  const done=vi.fn();vi.stubGlobal("fetch",vi.fn(async()=>new Response("Есть внешний импорт",{status:409})));

@@ -16,7 +16,7 @@ let token: string;
 const oldID = "component_test123";
 const listPath = "src/app/pages/Home/v1/Home/components-list.json";
 const versionsPath = "src/app/versioning/component-versions.json";
-const generatedPath = "src/app/generated";
+const generatedPath = "src/app/components";
 const read = (path: string) => readFileSync(join(workspace, path), "utf8");
 const write = (path: string, value: string) => {
   const target = join(workspace, path);
@@ -44,7 +44,7 @@ beforeAll(async () => {
     write(`${generatedPath}/${oldID}/${version}/Component.dict.ts`, `export const dictionary = {"${oldID}.title": {en:"Title",ru:"Заголовок",he:"כותרת"}};`);
     write(`${generatedPath}/${oldID}/${version}/Component.css`, ".unchanged { color: red; }");
   }
-  write("src/app/pages/Import.tsx", `import { Component } from "../generated/${oldID}";`);
+  write("src/app/pages/Import.tsx", `import { Component } from "../components/${oldID}";`);
   server = spawn(binary, ["-test.run=^TestRenameBrowserBridge$"], {
     env: { ...process.env, MITODERM_RENAME_TEST_ROOT: workspace }, stdio: ["pipe", "pipe", "pipe"],
   });
@@ -81,7 +81,7 @@ afterAll(async () => {
 
 it("logs in, validates, handles server conflicts, renames both versions and can rename again", async () => {
   // Без JWT реальный middleware запрещает изменение файлов.
-  const unauthorized = await nativeFetch(`${baseURL}/api/generated-components/rename`, {
+  const unauthorized = await nativeFetch(`${baseURL}/api/components/rename`, {
     method: "PATCH", body: JSON.stringify({ componentId: oldID, newName: "Benefits" }),
   });
   expect(unauthorized.status).toBe(401);
@@ -126,7 +126,7 @@ it("logs in, validates, handles server conflicts, renames both versions and can 
     expect(read(`${folder}/Component.css`)).toBe(".unchanged { color: red; }");
     expect(readdirSync(join(workspace, folder))).toEqual(["Component.css", "Component.dict.ts", "Component.tsx"]);
   }
-  expect(read("src/app/pages/Import.tsx")).toContain('../generated/Benefits"');
+  expect(read("src/app/pages/Import.tsx")).toContain('../components/Benefits"');
   // Повторное открытие после обновления страницы использует уже новый ID.
   view.unmount();
   render(<ComponentNameEditor componentId="Benefits" versions={{ Benefits: "v2", Footer: "v4" }} onRenamed={completed} />);

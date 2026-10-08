@@ -13,10 +13,10 @@ func renameFixture(t *testing.T) string {
 	files := map[string]string{
 		versionsPath: `{"component_old":"v2","Footer":"v4"}`,
 		listPath:     `[{"key":"component_old","componentId":"component_old","label":"My section"}]`,
-		"src/app/generated/component_old/identity.json":        `{"id":"component_old"}`,
-		"src/app/generated/component_old/v1/Component.dict.ts": `export const dictionary = {"component_old.title": L("Title","Title","Title")};`,
-		"src/app/generated/component_old/v2/Component.tsx":     `const key = "component_old.title"; const unrelated = "component_older.title";`,
-		"src/app/pages/Other.tsx":                              `import { Component } from "../generated/component_old";`,
+		"src/app/components/component_old/identity.json":        `{"id":"component_old"}`,
+		"src/app/components/component_old/v1/Component.dict.ts": `export const dictionary = {"component_old.title": L("Title","Title","Title")};`,
+		"src/app/components/component_old/v2/Component.tsx":     `const key = "component_old.title"; const unrelated = "component_older.title";`,
+		"src/app/pages/Other.tsx":                               `import { Component } from "../components/component_old";`,
 	}
 	for name, content := range files {
 		path := filepath.Join(root, name)
@@ -35,23 +35,23 @@ func TestRenameComponent(t *testing.T) {
 	if err := RenameComponent(root, "component_old", "Benefits"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(root, "src/app/generated/component_old")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old")); !os.IsNotExist(err) {
 		t.Fatal("old directory retained")
 	}
 	for path, want := range map[string]string{
 		versionsPath: `"Benefits":"v2"`,
 		listPath:     `"componentId":"Benefits"`,
-		"src/app/generated/Benefits/identity.json":        `"id":"Benefits"`,
-		"src/app/generated/Benefits/v1/Component.dict.ts": `"Benefits.title"`,
-		"src/app/generated/Benefits/v2/Component.tsx":     `"Benefits.title"`,
-		"src/app/pages/Other.tsx":                         `../generated/Benefits"`,
+		"src/app/components/Benefits/identity.json":        `"id":"Benefits"`,
+		"src/app/components/Benefits/v1/Component.dict.ts": `"Benefits.title"`,
+		"src/app/components/Benefits/v2/Component.tsx":     `"Benefits.title"`,
+		"src/app/pages/Other.tsx":                          `../components/Benefits"`,
 	} {
 		data, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil || !strings.Contains(string(data), want) {
 			t.Fatalf("%s: %s %v", path, data, err)
 		}
 	}
-	data, _ := os.ReadFile(filepath.Join(root, "src/app/generated/Benefits/v2/Component.tsx"))
+	data, _ := os.ReadFile(filepath.Join(root, "src/app/components/Benefits/v2/Component.tsx"))
 	if !strings.Contains(string(data), "component_older.title") {
 		t.Fatal("unrelated key modified")
 	}
@@ -71,7 +71,7 @@ func TestRenameRefusesConflictAndTraversal(t *testing.T) {
 		if string(before) != string(after) {
 			t.Fatal("config modified after refusal")
 		}
-		if _, err := os.Stat(filepath.Join(root, "src/app/generated/component_old")); err != nil {
+		if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old")); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -86,7 +86,7 @@ func TestRenameRollsBackWriteFailure(t *testing.T) {
 	if RenameComponent(root, "component_old", "Benefits") == nil {
 		t.Fatal("write failure ignored")
 	}
-	data, err := os.ReadFile(filepath.Join(root, "src/app/generated/component_old/identity.json"))
+	data, err := os.ReadFile(filepath.Join(root, "src/app/components/component_old/identity.json"))
 	if err != nil || !strings.Contains(string(data), "component_old") {
 		t.Fatal("identity not restored", err)
 	}
@@ -94,7 +94,7 @@ func TestRenameRollsBackWriteFailure(t *testing.T) {
 	if err != nil || strings.Contains(string(data), "Benefits") {
 		t.Fatal("page not restored", err)
 	}
-	if _, err = os.Stat(filepath.Join(root, "src/app/generated/Benefits")); !os.IsNotExist(err) {
+	if _, err = os.Stat(filepath.Join(root, "src/app/components/Benefits")); !os.IsNotExist(err) {
 		t.Fatal("new folder retained")
 	}
 }

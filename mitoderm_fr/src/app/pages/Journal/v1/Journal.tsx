@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { Link } from "react-router";
 import { Clock, ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@components/PageHeader";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { articles, type ArticleCategory } from "@data/articles";
 import { useLang } from "@i18n/i18n";
 import { JournalKey } from "./Journal.dict";

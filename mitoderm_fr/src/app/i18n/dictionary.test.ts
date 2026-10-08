@@ -12,13 +12,13 @@ import { dataDictionary } from "./dataTranslations";
 const dictionary = getDictionary();
 
 const modules = import.meta.glob<Record<string, Dictionary>>([
-  "../components/**/*.dict.ts", "../pages/**/*.dict.ts", "../generated/**/*.dict.ts",
+  "../components/**/*.dict.ts", "../pages/**/*.dict.ts", "../components/**/*.dict.ts",
 ], { eager: true });
 const components = import.meta.glob([
-  "../components/**/*.tsx", "../pages/**/*.tsx", "../generated/**/*.tsx", "!../**/*.test.tsx",
+  "../components/**/*.tsx", "../pages/**/*.tsx", "../components/**/*.tsx", "!../**/*.test.tsx",
 ]);
 const activeModules = import.meta.glob<Record<string, unknown>>([
-  "../components/*/index.ts", "../pages/*/index.ts", "../generated/*/index.ts",
+  "../components/*/index.ts", "../pages/*/index.ts", "../components/*/index.ts",
 ], { eager: true });
 
 describe("translation completeness", () => {

@@ -11,7 +11,7 @@ import (
 // copyTemplate переносит файлы без изменения содержимого в план новой папки.
 // Запись плана на диск остаётся отдельным следующим этапом.
 func copyTemplate(frontendRoot, id string) (map[string]string, error) {
-	root := "src/app/generated/" + id + "/"
+	root := "src/app/components/" + id + "/"
 	files := make(map[string]string)
 	if frontendRoot == "" {
 		return nil, fmt.Errorf("не задан корень frontend")

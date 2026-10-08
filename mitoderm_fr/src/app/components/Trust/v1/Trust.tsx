@@ -2,7 +2,7 @@ import { dataText, type KeyedLocalized } from "@i18n/dataTranslations";
 import { EditableText } from "@app/versioning/EditableText";
 import { motion } from "motion/react";
 import { Quote, ShieldCheck, FlaskConical, Sparkles, Award } from "lucide-react";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { BeforeAfter } from "@components/BeforeAfter";
 import { specialists } from "@data/specialists";
 

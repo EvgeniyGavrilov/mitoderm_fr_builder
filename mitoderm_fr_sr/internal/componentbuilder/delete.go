@@ -23,7 +23,7 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 		return err
 	}
 	defer root.Close()
-	folder := "src/app/generated/" + id
+	folder := "src/app/components/" + id
 	info, err := root.Lstat(folder)
 	if err != nil {
 		return err

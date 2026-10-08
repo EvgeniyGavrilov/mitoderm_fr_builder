@@ -1,3 +1,4 @@
+import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
 import * as v1 from "./v1/Footer";
@@ -10,7 +11,7 @@ import { footerDictionary as footerV2Dictionary } from "./v2/Footer.dict";
 import { footerDictionary } from "./v1/Footer.dict";
 export * from "./v1/Footer.dict";
 
-export const FOOTER_COMPONENT_ID = "Footer";
+export const FOOTER_COMPONENT_ID = identity.id;
 
 // Register versions here; implementation and translations switch together.
 const versions = () => ({
@@ -31,3 +32,5 @@ export function getFooterDictionary() {
 export function getFooterVersions() {
   return Object.keys(versions());
 }
+
+export { Footer as Component };

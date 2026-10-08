@@ -27,7 +27,7 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
     pending.current = true;
     setBusy(true);
     try {
-      const response = await editorFetch("/ui-builder/generated-components/rename", {
+      const response = await editorFetch("/ui-builder/components/rename", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ componentId, newName: name }),

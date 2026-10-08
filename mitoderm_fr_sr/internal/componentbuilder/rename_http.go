@@ -47,7 +47,7 @@ func (h *Handler) RenameHTTP(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	// Только отсутствие исходной папки даёт 404; потеря внутренних файлов — ошибка сервера.
-	if _, err := os.Lstat(filepath.Join(h.root, "src/app/generated", request.ComponentID)); err != nil {
+	if _, err := os.Lstat(filepath.Join(h.root, "src/app/components", request.ComponentID)); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			http.Error(w, "Компонент не найден", 404)
 		} else {

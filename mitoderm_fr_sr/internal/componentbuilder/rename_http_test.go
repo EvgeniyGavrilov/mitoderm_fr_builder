@@ -23,9 +23,9 @@ func TestRenameEndpoint(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	authorization.Register(mux)
-	mux.Handle("/api/generated-components/rename", authorization.RequireEditor(http.HandlerFunc(NewHandler(root).RenameHTTP)))
+	mux.Handle("/api/components/rename", authorization.RequireEditor(http.HandlerFunc(NewHandler(root).RenameHTTP)))
 	call := func(method, body, token string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(method, "/api/generated-components/rename", strings.NewReader(body))
+		r := httptest.NewRequest(method, "/api/components/rename", strings.NewReader(body))
 		if token != "" {
 			r.Header.Set("Authorization", "Bearer "+token)
 		}
@@ -64,7 +64,7 @@ func TestRenameEndpoint(t *testing.T) {
 			t.Fatalf("%s: %d %s", tt.body, w.Code, w.Body.String())
 		}
 	}
-	if _, err := os.Stat(filepath.Join(root, "src/app/generated/component_old")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old")); err != nil {
 		t.Fatal("refused requests changed directory", err)
 	}
 	w := call("PATCH", body, session.Token)
@@ -77,7 +77,7 @@ func TestRenameEndpoint(t *testing.T) {
 	if json.Unmarshal(w.Body.Bytes(), &response) != nil || response.ComponentID != "Benefits" {
 		t.Fatal(w.Body.String())
 	}
-	if _, err := os.Stat(filepath.Join(root, "src/app/generated/Benefits")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "src/app/components/Benefits")); err != nil {
 		t.Fatal(err)
 	}
 }

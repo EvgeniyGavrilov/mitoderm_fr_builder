@@ -1,10 +1,11 @@
+import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
 import * as v1 from "./v1/ProductSpotlight";
 import { productSpotlightDictionary } from "./v1/ProductSpotlight.dict";
 export * from "./v1/ProductSpotlight.dict";
 
-export const PRODUCT_SPOTLIGHT_COMPONENT_ID = "ProductSpotlight";
+export const PRODUCT_SPOTLIGHT_COMPONENT_ID = identity.id;
 
 // Register versions here; implementation and translations switch together.
 const versions = () => ({
@@ -18,3 +19,5 @@ export const ProductSpotlight = createVersionedComponent<VersionedProps<typeof v
 export function getProductSpotlightDictionary() {
   return selectVersion(PRODUCT_SPOTLIGHT_COMPONENT_ID, versions()).value.dictionary;
 }
+
+export { ProductSpotlight as Component };

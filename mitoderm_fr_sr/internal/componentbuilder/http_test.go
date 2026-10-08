@@ -11,7 +11,7 @@ import (
 
 func TestHTTPCreateAndRejectStale(t *testing.T) {
 	root := t.TempDir()
-	for _, path := range []string{listPath, versionsPath, "src/app/generated/.keep", "templates/component/index.ts"} {
+	for _, path := range []string{listPath, versionsPath, "src/app/components/.keep", "templates/component/index.ts"} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0755); err != nil {
 			t.Fatal(err)
 		}
@@ -34,7 +34,7 @@ func TestHTTPCreateAndRejectStale(t *testing.T) {
 	var result map[string]string
 	json.Unmarshal(w.Body.Bytes(), &result)
 	id := result["componentId"]
-	if _, err := os.Stat(filepath.Join(root, "src/app/generated", id, "identity.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "src/app/components", id, "identity.json")); err != nil {
 		t.Fatal(err)
 	}
 	updated, _ := os.ReadFile(filepath.Join(root, listPath))
@@ -46,7 +46,7 @@ func TestHTTPCreateAndRejectStale(t *testing.T) {
 	if w := send(); w.Code != 409 {
 		t.Fatal("stale request accepted", w.Code)
 	}
-	directories, _ := os.ReadDir(filepath.Join(root, "src/app/generated"))
+	directories, _ := os.ReadDir(filepath.Join(root, "src/app/components"))
 	if len(directories) != 1 {
 		t.Fatal("duplicate directory created")
 	}

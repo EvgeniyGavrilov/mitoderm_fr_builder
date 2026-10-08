@@ -9,7 +9,7 @@ import (
 
 func TestValidateComponentName(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, "src/app/generated/ExistingFolder"), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "src/app/components/ExistingFolder"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	versions := map[string]string{"Footer": "v4", "Benefits": "v1", "component_old": "v1"}
@@ -49,7 +49,7 @@ func TestValidateComponentName(t *testing.T) {
 func TestNameValidationDoesNotIgnoreFilesystemErrors(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "src/app"), 0755)
-	os.WriteFile(filepath.Join(root, "src/app/generated"), []byte("not a directory"), 0644)
+	os.WriteFile(filepath.Join(root, "src/app/components"), []byte("not a directory"), 0644)
 	if ValidateComponentName(root, "old", "NewSection", map[string]string{"old": "v1"}) == nil {
 		t.Fatal("filesystem error ignored")
 	}

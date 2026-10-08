@@ -3,7 +3,7 @@ import { useParams, Link, Navigate } from "react-router";
 import { motion } from "motion/react";
 import { ArrowLeft, MapPin, BadgeCheck, Phone } from "lucide-react";
 import { getSpecialist } from "@data/specialists";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { useLang } from "@i18n/i18n";
 import { useDocumentMeta } from "@hooks/useDocumentMeta";
 

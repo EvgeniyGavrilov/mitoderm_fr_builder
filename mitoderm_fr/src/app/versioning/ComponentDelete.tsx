@@ -12,7 +12,7 @@ export function ComponentDelete({componentId,onDeleted}:{componentId:string;onDe
   if(pending.current)return;
   pending.current=true;setBusy(true);setError("");
   try{
-   const response=await editorFetch("/ui-builder/generated-components/delete",{
+   const response=await editorFetch("/ui-builder/components/delete",{
     method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({componentId}),
    });
    if(!response.ok)throw new Error(await response.text());

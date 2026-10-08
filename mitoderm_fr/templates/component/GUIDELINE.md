@@ -24,7 +24,7 @@ src/app/versioning/ComponentBuilder/README.md. Добавлять текст ч�
 
 ## Имена файлов
 
-Сначала прочитать src/app/generated/GUIDELINE.md. В каждой версии сохранять
+Сначала прочитать src/app/components/COMPONENT_LIFECYCLE.md. В каждой версии сохранять
 Component.tsx, Component.css, Component.dict.ts и Component.test.tsx.
 Экспорт реализации — Component; публичный экспорт index.ts — также Component.
 Не переименовывать эти файлы по назначению секции. CSS импортируется как

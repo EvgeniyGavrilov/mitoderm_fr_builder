@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { Calendar, MapPin, ArrowRight, Check } from "lucide-react";
 import { PageHeader } from "@components/PageHeader";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { events, pastEvents, type EventStatus } from "@data/events";
 import { useLang } from "@i18n/i18n";
 import { useDocumentMeta } from "@hooks/useDocumentMeta";

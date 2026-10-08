@@ -27,7 +27,7 @@ func TestRenameBrowserBridge(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	service.Register(mux)
-	mux.Handle("/api/generated-components/rename", service.RequireEditor(http.HandlerFunc(NewHandler(root).RenameHTTP)))
+	mux.Handle("/api/components/rename", service.RequireEditor(http.HandlerFunc(NewHandler(root).RenameHTTP)))
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	fmt.Println("RENAME_TEST_URL=" + server.URL)

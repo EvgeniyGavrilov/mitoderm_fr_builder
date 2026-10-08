@@ -1,8 +1,9 @@
+import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import * as v1 from "./v1/LanguageSwitcher";
 import * as v2 from "./v2/LanguageSwitcher";
 
-export const LANGUAGE_SWITCHER_COMPONENT_ID = "LanguageSwitcher";
+export const LANGUAGE_SWITCHER_COMPONENT_ID = identity.id;
 
 // Register versions here; implementation and translations switch together.
 const versions = () => ({
@@ -18,3 +19,5 @@ export const LanguageSwitcher = createVersionedComponent<VersionedProps<typeof v
 //   showEditControl: false,
 // }
 );
+
+export { LanguageSwitcher as Component };

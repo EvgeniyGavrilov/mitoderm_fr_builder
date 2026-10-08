@@ -85,7 +85,7 @@ function BeforeAfter()
 | --- | --- | --- |
 | `react` | useCallback, useEffect, useRef, useState | 18.3.1 |
 | `lucide-react` | ChevronLeft, ChevronRight, MoveHorizontal | 0.487.0 |
-| `@components/figma` | ImageWithFallback | внутренний модуль |
+| `@components/ImageWithFallback` | ImageWithFallback | внутренний модуль |
 | `@i18n/i18n` | useLang, Localized | внутренний модуль |
 
 CSS-переменные, непосредственно использованные здесь: `--mito-hairline`, `--mito-panel`, `--mito-gold`, `--mito-glow`, `--mito-on-gold`, `--mito-scrim`, `--mito-gold-soft`, `--font-body`, `--mito-cream`, `--font-display`, `--mito-text-faint`, `--mito-hairline-cream`.

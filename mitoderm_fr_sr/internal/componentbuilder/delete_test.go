@@ -24,7 +24,7 @@ func TestDeleteRemovesEveryVersionAndPageReference(t *testing.T) {
 	if err := DeleteComponent(root, "component_old"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(root, "src/app/generated/component_old")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old")); !os.IsNotExist(err) {
 		t.Fatal("component retained")
 	}
 	for _, path := range []string{versionsPath, listPath, "src/app/pages/Other/components-list.json"} {
@@ -66,7 +66,7 @@ func TestDeleteRollsBackWriteFailure(t *testing.T) {
 	if string(before) != string(after) {
 		t.Fatal("page not restored")
 	}
-	if _, err := os.Stat(filepath.Join(root, "src/app/generated/component_old/v2/Component.tsx")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old/v2/Component.tsx")); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { Link } from "react-router";
 import { MapPin, BadgeCheck, Search, ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@components/PageHeader";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { specialists, professions, countries } from "@data/specialists";
 import { useLang } from "@i18n/i18n";
 import { useDocumentMeta } from "@hooks/useDocumentMeta";

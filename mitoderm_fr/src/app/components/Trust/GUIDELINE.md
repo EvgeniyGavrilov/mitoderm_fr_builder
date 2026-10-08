@@ -75,7 +75,7 @@ function Trust()
 | --- | --- | --- |
 | `motion/react` | motion | motion 12.23.24 |
 | `lucide-react` | Quote, ShieldCheck, FlaskConical, Sparkles, Award | 0.487.0 |
-| `@components/figma` | ImageWithFallback | внутренний модуль |
+| `@components/ImageWithFallback` | ImageWithFallback | внутренний модуль |
 | `@components/BeforeAfter` | BeforeAfter | внутренний модуль |
 | `@i18n/i18n` | useLang, Localized | внутренний модуль |
 | `@data/specialists` | specialists | внутренний модуль |

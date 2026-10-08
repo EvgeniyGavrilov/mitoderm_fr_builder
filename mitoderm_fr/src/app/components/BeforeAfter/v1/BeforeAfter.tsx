@@ -3,7 +3,7 @@ import { EditableInput } from "@app/versioning/EditableInput";
 import { EditableText } from "@app/versioning/EditableText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, MoveHorizontal } from "lucide-react";
-import { ImageWithFallback } from "@components/figma";
+import { ImageWithFallback } from "@components/ImageWithFallback";
 import { useLang } from "@i18n/i18n";
 
 

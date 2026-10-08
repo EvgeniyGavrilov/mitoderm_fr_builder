@@ -16,6 +16,12 @@
     }
   },
   {
+    "componentId": "MyNewComponent1",
+    "key": "MyNewComponent1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "Intro",
     "key": "intro",
     "label": "Intro",

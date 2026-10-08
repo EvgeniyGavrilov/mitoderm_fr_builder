@@ -29,8 +29,8 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 		return err
 	}
 	defer root.Close()
-	oldFolder := "src/app/generated/" + currentID
-	newFolder := "src/app/generated/" + newName
+	oldFolder := "src/app/components/" + currentID
+	newFolder := "src/app/components/" + newName
 	info, err := root.Lstat(oldFolder)
 	if err != nil {
 		return err
