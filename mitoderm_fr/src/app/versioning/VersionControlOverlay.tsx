@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { registerVersionTarget } from "./versionInteraction";
 import { VersionInspectionProvider, useVersionInspection } from "./EditingContext";
 import { createPortal } from "react-dom";
+import { getControlTop } from "./controlPosition";
 
 type Bounds = { left: number; top: number; width: number; height: number };
 
@@ -10,6 +11,8 @@ export function VersionControlOverlay({ children, control, version }: { children
   const start = useRef<HTMLSpanElement>(null);
   const end = useRef<HTMLSpanElement>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
+  const toolsAnchor = useRef<HTMLDivElement>(null);
+  const [controlTop, setControlTop] = useState<number | null>(null);
 
   const [interaction, setInteraction] = useState({ hovered: false, selected: false });
   const registration = useRef<ReturnType<typeof registerVersionTarget> | null>(null);
@@ -80,6 +83,9 @@ export function VersionControlOverlay({ children, control, version }: { children
       }
       setBounds((previous) => previous?.left === next?.left && previous?.top === next?.top
         && previous?.width === next?.width && previous?.height === next?.height ? previous : next);
+      // Measure the complete panel, including its padding and changing input/errors.
+      const row = toolsAnchor.current?.querySelector(".version-tools-row");
+      setControlTop(next ? getControlTop(next.top, next.height, window.innerHeight, row?.getBoundingClientRect().height ?? 0) : null);
       // Also follows fixed elements, Motion transforms and layouts with several roots.
       frame = requestAnimationFrame(measure);
     };
@@ -92,8 +98,12 @@ export function VersionControlOverlay({ children, control, version }: { children
     <VersionInspectionProvider value={parentInspection || interaction.selected}>{children}</VersionInspectionProvider>
     <span hidden aria-hidden="true" ref={end} />
     {active && bounds && createPortal(
-      <div className="version-control-overlay version-control-highlight" data-version-selected={interaction.selected ? "true" : undefined} style={bounds}>
-        {interaction.selected && (typeof control === "function" ? control(() => registration.current?.close()) : control)}
+      <div className="version-control-overlay version-control-highlight" data-version-selected={interaction.selected ? "true" : undefined}
+        style={{ ...bounds, "--version-control-height": `${bounds.height}px` } as CSSProperties}>
+        {interaction.selected && <div ref={toolsAnchor} className="version-tools-anchor"
+          style={{ top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible" }}>
+          {typeof control === "function" ? control(() => registration.current?.close()) : control}
+        </div>}
       </div>,
       document.body,
     )}

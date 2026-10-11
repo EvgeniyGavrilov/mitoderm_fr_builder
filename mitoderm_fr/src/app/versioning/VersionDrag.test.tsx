@@ -83,3 +83,19 @@ it("clears focus only when leaving the panel and preserves the selected version"
   expect(select).not.toHaveFocus();
   expect(select).toHaveValue("v3");
 });
+
+it("clamps dragging to the component overlay rather than the viewport", () => {
+  const { row } = setup();
+  const overlay = document.createElement("div");
+  overlay.className = "version-control-overlay";
+  row.parentElement!.insertBefore(overlay, row);
+  overlay.appendChild(row);
+  vi.spyOn(overlay, "getBoundingClientRect").mockReturnValue({
+    left: 80, top: 80, right: 500, bottom: 300, width: 420, height: 220, x: 80, y: 80, toJSON() {},
+  });
+  fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
+  fireEvent.pointerMove(row, { pointerId: 1, clientX: -1000, clientY: -1000 });
+  expect(row.style.transform).toBe("translate(-20px, -20px)");
+  fireEvent.pointerMove(row, { pointerId: 1, clientX: 2000, clientY: 2000 });
+  expect(row.style.transform).toBe("translate(100px, 140px)");
+});

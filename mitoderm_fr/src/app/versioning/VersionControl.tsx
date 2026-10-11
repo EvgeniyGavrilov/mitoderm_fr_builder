@@ -76,15 +76,16 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
     if (event.target instanceof Element && event.target.closest("select, option, button, input, textarea, a")) return;
     const row = event.currentTarget;
     const rect = row.getBoundingClientRect();
+    const container = row.closest(".version-control-overlay")?.getBoundingClientRect();
     event.preventDefault();
     drag.current = {
       pointerId: event.pointerId,
       startX: event.clientX, startY: event.clientY,
       startOffsetX: offset.x, startOffsetY: offset.y,
-      minX: offset.x - rect.left,
-      maxX: offset.x + Math.max(0, window.innerWidth - rect.width) - rect.left,
-      minY: offset.y - rect.top,
-      maxY: offset.y + Math.max(0, window.innerHeight - rect.height) - rect.top,
+      minX: offset.x + (container?.left ?? 0) - rect.left,
+      maxX: offset.x + Math.max(container?.left ?? 0, (container?.right ?? window.innerWidth) - rect.width) - rect.left,
+      minY: offset.y + (container?.top ?? 0) - rect.top,
+      maxY: offset.y + Math.max(container?.top ?? 0, (container?.bottom ?? window.innerHeight) - rect.height) - rect.top,
     };
     row.setPointerCapture?.(event.pointerId);
     setDragging(true);

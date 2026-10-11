@@ -2,10 +2,17 @@
 vi.mock("../auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { VersionControlOverlay } from "./VersionControlOverlay";
 import { readFileSync } from "node:fs";
 const styles = readFileSync("src/styles/editing.css", "utf8");
+
+// jsdom has no layout; use a visible component rectangle for interaction tests.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    x: 0, y: 100, left: 0, top: 100, right: 800, bottom: 400, width: 800, height: 300, toJSON() {},
+  });
+});
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -33,7 +40,7 @@ it("anchors an out-of-flow control to the combined component bounds without wrap
     fireEvent.pointerMove(screen.getByText("First root"), { ctrlKey: true });
     fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
     const control = screen.getByRole("combobox").parentElement!;
-    const overlay = control.parentElement!;
+    const overlay = control.closest(".version-control-overlay")!;
     expect(grid.contains(control)).toBe(false);
     expect(overlay.parentElement).toBe(document.body);
     expect(overlay).toHaveStyle({ left: "20px", top: "100px", width: "600px", height: "400px" });
@@ -44,6 +51,8 @@ it("anchors an out-of-flow control to the combined component bounds without wrap
     top = -50;
     act(() => callback(16));
     expect(overlay).toHaveStyle({ top: "-50px" });
+    // Centre the panel in the visible slice (0..350), relative to top=-50.
+    expect(control.parentElement).toHaveStyle({ top: "225px" });
     view.unmount();
     expect(overlay).not.toBeInTheDocument();
     expect(cancel).toHaveBeenCalledWith(42);
@@ -133,4 +142,31 @@ it("keeps the same tools DOM mounted and remeasures synchronously when the versi
   expect(screen.getByRole("combobox")).toBe(select);
   expect(select.parentElement).toBe(row);
   expect(row).toBeInTheDocument();
+});
+
+it.each(["ltr", "rtl"])("centres the complete padded tools box inside the component in %s", (direction) => {
+  const style = document.createElement("style");
+  style.textContent = styles;
+  document.head.appendChild(style);
+  const previousDirection = document.documentElement.getAttribute("dir");
+  document.documentElement.setAttribute("dir", direction);
+  const view = render(<VersionControlOverlay control={<div className="version-tools-row">Tools</div>}>
+    <section style={{ padding: "40px 80px" }}>Padded component</section>
+  </VersionControlOverlay>);
+  try {
+    fireEvent.pointerMove(screen.getByText("Padded component"), { ctrlKey: true });
+    fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+    const computed = getComputedStyle(screen.getByText("Tools"));
+    expect(computed.position).toBe("static");
+    expect(computed.boxSizing).toBe("border-box");
+    expect(computed.translate).toBe("none");
+    const anchor = getComputedStyle(screen.getByText("Tools").parentElement!);
+    expect(anchor.justifyContent).toBe("center");
+    expect(anchor.alignItems).toBe("center");
+  } finally {
+    view.unmount();
+    style.remove();
+    if (previousDirection === null) document.documentElement.removeAttribute("dir");
+    else document.documentElement.setAttribute("dir", previousDirection);
+  }
 });

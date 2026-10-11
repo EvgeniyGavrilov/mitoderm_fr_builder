@@ -1,11 +1,18 @@
 // Здесь проверяем механику редактора; реальный вход проверяется в auth/LoginOverlay.test.tsx.
 vi.mock("../auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
 import { act, fireEvent, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Footer, FOOTER_COMPONENT_ID } from "@components/Footer";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { applyVersionConfig, getVersionOverrides } from "./versions";
 import configuredVersions from "./component-versions.json";
+
+// jsdom has no layout; use a visible component rectangle for interaction tests.
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    x: 0, y: 100, left: 0, top: 100, right: 800, bottom: 400, width: 800, height: 300, toJSON() {},
+  });
+});
 
 afterEach(() => vi.unstubAllEnvs());
 
