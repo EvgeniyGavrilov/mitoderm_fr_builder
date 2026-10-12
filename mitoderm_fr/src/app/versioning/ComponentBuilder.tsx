@@ -1,8 +1,9 @@
+import { createPortal } from "react-dom";
 import { requestEditAccess } from "../auth/access";
 import { useEditorAuthenticated } from "../auth/useEditorAuthenticated";
 import { type BuilderContext } from "./ComponentBuilder/context";
 import { editorFetch } from "../auth/api";
-import { useRef, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRef, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 
 export type ComponentBuilderPlacement = {
   sourceFile: string;
@@ -77,11 +78,28 @@ export function ComponentBuilder({
   const authenticated = useEditorAuthenticated();
   const editorMode = import.meta.env.DEV && import.meta.env.MODE === "versions";
   const creating = useRef(false);
+  const anchor = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 0 });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
+
+  // Слой в body выходит из isolation родителя; маркер сохраняет место вставки.
+  useLayoutEffect(() => {
+    if (!editorMode || !authenticated || (!visible && !open && !busy && !error)) return;
+    let frame: number;
+    const measure = () => {
+      const rect = anchor.current?.getBoundingClientRect();
+      if (rect) setPosition(previous => previous.left === rect.left && previous.top === rect.top && previous.width === rect.width
+        ? previous : { left: rect.left, top: rect.top, width: rect.width });
+      // Следуем за прокруткой, HMR и анимациями соседних секций.
+      frame = requestAnimationFrame(measure);
+    };
+    measure();
+    return () => cancelAnimationFrame(frame);
+  }, [editorMode, authenticated, visible, open, busy, error]);
 
   const label = blueprint?.label ??
     (before && after ? `Add block between ${after} and ${before}` :
@@ -180,12 +198,14 @@ export function ComponentBuilder({
   if (!editorMode || !authenticated) return null;
 
   return (
-    <div
+    <>
+      <div ref={anchor} data-component-builder-anchor style={{ height: 0, margin: 0 }} />
+      {createPortal(<div
       data-component-builder={visible || open ? "true" : undefined}
       aria-hidden={!visible && !open}
       style={{
-        position: "relative",
-        width: "100%",
+        position: "fixed",
+        ...position,
         height: 0,
         margin: 0,
         opacity: visible || open ? 1 : 0,
@@ -206,7 +226,7 @@ export function ComponentBuilder({
               transform: "translateY(-50%)",
               height: 4,
               borderRadius: 999,
-              background: "var(--mito-gold, #f2c94c)",
+              // background: "var(--mito-gold, #f2c94c)",
               boxShadow: "0 0 0 1px rgba(0,0,0,0.04)",
               pointerEvents: "none",
             }}
@@ -242,7 +262,8 @@ export function ComponentBuilder({
                 zIndex: 10,
               }}
             >
-              +
+              <div>ctrl+e</div>
+              {/* <div>add new section</div> */}
             </button>
           ) : (
             <div
@@ -310,7 +331,8 @@ export function ComponentBuilder({
       )}
       {busy && <span role="status">Создаём секцию…</span>}
       {error && <div role="alert" style={{ position: "absolute", background: "#202020", color: "white", padding: 12 }}>{error}</div>}
+      </div>, document.body)}
       {children}
-    </div>
+    </>
   );
 }

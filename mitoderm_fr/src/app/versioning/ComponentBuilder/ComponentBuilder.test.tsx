@@ -63,3 +63,14 @@ it("creates a section through Go on Ctrl+E over the plus without opening AI", as
   });
   vi.unstubAllGlobals();
 });
+
+it("places the insertion control above body overlays outside isolated page layers", () => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("MODE", "versions");
+  const view = render(<div style={{ isolation: "isolate" }}><ComponentBuilder {...placement} /></div>);
+  fireEvent.keyDown(window, { key: "Control" });
+  const layer = screen.getByRole("button", { name: /Add block/ }).closest("[data-component-builder]")!;
+  expect(layer.parentElement).toBe(document.body);
+  expect(Number((layer as HTMLElement).style.zIndex)).toBeGreaterThan(70);
+  expect(view.container.querySelector("[data-component-builder-anchor]")).toHaveStyle({ height: "0px" });
+});

@@ -170,3 +170,22 @@ it.each(["ltr", "rtl"])("centres the complete padded tools box inside the compon
     else document.documentElement.setAttribute("dir", previousDirection);
   }
 });
+
+it("keeps only the selected outline when Ctrl hovers another component", () => {
+  render(<>
+    <VersionControlOverlay control={<select aria-label="First version" />}><section>First component</section></VersionControlOverlay>
+    <VersionControlOverlay control={<select aria-label="Second version" />}><section>Second component</section></VersionControlOverlay>
+  </>);
+  fireEvent.pointerMove(screen.getByText("First component"), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  fireEvent.keyUp(window, { key: "Control" });
+  fireEvent.pointerMove(screen.getByText("Second component"));
+  fireEvent.keyDown(window, { key: "Control", ctrlKey: true });
+  expect(document.querySelectorAll(".version-control-highlight")).toHaveLength(1);
+  expect(screen.getByRole("combobox", { name: "First version" })).toBeInTheDocument();
+  // Ctrl+E still selects the component under the pointer.
+  fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+  expect(document.querySelectorAll(".version-control-highlight")).toHaveLength(1);
+  expect(screen.getByRole("combobox", { name: "Second version" })).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "First version" })).toBeNull();
+});

@@ -14,7 +14,9 @@ let pointer: Node | null = null;
 let controlHeld = false;
 
 function notify() {
-  targets.forEach((target) => target.update(target === hovered, target === selected));
+  // A pinned selection owns the outline. Ctrl+E can still switch to the hovered
+  // target, but Ctrl alone must not draw a second component outline.
+  targets.forEach((target) => target.update(selected === null && target === hovered, target === selected));
 }
 function find(node: Node | null) {
   if (!node || (node instanceof Element && node.closest(".version-tools-row"))) return null;
