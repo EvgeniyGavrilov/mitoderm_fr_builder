@@ -11,6 +11,7 @@ const targets = new Set<Target>();
 let selected: Target | null = null;
 let hovered: Target | null = null;
 let pointer: Node | null = null;
+let pointerPosition: { x: number; y: number } | null = null;
 let controlHeld = false;
 
 function notify() {
@@ -29,7 +30,16 @@ function find(node: Node | null) {
 function move(event: PointerEvent) {
   if (event.type === "pointerdown" && event.button !== 0) return;
   pointer = event.target instanceof Node ? event.target : null;
+  pointerPosition = Number.isFinite(event.clientX) && Number.isFinite(event.clientY)
+    ? { x: event.clientX, y: event.clientY } : null;
   controlHeld = event.ctrlKey;
+  hovered = controlHeld ? find(pointer) : null;
+  notify();
+}
+// После scroll меняется элемент под мышью, даже если pointermove не произошло.
+function refreshPointer() {
+  if (!pointerPosition || typeof document.elementFromPoint !== "function") return;
+  pointer = document.elementFromPoint(pointerPosition.x, pointerPosition.y);
   hovered = controlHeld ? find(pointer) : null;
   notify();
 }
@@ -58,6 +68,7 @@ function key(event: KeyboardEvent) {
 function leave(event?: PointerEvent) {
   if (event?.relatedTarget) return;
   pointer = null;
+  pointerPosition = null;
   hovered = null;
   controlHeld = false;
   notify();
@@ -92,6 +103,9 @@ function listen(add: boolean) {
   window[method]("pointerdown", move as EventListener, true);
   window[method]("pointermove", move as EventListener, true);
   window[method]("pointerout", leave as EventListener, true);
+  // Capture учитывает также прокрутку вложенных контейнеров; событие scroll не всплывает.
+  window[method]("scroll", refreshPointer, true);
+  window[method]("resize", refreshPointer);
   window[method]("blur", leave as EventListener, true);
   window[method]("keydown", key as EventListener, true);
   window[method]("keyup", key as EventListener, true);
@@ -112,7 +126,7 @@ export function registerVersionTarget(target: Target) {
       targets.delete(target);
       if (selected === target) selected = null;
       if (hovered === target) hovered = null;
-      if (!targets.size) { listen(false); pointer = null; controlHeld = false; }
+      if (!targets.size) { listen(false); pointer = null; pointerPosition = null; controlHeld = false; }
       notify();
     },
   };

@@ -189,3 +189,27 @@ it("keeps only the selected outline when Ctrl hovers another component", () => {
   expect(screen.getByRole("combobox", { name: "Second version" })).toBeInTheDocument();
   expect(screen.queryByRole("combobox", { name: "First version" })).toBeNull();
 });
+
+it("detects the new section under a stationary pointer after scrolling with Ctrl held", () => {
+  render(<>
+    <VersionControlOverlay control={<select aria-label="First" />}><section>Scroll first</section></VersionControlOverlay>
+    <VersionControlOverlay control={<select aria-label="Second" />}><section>Scroll second</section></VersionControlOverlay>
+  </>);
+  const first = screen.getByText("Scroll first"), second = screen.getByText("Scroll second");
+  const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+  const hit = vi.fn(() => second);
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: hit });
+  try {
+    const event = new Event("pointermove", { bubbles: true });
+    Object.assign(event, { clientX: 120, clientY: 240, ctrlKey: true });
+    fireEvent(first,event);
+    fireEvent.scroll(window);
+    expect(hit).toHaveBeenCalledWith(120,240);
+    fireEvent.keyDown(window, { key: "e", code: "KeyE", ctrlKey: true });
+    expect(screen.getByRole("combobox", { name: "Second" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "First" })).toBeNull();
+  } finally {
+    if (original) Object.defineProperty(document,"elementFromPoint",original);
+    else Reflect.deleteProperty(document,"elementFromPoint");
+  }
+});
