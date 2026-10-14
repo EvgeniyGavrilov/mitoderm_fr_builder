@@ -51,3 +51,43 @@ Component.tsx, Component.css, Component.dict.ts и Component.test.tsx.
 Не переименовывать эти файлы по назначению секции. CSS импортируется как
 ./Component.css, тест импортирует ./Component. При наполнении заменить тест
 пустой секции проверками нового поведения.
+
+## v2 — частицы three.js
+
+Основа: v1, base commit `0d03117f5cd3c4c0447473bc560073d9548bef72`.
+Публичный контракт v1 → v2: props отсутствуют → отсутствуют; callbacks, refs,
+controlled state и обязательных данных нет. Все публичные экспорты сохранены.
+v1 остаётся default; v2 доступна через общий выбор версии. Порядок Home проверен:
+spotlight → MyNewComponent1 → intro; вставка и изменение списка не нужны.
+Отдельной ссылки на Figma-шаблон этого компонента нет; композиция взята из v1.
+
+Сохранены CSS-сферы, орбиты, центрированный контент, responsive/RTL и три EditableText.
+Словарь v2 совместим с v1; ключи, значения en/ru/he и blockId не меняются.
+Карта миграции — v2/content-migration.json (документ будущего редактора).
+Preview — /, props {}; матрица обеих версий — preview-fixtures.json.
+
+Декоративный canvas добавляет золотой объёмный ореол с мягким мерцанием.
+Слой принадлежит только секции, aria-hidden, pointer-events:none, под текстом;
+свет не покрывает соседей. CSS изолирован namespace MyNewComponent1-v2.
+three.js 0.180.0 загружается отдельным chunk после mount v2; @types/three — dev dependency.
+Контракт mountParticleScene(host): teardown; реализация отделена от React-потребителя.
+На mobile 900 частиц, desktop 2200; DPR ограничен 1.5, размер отслеживает ResizeObserver.
+При reduced motion сцена статична, при скрытой вкладке/вне viewport RAF остановлен.
+Изменения системной настройки учитываются без перезагрузки. Потеря WebGL-контекста
+приостанавливает эффект, восстановление возобновляет; недоступный WebGL/ошибка chunk
+оставляют CSS-фон и текст. Unmount и переключение версии освобождают геометрию,
+материал, renderer, WebGL-контекст, observers, RAF и listeners.
+
+Тесты: v2/Component.test.tsx — en/ru/he/en, heading, aria-hidden;
+Component.test.tsx — публичная обёртка v1 → v2 → v1 с сохранением языка;
+v2/particleScene.test.ts — resize, animation, reduced motion, visibility,
+context loss/recovery, WebGL fallback, очистка ресурсов. GPU рендерер замокан:
+эти тесты не подтверждают качество картинки или компиляцию shader в браузере.
+
+Проверки реализации (2026-10-14): 78 тестов в 9 файлах прошли, включая dictionary,
+editableTranslationKeys, translationCoverage и VersionedComponent; npm run build прошёл.
+Полный tsc остановился на существующих синтаксических ошибках в
+src/imports/pasted_text/lithos-hero-section*.tsx. Изолированная проверка типов
+particleScene/ParticleBackground и их тестов выполнена отдельно.
+Визуальная проверка, screenshots и реальная компиляция WebGL shader не выполнены:
+browser runner в окружении отсутствует. Проверить preview-матрицу вручную.

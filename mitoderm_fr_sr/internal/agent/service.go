@@ -392,12 +392,18 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	// Создаёт локальную структуру допустимых полей HTTP-запроса; лишние настройки CLI из браузера не используются.
 	var req struct {
 		// Текст сообщения/пользовательского запроса. Тег json определяет имя поля в JSON, а не в Go.
-		Text string `json:"text"`
+		Text    string          `json:"text"`
+		Context json.RawMessage `json:"context,omitempty"`
 	}
 	// Требует корректный JSON и непустой текст после удаления пробелов.
-	if err := decode(w, r, &req); err != nil || strings.TrimSpace(req.Text) == "" {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128*1024)).Decode(&req); err != nil || strings.TrimSpace(req.Text) == "" {
 		// Отправляет клиенту ошибку:  "A non-empty text is required", 400. Последующий return прекращает обработку.
 		http.Error(w, "A non-empty text is required", 400)
+		return
+	}
+	input, err := formatAgentInput(req.Text, req.Context)
+	if err != nil {
+		http.Error(w, "Invalid agent context", 400)
 		return
 	}
 	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
@@ -427,7 +433,7 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	// Планирует освобождение ресурсов контекста/таймера при выходе из функции; не отменяет его немедленно.
 	defer cancel()
 	// Передаёт пользовательский текст в существующую беседу. Пустой text_elements означает отсутствие дополнительных разметочных элементов ввода.
-	err := c.call(ctx, "turn/start", map[string]any{"threadId": thread, "input": []map[string]any{{"type": "text", "text": req.Text, "text_elements": []any{}}}}, nil)
+	err = c.call(ctx, "turn/start", map[string]any{"threadId": thread, "input": []map[string]any{{"type": "text", "text": input, "text_elements": []any{}}}}, nil)
 	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
 	if err != nil {
 		// Проверяет таймаут: неизвестно, принял ли Codex задачу. Поэтому процесс останавливается, чтобы не запускать дубликаты.

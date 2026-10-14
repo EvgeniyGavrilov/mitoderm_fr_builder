@@ -14,6 +14,7 @@ import (
 	"log"
 	// Импорт: Наш пакет управления Codex.
 	"mitoderm.local/service/internal/agent"
+	"mitoderm.local/service/internal/agentcontext"
 	"mitoderm.local/service/internal/componentbuilder"
 	// JWT и локальное хранилище пользователей.
 	"mitoderm.local/service/internal/auth"
@@ -84,6 +85,9 @@ func main() {
 	mux := http.NewServeMux()
 	// Регистрирует вход и проверку права редактирования.
 	authorization.Register(mux)
+	contextHandler := agentcontext.NewHandler(workspace)
+	// Контекст версии доступен только авторизованному локальному редактору.
+	mux.Handle("/api/components/agent-context", localAgentOnly(authorization.RequireEditor(contextHandler)))
 	builder := componentbuilder.NewHandler(workspace)
 	mux.Handle("/api/component-builder", localAgentOnly(authorization.RequireEditor(builder)))
 	// Тот же экземпляр сериализует создание и переименование из HTTP.

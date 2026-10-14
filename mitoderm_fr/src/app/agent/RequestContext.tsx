@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from "react";
+import { PromptChips } from "./PromptChips";
+import { contextRepository, type ContextRepository, type ContextSnapshot } from "./contextRepository";
+import type { BuilderContext } from "../versioning/ComponentBuilder/context";
+
+export type AgentOpenContext = {
+  componentId?: string;
+  version?: string;
+  builder?: BuilderContext;
+  index?: number;
+  before?: string;
+  after?: string;
+};
+
+export type RequestContextData = {
+  componentId: string | null;
+  version: string | null;
+  /** Путь относительно src/app/components; это путь в репозитории, не HTTP URL. */
+  componentPath: string | null;
+  guidelinePath: string;
+  prompts: string[];
+  placement?: BuilderContext | { index?: number; before?: string; after?: string };
+};
+
+/** Чистое преобразование события: хранение и загрузка контекста будут отдельным сервисом. */
+export function createRequestContext(detail: AgentOpenContext): RequestContextData {
+  const componentId = detail.componentId ?? null;
+  const version = detail.version ?? null;
+  // Не угадываем версию и не формируем путь из произвольных сегментов.
+  const validPath = componentId && version && /^[A-Za-z0-9_]+$/.test(componentId) && /^v[1-9]\d*$/.test(version);
+  const placement = detail.builder ?? (detail.index !== undefined || detail.before || detail.after
+    ? { index: detail.index, before: detail.before, after: detail.after } : undefined);
+  return {
+    componentId, version, componentPath: validPath ? `${componentId}/${version}` : null,
+    guidelinePath: "src/app/components/GUIDELINES.md", prompts: [],
+    ...(placement ? { placement } : {}),
+  };
+}
+
+export type ContextDraft = { source: RequestContextData; data: RequestContextData; ready: boolean };
+export function RequestContext({ context, repository = contextRepository, onChange }: { context: RequestContextData; repository?: ContextRepository; onChange?: (draft: ContextDraft) => void }) {
+  const [snapshot,setSnapshot]=useState<ContextSnapshot | null>(null);
+  const [prompts,setPrompts]=useState<string[]>(context.prompts);
+  const [loading,setLoading]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const operation=useRef<AbortController | null>(null);
+  const available=!!(context.componentPath && context.componentId && context.version);
+  useEffect(()=>{
+    const controller=new AbortController(); operation.current=controller;
+    setSnapshot(null);setPrompts(context.prompts);setError("");setSaving(false);
+    setLoading(available);
+    if(available) void repository.load(context.componentId!,context.version!,controller.signal).then(result=>{
+      if(!controller.signal.aborted){setSnapshot(result);setPrompts(result.context.prompts);}
+    }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error ? err.message : String(err));})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
+  },[context,repository,available]);
+  // Отправляем именно показанный список, включая ещё не сохранённые chips.
+  useEffect(()=>{
+    onChange?.({ source: context, data: { ...context, prompts }, ready: !available || (!!snapshot && !loading && !saving) });
+  },[context,prompts,snapshot,loading,saving,available,onChange]);
+  const dirty=!!snapshot && JSON.stringify(prompts)!==JSON.stringify(snapshot.context.prompts);
+  async function save() {
+    if(!snapshot || saving || !dirty)return;
+    const controller=operation.current!;
+    setSaving(true);setError("");
+    try {
+      const result=await repository.save(context.componentId!,context.version!,snapshot.revision,prompts,controller.signal);
+      if(!controller.signal.aborted){setSnapshot(result);setPrompts(result.context.prompts);}
+    }catch(err){if(!controller.signal.aborted)setError(err instanceof Error ? err.message : String(err));}
+    finally{if(!controller.signal.aborted)setSaving(false);}
+  }
+  return <details className="agent-activity agent-context">
+    <summary>Контекст запроса</summary>
+    {available ? <>
+      {loading && <p role="status">Загрузка промптов…</p>}
+      <PromptChips key={`${context.componentId}/${context.version}`} prompts={prompts} onChange={setPrompts} disabled={loading || saving || !snapshot}/>
+      <div className="agent-context-actions">
+        <button type="button" disabled={!dirty || saving || loading} onClick={()=>void save()}>{saving ? "Сохранение…" : "Сохранить промпты"}</button>
+      </div>
+      {dirty && <p role="status">Есть несохранённые изменения</p>}
+      {error && <p role="alert">{error}</p>}
+    </> : <p>Промпты можно сохранить после выбора существующего компонента и версии.</p>}
+    <pre aria-label="JSON контекста запроса">{JSON.stringify({ ...context, prompts }, null, 2)}</pre>
+  </details>;
+}

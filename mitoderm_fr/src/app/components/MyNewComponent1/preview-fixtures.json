@@ -1,0 +1,10 @@
+{
+  "route": "/",
+  "componentId": "MyNewComponent1",
+  "props": {},
+  "versions": ["v1", "v2"],
+  "locales": ["en", "ru", "he"],
+  "viewports": [{"width": 320, "height": 800}, {"width": 390, "height": 844}, {"width": 768, "height": 1024}, {"width": 1440, "height": 900}],
+  "states": ["default", "reduced-motion", "webgl-unavailable", "offscreen", "editor"],
+  "note": "Manual preview matrix; the editor does not automatically load this file."
+}

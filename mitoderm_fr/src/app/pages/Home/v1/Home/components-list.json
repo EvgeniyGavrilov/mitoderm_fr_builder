@@ -28,6 +28,12 @@
     "props": {}
   },
   {
+    "componentId": "component_b0ac82edf03b71e0226b284f2194a1c9",
+    "key": "component_b0ac82edf03b71e0226b284f2194a1c9",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "ProductCategories",
     "key": "categories",
     "label": "Product categories",

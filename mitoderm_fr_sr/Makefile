@@ -2,13 +2,21 @@
 .DEFAULT_GOAL := help
 # Отдельная установка агента рядом с frontend и backend.
 CODEX_BIN ?= $(abspath ../agents/node_modules/.bin/codex)
+PORT ?= 8080
 export CODEX_BIN
-.PHONY: agents-install help dev frontend install run test vet build fmt docs-install docs
+.PHONY: agents-install help dev frontend install run test vet build fmt docs-install docs kill-port
 help:
-	@printf '%s\n' 'make dev          — Go API + frontend, Ctrl+C останавливает оба' 'make frontend     — только frontend (dev:versions)' 'make install      — npm ci для frontend' 'make run          — запустить Go API на localhost:8080' 'make test         — тесты с проверкой гонок (без модели)' 'make vet          — статический анализ' 'make build        — собрать bin/manager' 'make fmt          — форматировать Go' 'make docs-install — установить/обновить pkgsite@latest в .tools/bin' 'make docs         — HTML-документация на http://localhost:6060' 'Путь к Codex: CODEX_BIN=/absolute/path/codex make run'
+	@printf '%s\n' 'make dev          — Go API + frontend, Ctrl+C останавливает оба' 'make frontend     — только frontend (dev:versions)' 'make install      — npm ci для frontend' 'make run          — Go API + frontend на localhost:8080' 'make test         — тесты с проверкой гонок (без модели)' 'make vet          — статический анализ' 'make build        — собрать bin/manager' 'make fmt          — форматировать Go' 'make docs-install — установить/обновить pkgsite@latest в .tools/bin' 'make docs         — HTML-документация на http://localhost:6060' 'Путь к Codex: CODEX_BIN=/absolute/path/codex make run' 'make kill-port    — остановить процессы, занявшие порт 8080'
+
+kill-port:
+	@pids=$$(lsof -ti tcp:$(PORT) 2>/dev/null || true); \
+	if [ -n "$$pids" ]; then \
+		echo "Stopping processes on port $(PORT): $$pids"; \
+		kill $$pids 2>/dev/null || true; \
+	fi
 
 # Собираем Go перед запуском, чтобы управлять процессом сервера напрямую.
-dev: agents-install build
+dev: agents-install build kill-port
 	go build -o bin/dev ./cmd/dev
 	./bin/dev
 

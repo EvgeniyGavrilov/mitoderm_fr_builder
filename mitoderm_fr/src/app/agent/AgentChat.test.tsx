@@ -15,12 +15,12 @@ it("connects, submits messages, renders replies, and interrupts a running turn",
   const user = userEvent.setup();
   render(<AgentChat />);
   await user.click(screen.getByRole("button", { name: "Открыть чат Codex" }));
-  await waitFor(() => expect(screen.getByRole("textbox")).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toBeEnabled());
   expect(screen.queryByRole("button", { name: "Подключить Codex" })).toBeNull();
   await user.type(screen.getByRole("textbox", { name: "Запрос Codex" }), "Создай Footer v4");
   await user.click(screen.getByRole("button", { name: "Отправить" }));
   expect(await screen.findByText("Изучаю Footer")).toBeInTheDocument();
-  expect(screen.getByRole("textbox")).toHaveValue("");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("");
   await user.click(screen.getByRole("button", { name: "Остановить" }));
   await waitFor(() => expect(screen.queryByText("Codex работает…")).toBeNull());
   expect(fetchMock).toHaveBeenCalledWith("/ui-builder/agent/message", expect.objectContaining({ body: JSON.stringify({ text: "Создай Footer v4" }) }));
@@ -33,7 +33,7 @@ it("opens from component context and sends explicit approval decisions", async (
   const user = userEvent.setup();
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v3" } })));
-  expect(screen.getByRole("textbox")).toHaveValue("Компонент Footer, исходная версия v3. ");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("Компонент Footer, исходная версия v3. ");
   await user.click(await screen.findByRole("button", { name: "Отклонить" }));
   expect(mock).toHaveBeenCalledWith("/ui-builder/agent/approval", expect.objectContaining({ body: JSON.stringify({ id: "7", decision: "decline" }) }));
 });
@@ -44,10 +44,10 @@ it("keeps the draft and displays a server error after a failed submission", asyn
   const user = userEvent.setup();
   render(<AgentChat />);
   await user.click(screen.getByRole("button", { name: "Открыть чат Codex" }));
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Keep my request" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Запрос Codex" }), { target: { value: "Keep my request" } });
   await user.click(screen.getByRole("button", { name: "Отправить" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Codex stopped");
-  expect(screen.getByRole("textbox")).toHaveValue("Keep my request");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("Keep my request");
 });
 
 it("starts OpenAI login, shows account and clears the old chat when switching accounts", async () => {
@@ -67,13 +67,13 @@ it("starts OpenAI login, shows account and clears the old chat when switching ac
   // Имитируем успешный callback: следующий polling получит аккаунт.
   state = {...state,connected:true,threadId:"thread",login:undefined,account:{type:"chatgpt",email:"first@example.com"},messages:[{id:"1",role:"assistant",text:"Old account message"}]};
   expect(await screen.findByText("first@example.com")).toBeInTheDocument();
-  expect(screen.getByRole("textbox")).toBeEnabled();
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toBeEnabled();
   expect(mock.mock.calls.some(([url]) => url.endsWith("/connect"))).toBe(false);
-  await user.type(screen.getByRole("textbox"),"Old account draft");
+  await user.type(screen.getByRole("textbox", { name: "Запрос Codex" }),"Old account draft");
   await user.click(screen.getByRole("button",{name:"Выйти из OpenAI"}));
   expect(await screen.findByRole("button",{name:"Войти в OpenAI"})).toBeInTheDocument();
   expect(screen.queryByText("Old account message")).toBeNull();
-  expect(screen.getByRole("textbox")).toHaveValue("");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("");
   state = {...state,account:{type:"chatgpt",email:"second@example.com"}};
   expect(await screen.findByText("second@example.com")).toBeInTheDocument();
   expect(screen.queryByText("first@example.com")).toBeNull();
@@ -93,9 +93,45 @@ it("puts builder instructions and stable insertion anchors into the draft", asyn
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { builder: {
     sourceFile: "src/app/pages/Home/v1/Home.tsx", collection: "pageBlocks", afterKey: "hero", beforeKey: "spotlight",
   } } })));
-  const draft = screen.getByRole("textbox") as HTMLTextAreaElement;
+  const draft = screen.getByRole("textbox", { name: "Запрос Codex" }) as HTMLTextAreaElement;
   expect(draft.value).toContain("ComponentBuilder/README.md");
   expect(draft.value).toContain('"afterKey": "hero"');
   expect(draft.value).toContain('"beforeKey": "spotlight"');
   await act(async () => {});
+});
+
+it("shows a collapsible formatted context and replaces it when another version is selected", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
+  const user = userEvent.setup();
+  render(<AgentChat />);
+  act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v4" } })));
+  const summary = screen.getByText("Контекст запроса");
+  const details = summary.closest("details")!;
+  expect(details).not.toHaveAttribute("open");
+  await user.click(summary);
+  expect(details).toHaveAttribute("open");
+  const json = details.querySelector("pre")!.textContent!;
+  expect(JSON.parse(json)).toMatchObject({ componentId: "Footer", version: "v4", componentPath: "Footer/v4", guidelinePath: "src/app/components/GUIDELINES.md", prompts: [] });
+  expect(json).toContain('\n  "componentId": "Footer"');
+  act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "CTA", version: "v2" } })));
+  expect(JSON.parse(details.querySelector("pre")!.textContent!)).toMatchObject({ componentId: "CTA", version: "v2", componentPath: "CTA/v2" });
+  await user.click(summary);
+  expect(details).not.toHaveAttribute("open");
+});
+
+it("sends the displayed chips as structured context separately from the user request", async()=>{
+ const context={componentId:"Intro",version:"v1",componentPath:"Intro/v1",guidelinePath:"src/app/components/GUIDELINES.md",prompts:["Сохрани RTL"]};
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string)=>new Response(JSON.stringify(url.includes("agent-context")?{context,revision:"r1"}:state)));
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();
+ act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId:"Intro",version:"v1"}})));
+ await user.click(screen.getByText("Контекст запроса"));
+ expect(await screen.findByRole("button",{name:"Удалить промпт: Сохрани RTL"})).toBeInTheDocument();
+ await user.type(screen.getByRole("textbox",{name:"Новый промпт"}),"Сохрани шрифты{Enter}");
+ fireEvent.change(screen.getByRole("textbox",{name:"Запрос Codex"}),{target:{value:"Измени заголовок"}});
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ const call=mock.mock.calls.find(([url])=>url.endsWith("/message"))!;
+ const body=JSON.parse(String((call as unknown as [string,RequestInit])[1].body));
+ expect(body.text).toBe("Измени заголовок");expect(body.context.prompts).toEqual(["Сохрани RTL","Сохрани шрифты"]);
+ expect(body.context.componentId).toBe("Intro");
 });

@@ -28,3 +28,13 @@
 }
 .agent-chat .agent-login-link:hover { background: rgb(243 213 139 / 12%); }
 .agent-chat .agent-login-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Промпты длинные: chips переносятся и не расширяют окно чата. */
+.agent-prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0; list-style: none; }
+.agent-prompt-chips li { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid #786747; border-radius: 16px; background: #28251f; }
+.agent-prompt-chips li span { overflow-wrap: anywhere; min-width: 0; }
+.agent-prompt-chips button { flex-shrink: 0; border: 0; padding: 3px; background: transparent; }
+.agent-prompt-input { display: flex; gap: 6px; }
+.agent-prompt-input input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #555; border-radius: 8px; background: #222; color: inherit; }
+.agent-context-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.agent-prompts input:focus-visible, .agent-context button:focus-visible { outline: 2px solid #d4b781; outline-offset: 2px; }

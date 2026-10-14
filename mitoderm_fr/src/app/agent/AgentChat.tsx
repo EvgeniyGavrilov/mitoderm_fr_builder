@@ -1,4 +1,5 @@
-import { buildComponentPrompt, type BuilderContext } from "../versioning/ComponentBuilder/context";
+import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
+import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin } from "./AccountControls";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
@@ -29,6 +30,8 @@ export function AgentChat() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
   const [draft, setDraft] = useState("");
+  const [contextDraft, setContextDraft] = useState<ContextDraft | null>(null);
+  const [context, setContext] = useState<RequestContextData | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
@@ -39,15 +42,16 @@ export function AgentChat() {
   const revision = useRef(0);
 
   useEffect(() => {
-    const clear = () => { revision.current++; setState(initial); setDraft(""); setOpen(false); };
+    const clear = () => { revision.current++; setState(initial); setDraft(""); setContext(null); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
     return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
   }, []);
 
   useEffect(() => {
     const show = (event: Event) => {
-      const detail = (event as CustomEvent<{ builder?: BuilderContext; componentId?: string; version?: string; index?: number; before?: string; after?: string }>).detail;
+      const detail = (event as CustomEvent<AgentOpenContext>).detail;
       setOpen(true);
+      setContext(detail ? createRequestContext(detail) : null);
       if (detail?.builder) {
         setDraft(buildComponentPrompt(detail.builder));
       } else if (detail?.index !== undefined || detail?.before || detail?.after) {
@@ -63,7 +67,8 @@ export function AgentChat() {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
+  if (!open) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
@@ -99,6 +104,7 @@ export function AgentChat() {
     finally { busyRequest.current = false; setPending(false); }
   };
 
+  const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
   return <aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
@@ -112,11 +118,12 @@ export function AgentChat() {
       {state.messages.map(message => <article key={message.id} className={`agent-message agent-message--${message.role}`}><strong>{message.role === "user" ? "Вы" : "Codex"}</strong><div dir="auto">{message.text}</div></article>)}
       {state.busy && <p role="status">Codex работает…</p>}
     </div>
+    {context && <RequestContext context={context} onChange={setContextDraft} />}
     {state.activities.length > 0 && <details className="agent-activity"><summary>Ход работы ({state.activities.length})</summary><pre>{state.activities.join("\n")}</pre></details>}
     {state.approvals.map(approval => <section className="agent-approval" key={approval.id} aria-label="Запрос разрешения"><strong>Codex запрашивает разрешение</strong><pre>{JSON.stringify(approval.details, null, 2)}</pre><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "accept" })}>Разрешить один раз</button><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "decline" })}>Отклонить</button></section>)}
-    <form onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy) void run("message", { text: draft }); }}>
+    <form onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady) void run("message", { text: draft, ...(context ? { context: contextDraft!.data } : {}) }); }}>
       <textarea aria-label="Запрос Codex" placeholder="Опишите изменение или задайте вопрос о коде…" value={draft} maxLength={12000} onChange={event => setDraft(event.target.value)} disabled={pending} />
-      <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending}><Send size={15} />Отправить</button>}</footer>
+      <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || !contextReady}><Send size={15} />Отправить</button>}</footer>
     </form>
   </aside>;
 }
