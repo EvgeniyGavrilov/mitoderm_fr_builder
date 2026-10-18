@@ -16,6 +16,12 @@
     }
   },
   {
+    "componentId": "component_d29a97c698b0d48fe434a0247f825882",
+    "key": "component_d29a97c698b0d48fe434a0247f825882",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "MyNewComponent1",
     "key": "MyNewComponent1",
     "label": "Новая секция",

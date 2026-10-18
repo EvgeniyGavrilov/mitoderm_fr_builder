@@ -122,7 +122,32 @@ func TestFakeCodexProcess(t *testing.T) {
 		// Initialized — уведомление без id: отвечать на него не нужно.
 		case "initialized":
 			continue
-		// Имитирует создание беседы в fake-сервере.
+			// Имитирует создание беседы в fake-сервере.
+		case "mcpServerStatus/list":
+			auth := "notLoggedIn"
+			if _, err := os.Stat(filepath.Join(os.Getenv("CODEX_HOME"), "test-figma-preview")); err == nil {
+				auth = "oAuth"
+			}
+			result = map[string]any{"data": []any{map[string]any{"name": "figma_preview", "authStatus": auth}}, "nextCursor": nil}
+		case "mcpServer/oauth/login":
+			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-figma-preview"), []byte("authorized"), 0600)
+			result = map[string]any{"authorizationUrl": "https://www.figma.com/oauth?state=test"}
+		case "mcpServer/tool/call":
+			var request struct {
+				Tool      string `json:"tool"`
+				Arguments struct {
+					FileKey string `json:"fileKey"`
+					NodeID  string `json:"nodeId"`
+				} `json:"arguments"`
+			}
+			_ = json.Unmarshal(p.Params, &request)
+			if request.Tool == "whoami" {
+				result = map[string]any{"structuredContent": map[string]string{"email": "figma@example.com"}}
+			} else if request.Arguments.FileKey == "denied" {
+				result = map[string]any{"isError": true, "content": []any{map[string]string{"type": "text", "text": "Permission denied"}}}
+			} else {
+				result = map[string]any{"content": []any{map[string]string{"type": "text", "text": "<frame id=\"1:2\" />"}}}
+			}
 		case "account/read":
 			data, _ := os.ReadFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-account"))
 			result = map[string]any{"account": nil}

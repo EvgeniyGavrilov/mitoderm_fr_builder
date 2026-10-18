@@ -9,7 +9,7 @@ it("connects, submits messages, renders replies, and interrupts a running turn",
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     if (url.endsWith("/message")) state = { ...state, busy: true, messages: [{ id: "u", role: "user", text: body.text }, { id: "a", role: "assistant", text: "Изучаю Footer" }], activities: ["Read Footer.tsx"] };
     if (url.endsWith("/interrupt")) state = { ...state, busy: false };
-    return new Response(JSON.stringify(url.endsWith("/state") ? state : { ok: true }));
+    return new Response(JSON.stringify(url.endsWith("/figma/session") ? {status:"notConnected"} : url.endsWith("/state") ? state : { ok: true }));
   });
   vi.stubGlobal("fetch", fetchMock);
   const user = userEvent.setup();
@@ -28,7 +28,7 @@ it("connects, submits messages, renders replies, and interrupts a running turn",
 
 it("opens from component context and sends explicit approval decisions", async () => {
   const state: AgentState = { threadId: "t", connected: true, busy: true, messages: [], activities: [], approvals: [{ id: "7", method: "item/fileChange/requestApproval", details: { reason: "Write a file" } }] };
-  const mock = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/state") ? state : { ok: true })));
+  const mock = vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/figma/session") ? {status:"notConnected"} : url.endsWith("/state") ? state : { ok: true })));
   vi.stubGlobal("fetch", mock);
   const user = userEvent.setup();
   render(<AgentChat />);
@@ -40,7 +40,7 @@ it("opens from component context and sends explicit approval decisions", async (
 
 it("keeps the draft and displays a server error after a failed submission", async () => {
   const state: AgentState = { threadId: "t", connected: true, busy: false, messages: [], activities: [], approvals: [] };
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/message") ? new Response("Codex stopped", { status: 502 }) : new Response(JSON.stringify(state))));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/message") ? new Response("Codex stopped", { status: 502 }) : new Response(JSON.stringify(url.endsWith("/figma/session") ? {status:"notConnected"} : state))));
   const user = userEvent.setup();
   render(<AgentChat />);
   await user.click(screen.getByRole("button", { name: "Открыть чат Codex" }));
@@ -81,14 +81,14 @@ it("starts OpenAI login, shows account and clears the old chat when switching ac
 
 it("disables account switching during an active task", async () => {
   const state: AgentState = {threadId:"t",connected:true,busy:true,messages:[],activities:[],approvals:[],account:{type:"chatgpt",email:"first@example.com"}};
-  vi.stubGlobal("fetch",vi.fn(async () => new Response(JSON.stringify(state))));
+  vi.stubGlobal("fetch",vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/figma/session") ? {status:"notConnected"} : state))));
   render(<AgentChat />);
   fireEvent.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
   expect(await screen.findByRole("button",{name:"Выйти из OpenAI"})).toBeDisabled();
 });
 
 it("puts builder instructions and stable insertion anchors into the draft", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { builder: {
     sourceFile: "src/app/pages/Home/v1/Home.tsx", collection: "pageBlocks", afterKey: "hero", beforeKey: "spotlight",
@@ -101,7 +101,7 @@ it("puts builder instructions and stable insertion anchors into the draft", asyn
 });
 
 it("shows a collapsible formatted context and replaces it when another version is selected", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
   const user = userEvent.setup();
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v4" } })));
@@ -134,4 +134,13 @@ it("sends the displayed chips as structured context separately from the user req
  const body=JSON.parse(String((call as unknown as [string,RequestInit])[1].body));
  expect(body.text).toBe("Измени заголовок");expect(body.context.prompts).toEqual(["Сохрани RTL","Сохрани шрифты"]);
  expect(body.context.componentId).toBe("Intro");
+});
+
+it("keeps archived Figma routes disabled in the new panel",async()=>{
+ const mock=vi.fn(async(_url: string)=>new Response(JSON.stringify({threadId:"",connected:false,busy:false,messages:[],activities:[],approvals:[]})));
+ vi.stubGlobal("fetch",mock);
+ render(<AgentChat/>);
+ await userEvent.setup().click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ expect(screen.queryByRole("region",{name:"Источники Figma"})).not.toBeInTheDocument();
+ expect(mock.mock.calls.some(args=>/figma\/(sources|connections)/.test(String(args[0])))).toBe(false);
 });

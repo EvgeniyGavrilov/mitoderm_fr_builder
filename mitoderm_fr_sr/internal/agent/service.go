@@ -4,6 +4,7 @@ package agent
 import (
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
+	"mitoderm.local/service/internal/figma"
 	// Импорт: Разбор и формирование JSON для HTTP и Codex.
 	"encoding/json"
 	// Импорт: Создание ошибок и проверка цепочки ошибок.
@@ -86,7 +87,16 @@ type Service struct {
 // New — Конструктор состояния сервиса; не делает запрос к модели.
 func New(workspace, binary string) *Service {
 	// Создаёт сервис и пустые массивы, чтобы JSON возвращал [], а не null. Процесс Codex пока не запущен.
-	return &Service{workspace: workspace, binary: binary, state: State{Messages: []Message{}, Activities: []string{}, Approvals: []Approval{}}}
+	return &Service{
+		workspace: workspace,
+		binary:    binary,
+		state: State{
+			Messages:   []Message{},
+			Activities: []string{},
+			Approvals:  []Approval{},
+		},
+	}
+
 }
 
 // Close — Завершает сервисный процесс при остановке программы.
@@ -119,6 +129,7 @@ func (s *Service) event(p packet) {
 	s.mu.Lock()
 	// Откладывает освобождение блокировку общего состояния. Это выполнится при выходе из функции.
 	defer s.mu.Unlock()
+
 	if p.Method == "account/login/completed" {
 		s.loginEvent(p)
 		return
@@ -337,6 +348,7 @@ func (s *Service) connect(ctx context.Context) error {
 
 // routes — Регистрирует HTTP API сервиса агента.
 func (s *Service) routes(mux *http.ServeMux) {
+	figma.New(&figmaMCP{service: s}).Register(mux)
 	// Регистрирует чтение состояния под mutex. Браузер вызывает этот endpoint раз в 700 мс при открытом чате.
 	mux.HandleFunc("GET /api/agent/state", func(w http.ResponseWriter, r *http.Request) { s.mu.Lock(); defer s.mu.Unlock(); respond(w, s.state) })
 	// Регистрирует запрос кнопки «Подключить Codex».

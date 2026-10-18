@@ -72,18 +72,21 @@ func (u *Users) entry(user auth.User) (*userAgent, error) {
 		return nil, err
 	}
 	current := &userAgent{login: user.Login}
-	current.reset(u.workspace, u.binary, home)
+	if err := current.reset(u.workspace, u.binary, home); err != nil {
+		return nil, err
+	}
 	u.entries[email] = current
 	return current, nil
 }
 
 // reset вызывается после выхода: старый thread не используется новым аккаунтом.
-func (e *userAgent) reset(workspace, binary, home string) {
+func (e *userAgent) reset(workspace, binary, home string) error {
 	e.service = New(workspace, binary)
 	e.service.home = home
 	mux := http.NewServeMux()
 	e.service.Register(mux)
 	e.handler = mux
+	return nil
 }
 
 // ServeHTTP выполняется после RequireEditor; самостоятельный доступ запрещён.
@@ -123,7 +126,10 @@ func (u *Users) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if action == "logout" || action == "logout-all" {
 			s.Close()
-			e.reset(u.workspace, u.binary, s.home)
+			if err := e.reset(u.workspace, u.binary, s.home); err != nil {
+				http.Error(w, "Не удалось перезапустить чат", 500)
+				return
+			}
 		}
 		respond(w, map[string]bool{"ok": true})
 		return

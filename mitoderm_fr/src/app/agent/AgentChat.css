@@ -38,3 +38,10 @@
 .agent-prompt-input input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #555; border-radius: 8px; background: #222; color: inherit; }
 .agent-context-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .agent-prompts input:focus-visible, .agent-context button:focus-visible { outline: 2px solid #d4b781; outline-offset: 2px; }
+
+
+/* Небольшая панель не меняет ширину чата; длинные ссылки переносятся. */
+.agent-figma-panel { padding: 8px 16px; border-bottom: 1px solid #444; max-height: 260px; overflow: auto; flex-shrink: 0; }
+.agent-figma-panel label { display: grid; gap: 4px; margin: 8px 0; }
+.agent-figma-panel input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
+.agent-figma-panel a { display: block; text-decoration: underline; overflow-wrap: anywhere; }

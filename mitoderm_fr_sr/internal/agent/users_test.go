@@ -28,7 +28,7 @@ func TestUserAccountsIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := filepath.Join(t.TempDir(), "codex")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\nexec '"+strings.ReplaceAll(binary, "'", "'\\''")+"' -test.run=^TestFakeCodexProcess$\n"), 0700); err != nil {
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nexec '"+strings.ReplaceAll(binary, "'", "'\\''")+"' -test.run=^TestFakeCodexProcess$ \"$@\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte("test-password-123"), bcrypt.MinCost)
@@ -84,6 +84,24 @@ func TestUserAccountsIsolation(t *testing.T) {
 			t.Fatal(w.Code, w.Body.String())
 		}
 	}
+	// Новые операции Figma также требуют JWT редактора.
+	for _, path := range []string{"session", "session/login", "session/check"} {
+		if w := request("POST", "/api/agent/figma/"+path, "", "{}"); w.Code != 401 {
+			t.Fatal(path, w.Code)
+		}
+	}
+	if w := request("GET", "/api/agent/figma/session", "", ""); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if w := request("POST", "/api/agent/figma/session/login", one, "{}"); w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := request("GET", "/api/agent/figma/session", one, ""); !strings.Contains(w.Body.String(), "figma@example.com") {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := request("GET", "/api/agent/figma/session", two, ""); strings.Contains(w.Body.String(), "figma@example.com") {
+		t.Fatal("shared Figma credentials", w.Body)
+	}
 	e1, _ := users.entry(store["one"])
 	e2, _ := users.entry(store["two"])
 	if e1.service == e2.service || e1.service.home == e2.service.home {
@@ -104,7 +122,9 @@ func TestUserAccountsIsolation(t *testing.T) {
 	}
 	// Имитируем перезапуск сервиса: аккаунт остаётся на диске, беседа подключается сама.
 	e1.service.Close()
-	e1.reset(users.workspace, users.binary, e1.service.home)
+	if err := e1.reset(users.workspace, users.binary, e1.service.home); err != nil {
+		t.Fatal(err)
+	}
 	if w := request("GET", "/api/agent/state", one, ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"connected":true`) {
 		t.Fatal("saved account did not reconnect", w.Body.String())
 	}

@@ -65,11 +65,22 @@ type client struct {
 
 // startClient — Запускает app-server и goroutine чтения его stdout.
 func startClient(binary, workspace string, event func(packet), exited func(error), homes ...string) (*client, error) {
+	home := ""
+	if len(homes) > 0 {
+		home = homes[0]
+	}
 	// Описывает запуск Codex с аргументом app-server. Shell не используется, текст пользователя не превращается в командную строку.
 	cmd := exec.Command(binary, "app-server")
 	// Изолируем авторизацию от расширения и от других пользователей.
-	if len(homes) > 0 && homes[0] != "" {
+	if home != "" {
 		cmd.Args = append(cmd.Args, "-c", `cli_auth_credentials_store="file"`)
+		// Одно новое read-only подключение; архивные MCP-профили не включаем.
+		cmd.Args = append(cmd.Args, "-c", `mcp_servers={figma_preview={url="https://mcp.figma.com/mcp",enabled=true,required=false,enabled_tools=["whoami","get_metadata","get_design_context","get_screenshot","get_variable_defs"]}}`, "-c", `mcp_oauth_credentials_store="file"`)
+		legacy, err := disabledLegacyFigma(home)
+		if err != nil {
+			return nil, err
+		}
+		cmd.Args = append(cmd.Args, legacy...)
 		for _, item := range os.Environ() {
 			name, _, _ := strings.Cut(item, "=")
 			// Не подмешиваем общую авторизацию из окружения Go.
@@ -77,7 +88,7 @@ func startClient(binary, workspace string, event func(packet), exited func(error
 				cmd.Env = append(cmd.Env, item)
 			}
 		}
-		cmd.Env = append(cmd.Env, "CODEX_HOME="+homes[0])
+		cmd.Env = append(cmd.Env, "CODEX_HOME="+home)
 	}
 	// Задаёт рабочую директорию дочернего процесса. Само по себе cwd не является sandbox.
 	cmd.Dir = workspace

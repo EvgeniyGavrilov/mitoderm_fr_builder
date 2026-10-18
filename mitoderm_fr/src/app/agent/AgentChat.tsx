@@ -1,3 +1,4 @@
+import { FigmaPanel } from "./FigmaPanel";
 import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin } from "./AccountControls";
@@ -111,6 +112,7 @@ export function AgentChat() {
     <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
     {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
+    <FigmaPanel request={agentRequest} disabled={pending || offline || state.busy || !state.connected} />
     <AccountControls account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
     <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {
       const node = transcript.current!; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60;
