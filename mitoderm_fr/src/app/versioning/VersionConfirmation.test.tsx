@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { FOOTER_COMPONENT_ID } from "@components/Footer";
 import { VersionControl } from "./VersionControl";
-import { applyVersionConfig, getDefaultVersion } from "./versions";
+import { applyVersionConfig, getDefaultVersion, getVersionOverrides, setComponentVersion } from "./versions";
 import configuredVersions from "./component-versions.json";
 
 function setup() {
@@ -38,12 +38,12 @@ it("shows confirmation only for a different version and posts the component key 
     redirect: "error",
     body: JSON.stringify({ component: FOOTER_COMPONENT_ID, version: "v2" }),
   });
-  await act(async () => { resolve(new Response(null, { status: 204 })); });
+  await act(async () => { resolve(Response.json({component:FOOTER_COMPONENT_ID,version:"v2"})); });
   expect(confirm).toBeDisabled();
   expect(confirm).toHaveTextContent(/^Confirm$/);
   expect(confirm).toHaveClass("version-confirm-button--loading");
-  expect(getDefaultVersion(FOOTER_COMPONENT_ID)).toBe("v1");
-  act(() => applyVersionConfig({ ...configuredVersions, Footer: "v2" }));
+  expect(getDefaultVersion(FOOTER_COMPONENT_ID)).toBe("v2");
+  expect(getVersionOverrides()).toEqual({});
   expect(selector).toHaveValue("v2");
   expect(confirm).toBeInTheDocument();
   expect(confirm).toBeDisabled();
@@ -56,7 +56,7 @@ it.each(["http", "network"])("unlocks confirmation after a %s error and allows r
   const fetchMock = vi.fn();
   if (failure === "http") fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
   else fetchMock.mockRejectedValueOnce(new TypeError("Network error"));
-  fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  fetchMock.mockResolvedValueOnce(Response.json({component:FOOTER_COMPONENT_ID,version:"v3"}));
   vi.stubGlobal("fetch", fetchMock);
   const view = setup();
   await view.user.selectOptions(screen.getByRole("combobox"), "v3");
@@ -68,6 +68,20 @@ it.each(["http", "network"])("unlocks confirmation after a %s error and allows r
   await waitFor(() => expect(confirm).toBeDisabled());
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole("alert")).toBeNull();
-  await view.user.selectOptions(screen.getByRole("combobox"), "v1");
+  await view.user.selectOptions(screen.getByRole("combobox"), "v3");
   await waitFor(() => expect(screen.queryByRole("button", { name: "Confirm version: Footer" })).toBeNull(), { timeout: 2000 });
+});
+
+it("does not accept a successful HTTP response with the wrong saved selection",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async()=>Response.json({component:FOOTER_COMPONENT_ID,version:"v1"})));
+ const view=setup();await view.user.selectOptions(screen.getByRole("combobox"),"v2");
+ await view.user.click(screen.getByRole("button",{name:"Confirm version: Footer"}));
+ expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
+ expect(getDefaultVersion(FOOTER_COMPONENT_ID)).toBe("v1");expect(screen.getByRole("button",{name:"Confirm version: Footer"})).toBeEnabled();
+});
+it("preserves previews for other components when confirming without HMR",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async()=>Response.json({component:FOOTER_COMPONENT_ID,version:"v2"})));
+ const view=setup();act(()=>setComponentVersion("Other","v9"));
+ await view.user.selectOptions(screen.getByRole("combobox"),"v2");await view.user.click(screen.getByRole("button",{name:"Confirm version: Footer"}));
+ await waitFor(()=>expect(getDefaultVersion(FOOTER_COMPONENT_ID)).toBe("v2"));expect(getVersionOverrides()).toEqual({Other:"v9"});
 });

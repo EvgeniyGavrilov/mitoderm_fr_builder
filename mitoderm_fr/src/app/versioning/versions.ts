@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import configuredVersions from "./component-versions.json";
 
 let currentVersions: Record<string, string> = { ...configuredVersions };
@@ -51,6 +51,14 @@ export function selectVersion<T>(id: string, versions: Record<string, T>, snapsh
   const requested = overrides[id];
   const version = requested && Object.hasOwn(versions, requested) ? requested : configured;
   return { version, value: versions[version] };
+}
+
+/** Apply only a server-confirmed save; do not depend on receiving a Vite HMR event. */
+export function acceptSavedVersion(id: string, version: string) {
+  currentVersions = { ...currentVersions, [id]: version };
+  // Keep unrelated component previews and any newer selection intact.
+  if (previews[id] === version) delete previews[id];
+  notify();
 }
 
 /** File updates are authoritative, including saving an already-current default. */

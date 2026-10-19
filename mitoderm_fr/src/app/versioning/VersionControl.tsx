@@ -4,7 +4,7 @@ import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { L, useLang } from "@i18n/i18n";
-import { getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
+import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 
 // Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
 const componentIdentities = import.meta.glob<{ id: string }>("../components/*/identity.json", { eager: true, import: "default" });
@@ -54,8 +54,14 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         body: JSON.stringify({ component: componentId, version: selected }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const saved: unknown = await response.json();
+      if (!saved || typeof saved !== "object" ||
+        !("component" in saved) || saved.component !== componentId ||
+        !("version" in saved) || saved.version !== selected) {
+        throw new Error("Unexpected saved version");
+      }
       setSaveAccepted(true);
-      // The server writes the JSON; its HMR update is the source of truth.
+      acceptSavedVersion(componentId, selected);
     } catch {
       setSaveError(true);
     } finally {
