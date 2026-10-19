@@ -99,3 +99,53 @@ absolute left-1/2 top-0 block h-full w-auto max-w-none -translate-x-1/2
 absolute inset-0 flex items-center justify-center animate-pulse bg-[var(--mito-black)]
 h-2 w-2 rounded-full bg-[var(--mito-gold-soft)]
 ```
+
+## v2 — адаптивные кадры ProductSpotlight
+
+Новая версия: v2/Component.tsx; публичные Component и SpotlightImageMask сохранены.
+v1 и default v1 не изменены. Выбор v2 — через общий селект версий. Положение
+существующего блока Home сохранено, новые секции/хотспоты/карточки не добавлялись.
+
+Контракт v1 → v2: imgTopSrc/imgBottomSrc обязательны, radius=120,
+followDelay=140 и className="" сохранены. Добавлен optional mobileSources:
+{ imgTopSrc:string; imgBottomSrc:string }. До 768px по умолчанию берётся согласованная
+пара hero-mobile-base.png/hero-mobile-glow.png из ProductSpotlight. На 768px и выше
+используются исходные desktop props. Для другой серии фотографий передавать свою
+mobileSources целиком: пара должна изображать одну сцену с совпадающей геометрией.
+Смена matchMedia обновляет оба слоя вместе и размонтирует загрузчики старой пары.
+
+Секция занимает 100svh и ширину контейнера. Изображения рисуются по принципу cover
+с центрированием по обеим осям. Единый destination rectangle рассчитан по пропорции
+верхней картинки; нижняя использует тот же прямоугольник, поэтому слегка разные
+размеры PNG не вызывают смещения подсветки. ResizeObserver и window.resize обновляют
+canvas по реальной геометрии контейнера, DPR ограничен 2. CSS namespace
+SpotlightImageMask-v2 не меняет стили v1. RTL не зеркалит фотографию.
+
+Canvas + offscreen buffer сохранены; нет toDataURL и React state на каждом кадре.
+Буфер меняет размер только при resize. RAF запрашивается при загрузке, resize,
+pointermove/down/leave и до завершения сглаживания. В покое постоянного цикла нет.
+Pointer events поддерживают мышь, перо и touch; на coarse pointer свет изначально
+располагается в центре верхней части кадра. Radius ограничен 40% ширины на телефоне.
+Reduced motion показывает подсвеченный кадр целиком без постоянной анимации.
+При ошибке загрузки/недоступном canvas остаётся обычное декоративное img.
+Listeners, загрузчики, RAF и observer очищаются при unmount и смене пары.
+
+Редактируемых текстов и словарных ключей нет; Component.dict.ts пустой.
+Медиа остаются props, их соответствие — v2/content-migration.json.
+Preview `/`, props из текущего Home — preview-fixtures.json (v1/v2,
+390/767/768/1440). Свой className и остальные исходные props совместимы.
+
+Проверки: 68 тестов в 5 файлах прошли, включая смену matched frame pair,
+пользовательскую mobile pair, согласование cover-геометрии, resize,
+ошибку загрузки, очистку, reduced motion, переключение v1 → v2 → v1 и EN/RU/HE.
+npm run build прошёл (предупреждение о размере общего bundle).
+Отдельный typecheck и визуальная проверка в браузере не выполнены;
+canvas в тестах замокан, реальные пиксели и touch требуют browser QA.
+
+### Нижнее затемнение v2 на мобильном
+
+До 768px поверх canvas и fallback добавлен CSS ::after с тем же градиентом,
+который обрамляет ProductSpotlight в Hero: linear-gradient(to top,
+var(--mito-black) 1%, transparent 26%). Слой внутри секции, не занимает места,
+pointer-events:none; на desktop отсутствует. Новых props/текстов нет.
+9 тестов семьи прошли; визуальная проверка в браузере не выполнена.
