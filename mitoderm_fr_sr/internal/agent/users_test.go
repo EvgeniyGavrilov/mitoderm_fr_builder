@@ -85,7 +85,7 @@ func TestUserAccountsIsolation(t *testing.T) {
 		}
 	}
 	// Новые операции Figma также требуют JWT редактора.
-	for _, path := range []string{"session", "session/login", "session/check"} {
+	for _, path := range []string{"session", "session/login", "session/check", "sources"} {
 		if w := request("POST", "/api/agent/figma/"+path, "", "{}"); w.Code != 401 {
 			t.Fatal(path, w.Code)
 		}

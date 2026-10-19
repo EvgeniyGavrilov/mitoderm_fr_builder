@@ -15,12 +15,12 @@ it("connects, submits messages, renders replies, and interrupts a running turn",
   const user = userEvent.setup();
   render(<AgentChat />);
   await user.click(screen.getByRole("button", { name: "Открыть чат Codex" }));
-  await waitFor(() => expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveAttribute("contenteditable","true"));
   expect(screen.queryByRole("button", { name: "Подключить Codex" })).toBeNull();
   await user.type(screen.getByRole("textbox", { name: "Запрос Codex" }), "Создай Footer v4");
   await user.click(screen.getByRole("button", { name: "Отправить" }));
   expect(await screen.findByText("Изучаю Footer")).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })) .toHaveTextContent(/^$/);
   await user.click(screen.getByRole("button", { name: "Остановить" }));
   await waitFor(() => expect(screen.queryByText("Codex работает…")).toBeNull());
   expect(fetchMock).toHaveBeenCalledWith("/ui-builder/agent/message", expect.objectContaining({ body: JSON.stringify({ text: "Создай Footer v4" }) }));
@@ -33,7 +33,7 @@ it("opens from component context and sends explicit approval decisions", async (
   const user = userEvent.setup();
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v3" } })));
-  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("Компонент Footer, исходная версия v3. ");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveTextContent("Компонент Footer, исходная версия v3.");
   await user.click(await screen.findByRole("button", { name: "Отклонить" }));
   expect(mock).toHaveBeenCalledWith("/ui-builder/agent/approval", expect.objectContaining({ body: JSON.stringify({ id: "7", decision: "decline" }) }));
 });
@@ -44,10 +44,10 @@ it("keeps the draft and displays a server error after a failed submission", asyn
   const user = userEvent.setup();
   render(<AgentChat />);
   await user.click(screen.getByRole("button", { name: "Открыть чат Codex" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Запрос Codex" }), { target: { value: "Keep my request" } });
+  setMessage("Keep my request");
   await user.click(screen.getByRole("button", { name: "Отправить" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Codex stopped");
-  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("Keep my request");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveTextContent("Keep my request");
 });
 
 it("starts OpenAI login, shows account and clears the old chat when switching accounts", async () => {
@@ -67,13 +67,13 @@ it("starts OpenAI login, shows account and clears the old chat when switching ac
   // Имитируем успешный callback: следующий polling получит аккаунт.
   state = {...state,connected:true,threadId:"thread",login:undefined,account:{type:"chatgpt",email:"first@example.com"},messages:[{id:"1",role:"assistant",text:"Old account message"}]};
   expect(await screen.findByText("first@example.com")).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toBeEnabled();
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveAttribute("contenteditable","true");
   expect(mock.mock.calls.some(([url]) => url.endsWith("/connect"))).toBe(false);
   await user.type(screen.getByRole("textbox", { name: "Запрос Codex" }),"Old account draft");
   await user.click(screen.getByRole("button",{name:"Выйти из OpenAI"}));
   expect(await screen.findByRole("button",{name:"Войти в OpenAI"})).toBeInTheDocument();
   expect(screen.queryByText("Old account message")).toBeNull();
-  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveValue("");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })) .toHaveTextContent(/^$/);
   state = {...state,account:{type:"chatgpt",email:"second@example.com"}};
   expect(await screen.findByText("second@example.com")).toBeInTheDocument();
   expect(screen.queryByText("first@example.com")).toBeNull();
@@ -93,10 +93,10 @@ it("puts builder instructions and stable insertion anchors into the draft", asyn
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { builder: {
     sourceFile: "src/app/pages/Home/v1/Home.tsx", collection: "pageBlocks", afterKey: "hero", beforeKey: "spotlight",
   } } })));
-  const draft = screen.getByRole("textbox", { name: "Запрос Codex" }) as HTMLTextAreaElement;
-  expect(draft.value).toContain("ComponentBuilder/README.md");
-  expect(draft.value).toContain('"afterKey": "hero"');
-  expect(draft.value).toContain('"beforeKey": "spotlight"');
+  const draft = screen.getByRole("textbox", { name: "Запрос Codex" }) as HTMLDivElement;
+  expect(draft.textContent).toContain("ComponentBuilder/README.md");
+  expect(draft.textContent).toContain('"afterKey": "hero"');
+  expect(draft.textContent).toContain('"beforeKey": "spotlight"');
   await act(async () => {});
 });
 
@@ -128,11 +128,13 @@ it("sends the displayed chips as structured context separately from the user req
  await user.click(screen.getByText("Контекст запроса"));
  expect(await screen.findByRole("button",{name:"Удалить промпт: Сохрани RTL"})).toBeInTheDocument();
  await user.type(screen.getByRole("textbox",{name:"Новый промпт"}),"Сохрани шрифты{Enter}");
- fireEvent.change(screen.getByRole("textbox",{name:"Запрос Codex"}),{target:{value:"Измени заголовок"}});
+ setMessage("Измени заголовок ");
+ await user.click(screen.getByRole("button",{name:"Сохрани RTL"}));
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector("[data-template-key]")).toHaveTextContent("Сохрани RTL");
  await user.click(screen.getByRole("button",{name:"Отправить"}));
  const call=mock.mock.calls.find(([url])=>url.endsWith("/message"))!;
  const body=JSON.parse(String((call as unknown as [string,RequestInit])[1].body));
- expect(body.text).toBe("Измени заголовок");expect(body.context.prompts).toEqual(["Сохрани RTL","Сохрани шрифты"]);
+ expect(body.text).toBe("Измени заголовок Сохрани RTL");expect(body.context.prompts).toEqual(["Сохрани RTL","Сохрани шрифты"]);
  expect(body.context.componentId).toBe("Intro");
 });
 
@@ -142,5 +144,15 @@ it("keeps archived Figma routes disabled in the new panel",async()=>{
  render(<AgentChat/>);
  await userEvent.setup().click(screen.getByRole("button",{name:"Открыть чат Codex"}));
  expect(screen.queryByRole("region",{name:"Источники Figma"})).not.toBeInTheDocument();
- expect(mock.mock.calls.some(args=>/figma\/(sources|connections)/.test(String(args[0])))).toBe(false);
+ expect(mock.mock.calls.some(args=>/figma\/connections/.test(String(args[0])))).toBe(false);
+});
+
+function setMessage(value: string) { const editor=screen.getByRole("textbox",{name:"Запрос Codex"});editor.textContent=value;fireEvent.input(editor); }
+
+it("inserts a persisted Figma source as an atomic key in the editor",async()=>{
+ const source={id:"figma_mock",name:"Card",description:"Main card",url:"https://www.figma.com/design/abc/Test?node-id=1-2",email:"me@example.com",connectionId:"figma_preview",options:{designContext:true,screenshot:true,metadata:false,variables:false}};
+ const mock=vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(url.endsWith("/figma/sources")?(init?.method==="POST"?{source}:{sources:[]}):url.endsWith("/figma/session")?{status:"connected",email:"me@example.com"}:{threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]})));
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));await user.click(screen.getByText("Figma"));await screen.findByText("me@example.com");
+ await user.type(screen.getByLabelText("Название макета"),"Card");await user.type(screen.getByLabelText("Описание макета"),"Main card");await user.type(screen.getByLabelText("Ссылка на макет Figma"),source.url);await user.click(screen.getByRole("button",{name:"Добавить в контекст"}));
+ await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="figma_mock"]')).toHaveTextContent("Figma mockup — Card"));
 });

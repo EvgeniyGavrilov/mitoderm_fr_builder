@@ -45,3 +45,16 @@
 .agent-figma-panel label { display: grid; gap: 4px; margin: 8px 0; }
 .agent-figma-panel input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
 .agent-figma-panel a { display: block; text-decoration: underline; overflow-wrap: anywhere; }
+
+/* Только тема поля чата; глобальные стили демо не импортируются. */
+.agent-chat .agent-message-editor { color: inherit; --key-color: #78603b; }
+.agent-chat .agent-message-editor .key-editor__label { font-size: 12px; margin-bottom: 5px; }
+.agent-chat .agent-message-editor .key-editor__surface { background: #222; border-color: #555; border-radius: 8px; }
+.agent-chat .agent-message-editor .key-editor__input { min-height: 80px; max-height: 160px; padding: 10px; line-height: 1.6; }
+.agent-chat .agent-message-editor .key-editor__suggestions { padding: 6px; background: #24211d; border-color: #555; max-height: 85px; overflow: auto; }
+.agent-chat .agent-message-editor .key-editor__suggestions:empty { display: none; }
+.agent-chat .agent-message-editor .key-editor__suggestions button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.agent-chat .agent-message-editor .key-chip { overflow-wrap: anywhere; }
+.agent-figma-panel fieldset { margin: 8px 0; border: 1px solid #555; padding: 6px; }
+.agent-figma-panel fieldset label { display: flex; align-items: center; gap: 6px; }
+.agent-figma-panel input[type=checkbox] { width: auto; }

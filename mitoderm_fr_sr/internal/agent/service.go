@@ -64,6 +64,8 @@ type State struct {
 
 // Service — одна беседа Codex и не более одной активной задачи в этой беседе.
 type Service struct {
+	sources   *figma.Sources
+	preparing bool
 	// Mutex для совместного состояния, которое используют HTTP goroutine и reader Codex.
 	mu sync.Mutex
 	// Отдельный mutex: не допускает два одновременных connect или гонку connect с Close.
@@ -348,7 +350,12 @@ func (s *Service) connect(ctx context.Context) error {
 
 // routes — Регистрирует HTTP API сервиса агента.
 func (s *Service) routes(mux *http.ServeMux) {
-	figma.New(&figmaMCP{service: s}).Register(mux)
+	provider := &figmaMCP{service: s}
+	figma.New(provider).Register(mux)
+	if s.home != "" {
+		s.sources = figma.NewSources(s.home, provider, figmaServer)
+		s.sources.Register(mux)
+	}
 	// Регистрирует чтение состояния под mutex. Браузер вызывает этот endpoint раз в 700 мс при открытом чате.
 	mux.HandleFunc("GET /api/agent/state", func(w http.ResponseWriter, r *http.Request) { s.mu.Lock(); defer s.mu.Unlock(); respond(w, s.state) })
 	// Регистрирует запрос кнопки «Подключить Codex».
@@ -418,7 +425,27 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid agent context", 400)
 		return
 	}
-	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
+	s.mu.Lock()
+	if !s.state.Connected || s.state.Busy || s.preparing {
+		s.mu.Unlock()
+		http.Error(w, "Connect first and wait for the current turn", 409)
+		return
+	}
+	s.preparing = true
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); s.preparing = false; s.mu.Unlock() }()
+	preparationCtx, stopPreparation := context.WithTimeout(r.Context(), 90*time.Second)
+	prepared, prepareErr := s.prepareFigma(preparationCtx, req.Text)
+	stopPreparation()
+	if prepareErr != nil {
+		http.Error(w, "Не удалось подготовить контекст Figma: "+prepareErr.Error(), 502)
+		return
+	}
+	input, err = formatAgentInput(prepared.Prompt, req.Context)
+	if err != nil {
+		http.Error(w, "Invalid agent context", 400)
+		return
+	}
 	s.mu.Lock()
 	// Не позволяет запустить задачу до подключения или поверх ещё выполняющейся задачи.
 	if !s.state.Connected || s.state.Busy {
@@ -445,7 +472,13 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	// Планирует освобождение ресурсов контекста/таймера при выходе из функции; не отменяет его немедленно.
 	defer cancel()
 	// Передаёт пользовательский текст в существующую беседу. Пустой text_elements означает отсутствие дополнительных разметочных элементов ввода.
-	err = c.call(ctx, "turn/start", map[string]any{"threadId": thread, "input": []map[string]any{{"type": "text", "text": input, "text_elements": []any{}}}}, nil)
+	turnInput := []map[string]any{{"type": "text", "text": input, "text_elements": []any{}}}
+	for _, file := range prepared.Files {
+		if file.ID == "image" {
+			turnInput = append(turnInput, map[string]any{"type": "localImage", "path": file.Path})
+		}
+	}
+	err = c.call(ctx, "turn/start", map[string]any{"threadId": thread, "input": turnInput}, nil)
 	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
 	if err != nil {
 		// Проверяет таймаут: неизвестно, принял ли Codex задачу. Поэтому процесс останавливается, чтобы не запускать дубликаты.

@@ -1,10 +1,12 @@
+import type { FigmaSource } from "./figmaSources";
+import { MessageEditor, expandMessageKeys, type Suggestion } from "./MessageEditor";
 import { FigmaPanel } from "./FigmaPanel";
 import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin } from "./AccountControls";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Send, Square, X } from "lucide-react";
 import "./AgentChat.css";
 
@@ -30,9 +32,11 @@ export async function agentRequest(path: string, body?: unknown, signal?: AbortS
 export function AgentChat() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
+  const [figmaSources,setFigmaSources]=useState<FigmaSource[]>([]);
   const [draft, setDraft] = useState("");
   const [contextDraft, setContextDraft] = useState<ContextDraft | null>(null);
   const [context, setContext] = useState<RequestContextData | null>(null);
+  const [preparingMessage,setPreparingMessage]=useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
@@ -43,7 +47,7 @@ export function AgentChat() {
   const revision = useRef(0);
 
   useEffect(() => {
-    const clear = () => { revision.current++; setState(initial); setDraft(""); setContext(null); setOpen(false); };
+    const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setDraft(""); setContext(null); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
     return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
   }, []);
@@ -68,8 +72,7 @@ export function AgentChat() {
   }, []);
 
   useEffect(() => {
-    const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
-  if (!open) return;
+    if (!open) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
@@ -94,7 +97,7 @@ export function AgentChat() {
     if (busyRequest.current) return false;
     busyRequest.current = true;
     const operation = ++revision.current;
-    setPending(true); setError("");
+    setPending(true); setPreparingMessage(path === "message"); setError("");
     try {
       await agentRequest(path, body);
       if (path === "message" || path === "logout") setDraft("");
@@ -102,9 +105,32 @@ export function AgentChat() {
       if (operation === revision.current) setState(next);
       return operation === revision.current;
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; }
-    finally { busyRequest.current = false; setPending(false); }
+    finally { busyRequest.current = false; setPending(false); setPreparingMessage(false); }
   };
 
+  // Тот же текст сохраняет ID при переупорядочивании и добавлении prompts.
+  const promptIds = useRef(new Map<string, string>());
+  const textSuggestions = useMemo<Suggestion[]>(() => {
+    const prompts = contextDraft?.source === context ? contextDraft.data.prompts : [];
+    return prompts.map(label => {
+      let id = promptIds.current.get(label);
+      if (!id) { id = `text_${crypto.randomUUID()}`; promptIds.current.set(label,id); }
+      return { id, label };
+    });
+  }, [contextDraft, context]);
+  const suggestions=useMemo(()=>[...textSuggestions,...figmaSources.map(source=>({id:source.id,label:`Figma mockup — ${source.name}`}))],[textSuggestions,figmaSources]);
+  useEffect(()=>{
+    if(!open)return;
+    const controller=new AbortController();
+    void agentRequest("figma/sources",undefined,controller.signal).then(value=>{
+      if(!controller.signal.aborted && Array.isArray(value.sources))setFigmaSources(value.sources);
+    }).catch(()=>{/* Каталог недоступен: повторно загрузится при открытии чата. */});
+    return()=>controller.abort();
+  },[open,state.account?.email]);
+  function addFigmaSource(source:FigmaSource){
+    setFigmaSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);
+    setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);
+  }
   const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
   return <aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
@@ -112,7 +138,7 @@ export function AgentChat() {
     <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
     {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
-    <FigmaPanel request={agentRequest} disabled={pending || offline || state.busy || !state.connected} />
+    <FigmaPanel onSource={addFigmaSource} request={agentRequest} disabled={pending || offline || state.busy || !state.connected} />
     <AccountControls account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
     <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {
       const node = transcript.current!; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60;
@@ -123,8 +149,9 @@ export function AgentChat() {
     {context && <RequestContext context={context} onChange={setContextDraft} />}
     {state.activities.length > 0 && <details className="agent-activity"><summary>Ход работы ({state.activities.length})</summary><pre>{state.activities.join("\n")}</pre></details>}
     {state.approvals.map(approval => <section className="agent-approval" key={approval.id} aria-label="Запрос разрешения"><strong>Codex запрашивает разрешение</strong><pre>{JSON.stringify(approval.details, null, 2)}</pre><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "accept" })}>Разрешить один раз</button><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "decline" })}>Отклонить</button></section>)}
-    <form onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady) void run("message", { text: draft, ...(context ? { context: contextDraft!.data } : {}) }); }}>
-      <textarea aria-label="Запрос Codex" placeholder="Опишите изменение или задайте вопрос о коде…" value={draft} maxLength={12000} onChange={event => setDraft(event.target.value)} disabled={pending} />
+    <form onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady) void run("message", { text: expandMessageKeys(draft, textSuggestions), ...(context ? { context: contextDraft!.data } : {}) }); }}>
+      <MessageEditor value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending} />
+      {preparingMessage && <p role="status">Подготавливаем контекст и отправляем запрос агенту…</p>}
       <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || !contextReady}><Send size={15} />Отправить</button>}</footer>
     </form>
   </aside>;

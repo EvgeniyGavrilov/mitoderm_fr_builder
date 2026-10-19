@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
 	"time"
 
 	"mitoderm.local/service/internal/figma"
@@ -16,6 +17,7 @@ const figmaServer = "figma_preview"
 
 // MCP — одна реализация Provider. UI и общий сценарий не знают о RPC Codex.
 type figmaMCP struct {
+	mu       sync.Mutex
 	service  *Service
 	reloaded bool
 }
@@ -23,6 +25,8 @@ type figmaMCP struct {
 var _ figma.Provider = (*figmaMCP)(nil)
 
 func (p *figmaMCP) Login(ctx context.Context) (address string, failure error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	started := time.Now()
 	defer func() { logFigmaResult("login", started, failure) }()
 	s := p.service
@@ -47,6 +51,8 @@ func (p *figmaMCP) Login(ctx context.Context) (address string, failure error) {
 	return result.URL, err
 }
 func (p *figmaMCP) Email(ctx context.Context) (email string, failure error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	started := time.Now()
 	defer func() { logFigmaResult("identity", started, failure) }()
 	s := p.service
@@ -126,6 +132,7 @@ func (p *figmaMCP) Check(ctx context.Context, target figma.Target) (failure erro
 }
 
 type figmaToolResult struct {
+	Raw        json.RawMessage `json:"-"`
 	IsError    bool            `json:"isError"`
 	Structured json.RawMessage `json:"structuredContent"`
 	Content    []struct {
@@ -154,7 +161,12 @@ func (p *figmaMCP) tool(ctx context.Context, name string, args map[string]any) (
 	c := s.client
 	s.mu.Unlock()
 	var result figmaToolResult
-	err := figmaCall(ctx, c, "mcpServer/tool/call", map[string]any{"threadId": thread, "server": figmaServer, "tool": name, "arguments": args}, &result)
+	var raw json.RawMessage
+	err := figmaCall(ctx, c, "mcpServer/tool/call", map[string]any{"threadId": thread, "server": figmaServer, "tool": name, "arguments": args}, &raw)
+	if err == nil {
+		err = json.Unmarshal(raw, &result)
+		result.Raw = raw
+	}
 	if err == nil {
 		log.Printf("[figma] stage=tool_response tool=%s is_error=%t content_blocks=%d structured_bytes=%d", name, result.IsError, len(result.Content), len(result.Structured))
 	}
@@ -195,4 +207,36 @@ func figmaEmail(result figmaToolResult) (string, error) {
 		}
 	}
 	return "", errors.New("whoami did not return email")
+}
+
+// Read вызывается замыканием только при последующем выполнении источника, не при добавлении.
+func (p *figmaMCP) Read(ctx context.Context, target figma.Target, options figma.Options) (string, error) {
+	args := map[string]any{"fileKey": target.FileKey}
+	if target.NodeID != "" {
+		args["nodeId"] = target.NodeID
+	}
+	results := map[string]json.RawMessage{}
+	tools := []struct {
+		name    string
+		enabled bool
+	}{{"get_design_context", options.DesignContext}, {"get_screenshot", options.Screenshot}, {"get_metadata", options.Metadata}, {"get_variable_defs", options.Variables}}
+	for _, tool := range tools {
+		if !tool.enabled {
+			continue
+		}
+		toolArgs := map[string]any{}
+		for key, value := range args {
+			toolArgs[key] = value
+		}
+		if tool.name == "get_screenshot" {
+			toolArgs["enableBase64Response"] = true
+		}
+		result, err := p.tool(ctx, tool.name, toolArgs)
+		if err != nil {
+			return "", err
+		}
+		results[tool.name] = result.Raw
+	}
+	data, err := json.Marshal(results)
+	return string(data), err
 }

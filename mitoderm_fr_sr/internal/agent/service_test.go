@@ -168,6 +168,7 @@ func TestFakeCodexProcess(t *testing.T) {
 			result = map[string]any{"thread": map[string]string{"id": "fake-thread"}}
 		// Имитирует старт задачи без обращения к модели.
 		case "turn/start":
+			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-turn.json"), p.Params, 0600)
 			// Fake-сервер отправляет уведомление turn/started в stdout, чтобы проверить обновление состояния родителя.
 			_ = encoder.Encode(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": "fake-thread", "turn": map[string]string{"id": "fake-turn"}}})
 			// Возвращает id фиктивной задачи.

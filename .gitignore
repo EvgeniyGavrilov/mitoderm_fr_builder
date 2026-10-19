@@ -24,3 +24,6 @@ Desktop.ini
 # Agent binaries and private per-user credentials
 /agents/node_modules/
 /agent-data/
+
+# Снимки контекста агента (могут содержать приватные макеты).
+.agent-context/
