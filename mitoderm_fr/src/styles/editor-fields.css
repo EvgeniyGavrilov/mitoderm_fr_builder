@@ -1,0 +1,79 @@
+/* Общая тема только инструментов редактора: публичные формы сайта не затрагиваются. */
+.agent-chat, .editor-login-overlay {
+  /* Шкала 4px: элементы 8px, поля 12px, группы 16px, крупные блоки 24px. */
+  --editor-space-1: 4px;
+  --editor-space-2: 8px;
+  --editor-space-3: 12px;
+  --editor-space-4: 16px;
+  --editor-space-6: 24px;
+  --editor-field-bg: #222;
+  --editor-field-text: #f2eee7;
+  --editor-field-border: #555;
+  --editor-field-focus: #d4b781;
+  --editor-field-radius: 8px;
+  color-scheme: dark;
+}
+
+.agent-chat input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.agent-chat textarea,
+.agent-chat select,
+.editor-login-card input,
+.agent-chat .agent-message-editor .key-editor__surface {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--editor-field-border);
+  border-radius: var(--editor-field-radius);
+  background: var(--editor-field-bg);
+  color: var(--editor-field-text);
+  font: 14px/1.5 system-ui, sans-serif;
+  caret-color: var(--editor-field-text);
+  outline: none;
+  box-shadow: none;
+}
+
+.agent-chat input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.agent-chat textarea,
+.agent-chat select,
+.editor-login-card input { padding: var(--editor-space-2) var(--editor-space-3); min-height: 40px; }
+
+.agent-chat input:not([type="checkbox"]):not([type="radio"]):focus,
+.agent-chat textarea:focus,
+.agent-chat select:focus,
+.editor-login-card input:focus,
+.agent-chat .agent-message-editor .key-editor__surface:focus-within {
+  border-color: var(--editor-field-focus);
+  outline: 2px solid var(--editor-field-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.agent-chat input::placeholder,
+.agent-chat textarea::placeholder,
+.editor-login-card input::placeholder { color: #a9a39a; opacity: 1; }
+
+.agent-chat input:disabled,
+.agent-chat textarea:disabled,
+.agent-chat select:disabled,
+.editor-login-card input:disabled { opacity: .55; cursor: not-allowed; }
+
+.agent-chat input:is([type="checkbox"], [type="radio"]),
+.editor-login-card input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--editor-field-focus);
+}
+
+/* Chromium/Safari рисуют autofill поверх background: перекрываем его внутренней тенью.
+   Цвет текста и фокус остаются такими же, как при ручном вводе. */
+.agent-chat input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill,
+.editor-login-card input:-webkit-autofill {
+  -webkit-text-fill-color: var(--editor-field-text);
+  caret-color: var(--editor-field-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--editor-field-bg) inset;
+  box-shadow: 0 0 0 1000px var(--editor-field-bg) inset;
+}
+.agent-chat input:not([type="checkbox"]):not([type="radio"]):autofill,
+.editor-login-card input:autofill {
+  background: var(--editor-field-bg);
+  color: var(--editor-field-text);
+  box-shadow: 0 0 0 1000px var(--editor-field-bg) inset;
+}

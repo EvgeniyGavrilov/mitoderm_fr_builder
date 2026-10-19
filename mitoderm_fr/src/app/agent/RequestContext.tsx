@@ -1,3 +1,4 @@
+import {ChatSection} from "./ChatSection";
 import { useEffect, useRef, useState } from "react";
 import { PromptChips } from "./PromptChips";
 import { contextRepository, type ContextRepository, type ContextSnapshot } from "./contextRepository";
@@ -71,8 +72,7 @@ export function RequestContext({ context, repository = contextRepository, onChan
     }catch(err){if(!controller.signal.aborted)setError(err instanceof Error ? err.message : String(err));}
     finally{if(!controller.signal.aborted)setSaving(false);}
   }
-  return <details className="agent-activity agent-context">
-    <summary>Контекст запроса</summary>
+  return <ChatSection title="Контекст запроса" className="agent-context">
     {available ? <>
       {loading && <p role="status">Загрузка промптов…</p>}
       <PromptChips key={`${context.componentId}/${context.version}`} prompts={prompts} onChange={setPrompts} disabled={loading || saving || !snapshot}/>
@@ -83,5 +83,5 @@ export function RequestContext({ context, repository = contextRepository, onChan
       {error && <p role="alert">{error}</p>}
     </> : <p>Промпты можно сохранить после выбора существующего компонента и версии.</p>}
     <pre aria-label="JSON контекста запроса">{JSON.stringify({ ...context, prompts }, null, 2)}</pre>
-  </details>;
+  </ChatSection>;
 }

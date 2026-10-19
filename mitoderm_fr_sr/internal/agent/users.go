@@ -14,7 +14,7 @@ import (
 	"mitoderm.local/service/internal/auth"
 )
 
-// Users содержит по одной текущей беседе на пользователя редактора.
+// Users хранит отдельные профили OpenAI и их беседы для каждого пользователя редактора.
 // Это ещё не менеджер нескольких чатов: email берётся исключительно из JWT middleware.
 type Users struct {
 	mu                           sync.Mutex
@@ -22,10 +22,13 @@ type Users struct {
 	workspace, binary, directory string
 }
 type userAgent struct {
-	mu      sync.Mutex // Смена аккаунта не пересекается с отправкой сообщения.
-	login   string
-	service *Service
-	handler http.Handler
+	workspace, binary, baseHome                          string
+	profiles                                             map[string]*accountProfile
+	activeAccountID, pendingAccountID, persistedProfiles string
+	mu                                                   sync.Mutex // Смена аккаунта не пересекается с отправкой сообщения.
+	login                                                string
+	service                                              *Service
+	handler                                              http.Handler
 }
 
 // NewUsers не запускает Codex и не требует авторизации OpenAI при запуске Go.
@@ -72,7 +75,7 @@ func (u *Users) entry(user auth.User) (*userAgent, error) {
 		return nil, err
 	}
 	current := &userAgent{login: user.Login}
-	if err := current.reset(u.workspace, u.binary, home); err != nil {
+	if err := current.initializeProfiles(u.workspace, u.binary, home); err != nil {
 		return nil, err
 	}
 	u.entries[email] = current
@@ -86,6 +89,11 @@ func (e *userAgent) reset(workspace, binary, home string) error {
 	mux := http.NewServeMux()
 	e.service.Register(mux)
 	e.handler = mux
+	if e.profiles != nil {
+		e.profiles[e.activeAccountID].service = e.service
+		e.profiles[e.activeAccountID].handler = e.handler
+		e.profiles[e.activeAccountID].Account = nil
+	}
 	return nil
 }
 
@@ -107,6 +115,22 @@ func (u *Users) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	s := e.service
 	action := strings.TrimPrefix(r.URL.Path, "/api/agent/")
+	if e.pendingAccountID != "" && (action == "login" || action == "logout") {
+		http.Error(w, "Сначала завершите или отмените добавление аккаунта", 409)
+		return
+	}
+	if e.accountAction(w, r, ctx, action) {
+		return
+	}
+	if action == "logout-all" && r.Method == "POST" {
+		if err = e.logoutAccounts(ctx); err != nil {
+			http.Error(w, "Не удалось выйти из всех аккаунтов", 502)
+		} else {
+			respond(w, map[string]bool{"ok": true})
+		}
+		return
+	}
+
 	if (action == "login" || action == "logout" || action == "logout-all") && r.Method == "POST" {
 		s.mu.Lock()
 		busy := s.state.Busy
@@ -128,6 +152,10 @@ func (u *Users) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.Close()
 			if err := e.reset(u.workspace, u.binary, s.home); err != nil {
 				http.Error(w, "Не удалось перезапустить чат", 500)
+				return
+			}
+			if err := e.saveProfiles(); err != nil {
+				http.Error(w, "Не удалось сохранить список аккаунтов", 500)
 				return
 			}
 		}
@@ -162,6 +190,12 @@ func (u *Users) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	if action == "state" && r.Method == "GET" {
+		if err = e.syncProfiles(ctx); err != nil {
+			http.Error(w, "Не удалось обновить список аккаунтов", 502)
+			return
+		}
+	}
 	e.handler.ServeHTTP(w, r)
 }
 
@@ -171,7 +205,7 @@ func (u *Users) Close() {
 	defer u.mu.Unlock()
 	for _, e := range u.entries {
 		e.mu.Lock()
-		e.service.Close()
+		e.closeProfiles()
 		e.mu.Unlock()
 	}
 }

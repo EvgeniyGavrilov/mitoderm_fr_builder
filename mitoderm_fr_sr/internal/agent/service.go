@@ -43,6 +43,10 @@ type Approval struct {
 
 // State — снимок беседы для интерфейса. Поля читаются и изменяются под Service.mu.
 type State struct {
+	Accounts        []accountProfileView `json:"accounts"`
+	ActiveAccountID string               `json:"activeAccountId"`
+	AddingAccount   bool                 `json:"addingAccount"`
+	PendingLogin    *Login               `json:"pendingLogin,omitempty"`
 	// Авторизация относится к папке пользователя, не к JWT редактора.
 	Account *Account `json:"account,omitempty"`
 	Login   *Login   `json:"login,omitempty"`

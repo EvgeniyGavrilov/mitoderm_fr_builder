@@ -1,3 +1,5 @@
+@import "../../styles/editor-fields.css";
+
 /* Dialog находится над всеми компонентами и перекрывает весь видимый экран. */
 .editor-login-overlay[open] {
   position: fixed; inset: 0; margin: 0; padding: 24px;
@@ -6,9 +8,9 @@
   display: grid; place-items: center; overflow: auto;
 }
 .editor-login-overlay::backdrop { background: rgb(0 0 0 / 50%); }
-.editor-login-card { width: min(100%, 380px); padding: 24px; border-radius: 12px; background: #202020; display: grid; gap: 16px; }
-.editor-login-card label { display: grid; gap: 6px; }
-.editor-login-card input { width: 100%; padding: 10px; background: #fff; color: #111; border-radius: 4px; }
+.editor-login-card { width: min(100%, 380px); padding: var(--editor-space-6); border-radius: 12px; background: #202020; display: grid; gap: var(--editor-space-4); }
+.editor-login-card label { display: grid; gap: var(--editor-space-2); }
+
 .editor-login-card button { padding: 10px; border: 1px solid #bbaa77; border-radius: 4px; cursor: pointer; }
 .editor-login-card button:disabled { opacity: .5; cursor: wait; }
 .editor-login-card [role="alert"] { color: #ffb4b4; }

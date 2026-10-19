@@ -158,6 +158,9 @@ func TestFakeCodexProcess(t *testing.T) {
 			home := os.Getenv("CODEX_HOME")
 			// Подставной аккаунт проверяет, что процесс получил именно свою папку.
 			email := filepath.Base(filepath.Dir(home))
+			if email == "accounts" {
+				email = filepath.Base(home) + "@openai.example"
+			}
 			_ = os.WriteFile(filepath.Join(home, "test-account"), []byte(email), 0600)
 			result = map[string]string{"loginId": "login-test", "authUrl": "https://auth.openai.com/test"}
 		case "account/login/cancel":

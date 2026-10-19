@@ -1,4 +1,4 @@
-export interface Suggestion { id: string; label: string }
+export interface Suggestion { id: string; label: string; url?: string }
 export interface Caret { anchor: number; focus: number }
 export interface Snapshot { value: string; caret: Caret }
 export type Part = { kind: 'text'; text: string; start: number; end: number }

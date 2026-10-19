@@ -68,6 +68,7 @@ func (s *Sources) load(root *os.Root) ([]SourceRecord, error) {
 	return records, err
 }
 func (s *Sources) restore(records []SourceRecord) {
+	s.functions = map[string]func(context.Context) (string, error){}
 	for _, record := range records {
 		s.functions[record.ID] = s.factory(record)
 	}
@@ -177,34 +178,15 @@ func (s *Sources) Add(ctx context.Context, input SourceInput) (SourceRecord, err
 		}
 	}
 	records = append(records, record)
-	data, err := json.MarshalIndent(records, "", "  ")
-	if err != nil {
+	if err = s.writeRecords(root, records); err != nil {
 		return SourceRecord{}, err
 	}
-	if len(data) > 1<<20 {
-		return SourceRecord{}, errors.New("source store is full")
-	}
-	temporary := "." + record.ID + ".tmp"
-	defer root.Remove(temporary)
-	file, err := root.OpenFile(temporary, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if err != nil {
-		return SourceRecord{}, err
-	}
-	_, writeErr := file.Write(data)
-	syncErr := file.Sync()
-	closeErr := file.Close()
-	if err = errors.Join(writeErr, syncErr, closeErr); err != nil {
-		return SourceRecord{}, err
-	}
-	if err = root.Rename(temporary, "figma-mockups.json"); err != nil {
-		return SourceRecord{}, err
-	}
-	s.functions[record.ID] = s.factory(record)
 	return record, nil
 }
 
 // Источники принадлежат персональному Service за JWT middleware, а не общей карте всех пользователей.
 func (s *Sources) Register(mux *http.ServeMux) {
+	s.registerMutations(mux)
 	mux.HandleFunc("GET /api/agent/figma/sources", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		records, err := s.List()

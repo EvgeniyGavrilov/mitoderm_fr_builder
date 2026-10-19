@@ -1,28 +1,30 @@
+@import "../../styles/editor-fields.css";
+
 .agent-launch { position: fixed; inset-inline-end: 20px; bottom: 20px; z-index: 110; display: flex; gap: 8px; align-items: center; padding: 12px 18px; border: 1px solid #c9a96e; border-radius: 999px; background: #151515; color: #f7ead5; cursor: pointer; }
 .agent-chat { position: fixed; right: 16px; bottom: 16px; z-index: 110; width: min(460px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: #181818; color: #f2eee7; border: 1px solid #786747; border-radius: 16px; box-shadow: 0 20px 70px #0008; overflow: hidden; font: 14px/1.5 system-ui, sans-serif; }
-.agent-chat header, .agent-chat footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.agent-chat header { padding: 12px 16px; border-bottom: 1px solid #444; }
+.agent-chat header, .agent-chat footer { display: flex; justify-content: space-between; align-items: center; gap: var(--editor-space-3); }
+.agent-chat header { padding: var(--editor-space-3) var(--editor-space-4); border-bottom: 1px solid #444; }
 .agent-chat header strong, .agent-chat button { display: inline-flex; align-items: center; gap: 8px; }
-.agent-chat button { padding: 7px 10px; border: 1px solid #786747; border-radius: 8px; cursor: pointer; background: #28251f; color: inherit; }
+.agent-chat button { padding: var(--editor-space-2) var(--editor-space-3); border: 1px solid #786747; border-radius: 8px; cursor: pointer; background: #28251f; color: inherit; }
 .agent-chat button:disabled { opacity: .5; cursor: default; }
 .agent-note, .agent-chat [role=alert], .agent-connect { margin: 0; padding: 8px 16px; font-size: 12px; }
 .agent-note { color: #c8c0b2; }
 .agent-chat [role=alert] { color: #ffb8a8; overflow-wrap: anywhere; }
-.agent-transcript { flex: 1; min-height: 70px; overflow: auto; padding: 12px 16px; }
+.agent-transcript { flex: 1; min-height: 70px; overflow: auto; padding: var(--editor-space-3) var(--editor-space-4); }
 .agent-message { margin-bottom: 16px; }
 .agent-message > div { white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-message strong { color: #d4b781; font-size: 12px; }
-.agent-message--user { padding: 10px; background: #272727; border-radius: 10px; }
+.agent-message--user { padding: var(--editor-space-3); background: #272727; border-radius: 10px; }
 .agent-activity, .agent-approval { padding: 8px 16px; max-height: 180px; overflow: auto; flex-shrink: 0; border-top: 1px solid #444; }
 .agent-chat pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
 .agent-approval button { margin: 6px 6px 0 0; }
-.agent-chat form { padding: 12px; border-top: 1px solid #444; }
-.agent-chat textarea { width: 100%; min-height: 80px; resize: vertical; max-height: 180px; background: #222; color: inherit; border: 1px solid #555; border-radius: 8px; padding: 10px; }
-.agent-chat footer { margin-top: 8px; font-size: 12px; }
+.agent-chat form { padding: var(--editor-space-4); border-top: 1px solid #444; }
+.agent-chat textarea { width: 100%; min-height: 80px; resize: vertical; max-height: 180px; }
+.agent-chat footer { margin-top: var(--editor-space-3); font-size: 12px; }
 
 /* Запасная ссылка входа остаётся узнаваемой и при наведении, и с клавиатуры. */
 .agent-chat .agent-login-link {
-  display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px;
+  display: inline-flex; align-items: center; gap: var(--editor-space-2); padding: var(--editor-space-2) var(--editor-space-3);
   color: #f3d58b; border: 1px solid currentColor; border-radius: 6px;
   text-decoration: underline; text-underline-offset: 3px; font-weight: 600;
 }
@@ -30,31 +32,113 @@
 .agent-chat .agent-login-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 /* Промпты длинные: chips переносятся и не расширяют окно чата. */
-.agent-prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0; list-style: none; }
+.agent-prompt-chips { display: flex; flex-wrap: wrap; gap: var(--editor-space-2); padding: 0; margin: 0; list-style: none; }
 .agent-prompt-chips li { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid #786747; border-radius: 16px; background: #28251f; }
 .agent-prompt-chips li span { overflow-wrap: anywhere; min-width: 0; }
 .agent-prompt-chips button { flex-shrink: 0; border: 0; padding: 3px; background: transparent; }
-.agent-prompt-input { display: flex; gap: 6px; }
-.agent-prompt-input input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #555; border-radius: 8px; background: #222; color: inherit; }
-.agent-context-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.agent-prompts input:focus-visible, .agent-context button:focus-visible { outline: 2px solid #d4b781; outline-offset: 2px; }
+.agent-prompt-input { display: flex; align-items: stretch; gap: var(--editor-space-2); }
+.agent-prompt-input input { flex: 1; min-width: 0; }
+.agent-context-actions { display: flex; flex-wrap: wrap; gap: var(--editor-space-2); }
+.agent-context button:focus-visible { outline: 2px solid #d4b781; outline-offset: 2px; }
 
 
 /* Небольшая панель не меняет ширину чата; длинные ссылки переносятся. */
 .agent-figma-panel { padding: 8px 16px; border-bottom: 1px solid #444; max-height: 260px; overflow: auto; flex-shrink: 0; }
-.agent-figma-panel label { display: grid; gap: 4px; margin: 8px 0; }
-.agent-figma-panel input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
+.agent-figma-panel label { display: grid; gap: var(--editor-space-2); margin: 0; }
+.agent-figma-panel input { width: 100%; min-width: 0; }
 .agent-figma-panel a { display: block; text-decoration: underline; overflow-wrap: anywhere; }
 
 /* Только тема поля чата; глобальные стили демо не импортируются. */
 .agent-chat .agent-message-editor { color: inherit; --key-color: #78603b; }
-.agent-chat .agent-message-editor .key-editor__label { font-size: 12px; margin-bottom: 5px; }
-.agent-chat .agent-message-editor .key-editor__surface { background: #222; border-color: #555; border-radius: 8px; }
-.agent-chat .agent-message-editor .key-editor__input { min-height: 80px; max-height: 160px; padding: 10px; line-height: 1.6; }
-.agent-chat .agent-message-editor .key-editor__suggestions { padding: 6px; background: #24211d; border-color: #555; max-height: 85px; overflow: auto; }
+/* Подпись доступна скринридерам, но не занимает место над полем. */
+.agent-chat .agent-message-editor .key-editor__label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.agent-chat .agent-message-editor .key-editor__input { min-height: 56px; max-height: 120px; padding: var(--editor-space-2); line-height: 1.5; }
+.agent-chat .agent-message-editor .key-editor__suggestions { padding: var(--editor-space-1); gap: var(--editor-space-1); background: #24211d; border-color: #555; max-height: 64px; overflow: auto; }
 .agent-chat .agent-message-editor .key-editor__suggestions:empty { display: none; }
-.agent-chat .agent-message-editor .key-editor__suggestions button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
-.agent-chat .agent-message-editor .key-chip { overflow-wrap: anywhere; }
-.agent-figma-panel fieldset { margin: 8px 0; border: 1px solid #555; padding: 6px; }
-.agent-figma-panel fieldset label { display: flex; align-items: center; gap: 6px; }
+.agent-chat .agent-message-editor .key-editor__suggestions button { min-height: 24px; padding: 2px 8px; gap: 4px; border-radius: 6px; font-size: 12px; line-height: 1.5; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.agent-chat .agent-message-editor .key-chip { padding: 0 5px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+/* Chips используют палитру чата; hover и фокус меняют местами её цвета. */
+.agent-chat .agent-message-editor .key-chip,
+.agent-chat .agent-message-editor .key-editor__suggestions button {
+  --chip-background: var(--key-color);
+  --chip-text: #f2eee7;
+  background: var(--chip-background);
+  color: var(--chip-text);
+}
+.agent-chat .agent-message-editor .key-chip--invalid {
+  --chip-background: #541f29;
+  --chip-text: #ffd1d8;
+  text-decoration-color: currentColor;
+}
+.agent-chat .agent-message-editor:not([data-disabled]) .key-chip:hover,
+.agent-chat .agent-message-editor .key-editor__suggestions button:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--chip-text);
+  color: var(--chip-background);
+}
+.agent-figma-panel fieldset { display: grid; gap: var(--editor-space-2); min-width: 0; margin: 0; border: 1px solid #555; border-radius: 8px; padding: var(--editor-space-3); }
+.agent-figma-panel legend { padding-inline: var(--editor-space-1); }
+.agent-figma-panel fieldset label { display: flex; align-items: center; gap: var(--editor-space-2); }
 .agent-figma-panel input[type=checkbox] { width: auto; }
+
+/* Заголовки не участвуют в прокрутке тела; открыт только один раздел. */
+.agent-chat .agent-section { display: flex; flex-direction: column; flex: 0 0 45px; min-height: 45px; box-sizing: border-box; overflow: hidden; border-top: 1px solid #444; }
+.agent-chat .agent-section-toggle { flex: 0 0 44px; height: 44px; min-height: 44px; box-sizing: border-box; width: 100%; justify-content: space-between; border: 0; border-radius: 0; background: #211f1c; padding: var(--editor-space-2) var(--editor-space-4); font-size: 13px; font-weight: 600; }
+.agent-chat .agent-section-toggle:hover { background: #2c2821; }
+.agent-chat .agent-section-toggle:focus-visible { outline: 2px solid #d4b781; outline-offset: -3px; }
+.agent-section-chevron { flex-shrink: 0; transition: transform 150ms ease; }
+.agent-section-chevron--open { transform: rotate(180deg); }
+.agent-chat .agent-section-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; padding: var(--editor-space-4); overscroll-behavior: contain; }
+.agent-chat .agent-section-body[hidden] { display: none; }
+.agent-chat .agent-section.agent-figma-panel { max-height: none; padding: 0; border-bottom: 0; }
+.agent-chat .agent-section .agent-connect { display: flex; flex-direction: column; align-items: stretch; gap: var(--editor-space-3); padding: 0; }
+.agent-chat .agent-section-body > :first-child { margin-top: 0; }
+.agent-chat .agent-section-body > :last-child { margin-bottom: 0; }
+.agent-chat .agent-figma-panel .agent-section-body:not([hidden]),
+.agent-chat .agent-context .agent-section-body:not([hidden]) { display: flex; flex-direction: column; gap: var(--editor-space-3); }
+.agent-chat .agent-section-body p { margin: 0; }
+.agent-chat .agent-section-body [role=alert] { padding: 0; }
+.agent-chat .agent-context pre { margin: 0; padding: var(--editor-space-3); border: 1px solid #444; border-radius: 8px; background: #202020; }
+.agent-prompts { display: flex; flex-direction: column; gap: var(--editor-space-3); }
+/* Форма занимает собственное место под историей и не прокручивается целиком. */
+.agent-chat .agent-composer { flex: 0 0 auto; max-height: none; overflow: visible; padding: var(--editor-space-2) var(--editor-space-3); }
+.agent-chat .agent-composer footer { margin-top: var(--editor-space-2); gap: var(--editor-space-2); }
+.agent-chat .agent-composer footer button { min-height: 32px; padding: 4px 10px; }
+@media (prefers-reduced-motion: reduce) { .agent-section-chevron { transition: none; } }
+
+/* Аккаунты: сетка иконок и отдельная карточка выбранного профиля. */
+.agent-account-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px,1fr)); gap: 8px; width: 100%; padding: 2px; }
+.agent-chat .agent-account-tile { position: relative; justify-content: center; min-height: 48px; padding: 5px; border-color: transparent; background: #242424; }
+.agent-chat .agent-account-tile[aria-pressed=true] { border-color: #d4b781; background: #302b23; }
+.agent-chat .agent-account-tile[data-active=true] { box-shadow: inset 0 0 0 1px #80b894; }
+.agent-account-avatar { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.agent-account-active-mark { position: absolute; right: 0; bottom: 0; padding: 1px; background: #80b894; color: #102018; border-radius: 50%; }
+.agent-account-card { display: flex; flex-direction: column; gap: var(--editor-space-3); margin: 0; padding: var(--editor-space-3); border: 1px solid #4d463b; border-radius: 8px; overflow-wrap: anywhere; }
+.agent-account-card p { margin: 0 0 8px; }
+.agent-account-card dl { display: grid; gap: var(--editor-space-1); margin: 0; }
+.agent-account-card dl > div { display: flex; gap: 8px; }
+.agent-account-card dt { color: #b6ad9f; }
+.agent-account-card dd { margin: 0; }
+.agent-account-choice { display: flex; align-items: center; gap: var(--editor-space-2); margin: 0; }
+.agent-section-title { display: inline-flex; align-items: center; gap: var(--editor-space-2); min-width: 0; }
+.agent-section-title .agent-account-avatar { width: 24px; height: 24px; font-size: 10px; }
+
+/* Макеты используют горизонтальные плитки; настройки аккаунтов остаются компактными. */
+.agent-figma-source-grid { display: flex; flex-wrap: wrap; gap: var(--editor-space-2); padding: 0; }
+.agent-figma-source-grid > .agent-account-tile { flex: 1 1 calc((100% - 5 * var(--editor-space-2)) / 6); box-sizing: border-box; }
+.agent-figma-panel .agent-account-tile { min-width: 0; min-height: 44px; flex-direction: row; justify-content: flex-start; gap: var(--editor-space-1); padding: var(--editor-space-2) var(--editor-space-1); }
+.agent-figma-panel .agent-account-tile > svg { flex-shrink: 0; width: 16px; height: 16px; }
+.agent-figma-source-name { min-width: 0; max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.agent-figma-source-form { display: flex; flex-direction: column; gap: var(--editor-space-4); min-width: 0; padding-top: var(--editor-space-4); border-top: 1px solid #3d3932; }
+.agent-figma-source-form [aria-label="Подтверждение удаления макета"] { display: flex; flex-wrap: wrap; gap: var(--editor-space-2); padding: var(--editor-space-3); border: 1px solid #795045; border-radius: 8px; }
+.agent-figma-source-form [aria-label="Подтверждение удаления макета"] p { flex-basis: 100%; }
+
+.agent-prompt-chips:empty { display: none; }
+
+/* Открытый раздел получает остаток высоты; поле сообщения принадлежит вкладке чата. */
+.agent-chat-sections { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.agent-chat-sections > .agent-section[data-expanded="true"] { flex: 1 1 0; }
+/* Прокрутка истории находится внутри вкладки, без второго скроллбара. */
+.agent-chat .agent-history-section .agent-section-body:not([hidden]) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.agent-history-section .agent-transcript { min-height: 0; }
+.agent-chat > header, .agent-chat > .agent-note { flex-shrink: 0; }

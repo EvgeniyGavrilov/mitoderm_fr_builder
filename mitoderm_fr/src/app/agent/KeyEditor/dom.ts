@@ -1,7 +1,7 @@
 import { parts, type Caret } from './model';
 
 /** Browser-managed contenteditable is an isolated DOM island, never React children. */
-export function renderContent(root: HTMLElement, value: string, map: Map<string, string>): void {
+export function renderContent(root: HTMLElement, value: string, map: Map<string, string>, invalidKeys?: ReadonlySet<string>): void {
   const fragment = document.createDocumentFragment();
   for (const part of parts(value, map)) {
     if (part.kind === 'text') fragment.append(document.createTextNode(part.text));
@@ -11,7 +11,8 @@ export function renderContent(root: HTMLElement, value: string, map: Map<string,
       chip.setAttribute('contenteditable', 'false');
       chip.className = 'key-chip';
       chip.dataset.templateKey = part.id;
-      chip.title = `[${part.id}]`;
+      chip.title = invalidKeys?.has(part.id) ? 'Источник Figma удалён или недоступен' : `[${part.id}]`;
+      if (invalidKeys?.has(part.id)) { chip.classList.add('key-chip--invalid'); chip.setAttribute('aria-invalid','true'); }
       chip.textContent = part.label;
       fragment.append(chip, document.createTextNode(''));
     }

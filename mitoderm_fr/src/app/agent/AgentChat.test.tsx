@@ -62,18 +62,23 @@ it("starts OpenAI login, shows account and clears the old chat when switching ac
   const user = userEvent.setup();
   render(<AgentChat />);
   await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+  await user.click(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
   await user.click(screen.getByRole("button",{name:"Войти в OpenAI"}));
   expect(await screen.findByRole("link",{name:"Открыть вход в OpenAI"})).toHaveAttribute("href","https://auth.openai.com/test");
   // Имитируем успешный callback: следующий polling получит аккаунт.
   state = {...state,connected:true,threadId:"thread",login:undefined,account:{type:"chatgpt",email:"first@example.com"},messages:[{id:"1",role:"assistant",text:"Old account message"}]};
   expect(await screen.findByText("first@example.com")).toBeInTheDocument();
+  await user.click(screen.getByRole("button",{name:"Чат"}));
   expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveAttribute("contenteditable","true");
   expect(mock.mock.calls.some(([url]) => url.endsWith("/connect"))).toBe(false);
   await user.type(screen.getByRole("textbox", { name: "Запрос Codex" }),"Old account draft");
+  await user.click(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
   await user.click(screen.getByRole("button",{name:"Выйти из OpenAI"}));
   expect(await screen.findByRole("button",{name:"Войти в OpenAI"})).toBeInTheDocument();
   expect(screen.queryByText("Old account message")).toBeNull();
+  await user.click(screen.getByRole("button",{name:"Чат"}));
   expect(screen.getByRole("textbox", { name: "Запрос Codex" })) .toHaveTextContent(/^$/);
+  await user.click(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
   state = {...state,account:{type:"chatgpt",email:"second@example.com"}};
   expect(await screen.findByText("second@example.com")).toBeInTheDocument();
   expect(screen.queryByText("first@example.com")).toBeNull();
@@ -84,6 +89,7 @@ it("disables account switching during an active task", async () => {
   vi.stubGlobal("fetch",vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/figma/session") ? {status:"notConnected"} : state))));
   render(<AgentChat />);
   fireEvent.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+  fireEvent.click(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
   expect(await screen.findByRole("button",{name:"Выйти из OpenAI"})).toBeDisabled();
 });
 
@@ -105,18 +111,18 @@ it("shows a collapsible formatted context and replaces it when another version i
   const user = userEvent.setup();
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v4" } })));
-  const summary = screen.getByText("Контекст запроса");
-  const details = summary.closest("details")!;
-  expect(details).not.toHaveAttribute("open");
+  const summary = screen.getByRole("button", {name:"Контекст запроса"});
+  const details = summary.closest("section")!;
+  expect(summary).toHaveAttribute("aria-expanded","false");
   await user.click(summary);
-  expect(details).toHaveAttribute("open");
+  expect(summary).toHaveAttribute("aria-expanded","true");
   const json = details.querySelector("pre")!.textContent!;
   expect(JSON.parse(json)).toMatchObject({ componentId: "Footer", version: "v4", componentPath: "Footer/v4", guidelinePath: "src/app/components/GUIDELINES.md", prompts: [] });
   expect(json).toContain('\n  "componentId": "Footer"');
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "CTA", version: "v2" } })));
   expect(JSON.parse(details.querySelector("pre")!.textContent!)).toMatchObject({ componentId: "CTA", version: "v2", componentPath: "CTA/v2" });
   await user.click(summary);
-  expect(details).not.toHaveAttribute("open");
+  expect(summary).toHaveAttribute("aria-expanded","false");
 });
 
 it("sends the displayed chips as structured context separately from the user request", async()=>{
@@ -147,12 +153,63 @@ it("keeps archived Figma routes disabled in the new panel",async()=>{
  expect(mock.mock.calls.some(args=>/figma\/connections/.test(String(args[0])))).toBe(false);
 });
 
-function setMessage(value: string) { const editor=screen.getByRole("textbox",{name:"Запрос Codex"});editor.textContent=value;fireEvent.input(editor); }
+function setMessage(value: string) { const chat=screen.getByRole("button",{name:"Чат"});if(chat.getAttribute("aria-expanded")!=="true")fireEvent.click(chat); const editor=screen.getByRole("textbox",{name:"Запрос Codex"});editor.textContent=value;fireEvent.input(editor); }
 
 it("inserts a persisted Figma source as an atomic key in the editor",async()=>{
  const source={id:"figma_mock",name:"Card",description:"Main card",url:"https://www.figma.com/design/abc/Test?node-id=1-2",email:"me@example.com",connectionId:"figma_preview",options:{designContext:true,screenshot:true,metadata:false,variables:false}};
  const mock=vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(url.endsWith("/figma/sources")?(init?.method==="POST"?{source}:{sources:[]}):url.endsWith("/figma/session")?{status:"connected",email:"me@example.com"}:{threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]})));
  vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));await user.click(screen.getByText("Figma"));await screen.findByText("me@example.com");
+ await user.click(screen.getByRole("button",{name:"Новый макет Figma"}));
  await user.type(screen.getByLabelText("Название макета"),"Card");await user.type(screen.getByLabelText("Описание макета"),"Main card");await user.type(screen.getByLabelText("Ссылка на макет Figma"),source.url);await user.click(screen.getByRole("button",{name:"Добавить в контекст"}));
- await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="figma_mock"]')).toHaveTextContent("Figma mockup — Card"));
+ await user.click(screen.getByRole("button",{name:"Чат"}));
+ await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="figma_mock"]')).toHaveTextContent(/^Card$/));
+ const open=vi.spyOn(window,"open").mockReturnValue(null);
+ fireEvent.contextMenu(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="figma_mock"]')!);
+ expect(open).toHaveBeenCalledWith(source.url,"_blank","noopener,noreferrer");open.mockRestore();
+});
+
+it("marks a deleted source red, prevents sending, and preserves the draft",async()=>{
+ const source={id:"figma_mock",name:"Card",description:"Main card",url:"https://www.figma.com/design/abc/Test?node-id=1-2",email:"me@example.com",connectionId:"figma_preview",options:{designContext:true,screenshot:true,metadata:false,variables:false}};
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith("/figma/sources")?{sources:[source]}:url.endsWith("/delete")?{ok:true}:url.endsWith("/figma/session")?{status:"connected",email:"me@example.com"}:state)));
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ await user.click(await screen.findByRole("button",{name:"Card"}));
+ expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled();
+ await user.click(screen.getByRole("button",{name:"Figma"}));await user.click(screen.getByRole("button",{name:"Макет: Card"}));
+ await user.click(screen.getByRole("button",{name:"Удалить макет"}));await user.click(screen.getByRole("button",{name:"Подтвердить удаление"}));
+ await user.click(screen.getByRole("button",{name:"Чат"}));
+ const editor=screen.getByRole("textbox",{name:"Запрос Codex"});
+ await waitFor(()=>expect(editor.querySelector('[data-template-key="figma_mock"]')).toHaveClass("key-chip--invalid"));
+ expect(screen.getByRole("button",{name:"Отправить"})).toBeDisabled();
+ fireEvent.submit(editor.closest("form")!);
+ expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(false);
+ setMessage("Only text");expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled();
+});
+
+it("keeps the composer inside the chat section of the shared region",async()=>{
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response(JSON.stringify({threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]}))));
+ render(<AgentChat/>);await userEvent.setup().click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ const chat=screen.getByRole("complementary",{name:"Чат Codex"});
+ const region=screen.getByRole("region",{name:"Разделы чата"});
+ expect(region.parentElement).toBe(chat);
+ expect(region).toContainElement(screen.getByRole("button",{name:"Figma"}));
+ expect(region).toContainElement(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
+ const composer=screen.getByRole("textbox",{name:"Запрос Codex"}).closest("form")!;
+ expect(region).toContainElement(composer);
+ expect(screen.getByRole("region",{name:"Чат"})).toContainElement(composer);
+});
+
+it("hides the entire chat while settings are open and preserves history and the draft",async()=>{
+ const state={threadId:"t",connected:true,busy:false,messages:[{id:"a",role:"assistant",text:"Saved reply"}],activities:[],approvals:[]};
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response(JSON.stringify(state))));
+ render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ const chat=screen.getByRole("button",{name:"Чат"});expect(chat).toHaveAttribute("aria-expanded","true");
+ expect(await screen.findByRole("log",{name:"Сообщения Codex"})).toHaveTextContent("Saved reply");
+ await user.type(screen.getByRole("textbox",{name:"Запрос Codex"}),"Draft stays");
+ await user.click(screen.getByRole("button",{name:"Figma"}));
+ expect(chat).toHaveAttribute("aria-expanded","false");expect(screen.queryByRole("log")).not.toBeInTheDocument();
+ expect(screen.queryByRole("textbox",{name:"Запрос Codex"})).not.toBeInTheDocument();expect(screen.queryByRole("button",{name:"Отправить"})).not.toBeInTheDocument();
+ await user.click(chat);expect(screen.getByRole("log")).toHaveTextContent("Saved reply");
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"})).toHaveTextContent("Draft stays");
+ await user.click(chat);expect(screen.queryByRole("textbox",{name:"Запрос Codex"})).not.toBeInTheDocument();
 });

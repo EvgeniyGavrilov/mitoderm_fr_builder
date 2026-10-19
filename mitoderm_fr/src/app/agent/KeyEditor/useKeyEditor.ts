@@ -3,6 +3,7 @@ import { deleteSelection, normalize, replaceSelection, selectionBounds, type Car
 import { readCaret, readContent, renderContent, restoreCaret } from './dom';
 
 interface Options {
+  invalidKeys?: ReadonlySet<string>;
   value: string;
   map: Map<string, string>;
   disabled: boolean;
@@ -39,7 +40,7 @@ export function useKeyEditor(options: Options) {
   function paint(snapshot: Snapshot, focus: boolean): void {
     const root = rootRef.current;
     if (!root) return;
-    renderContent(root, snapshot.value, latest.current.map);
+    renderContent(root, snapshot.value, latest.current.map, latest.current.invalidKeys);
     if (focus) {
       root.focus({ preventScroll: true });
       restoreCaret(root, snapshot.caret);
