@@ -1,0 +1,74 @@
+{
+  "componentId": "component_d29a97c698b0d48fe434a0247f825882",
+  "instanceId": "component_d29a97c698b0d48fe434a0247f825882",
+  "fromVersion": "v1",
+  "toVersion": "v2",
+  "locales": [
+    "en",
+    "ru",
+    "he"
+  ],
+  "fields": [
+    {
+      "blockId": "eyebrow",
+      "source": "dictionary",
+      "from": "component_d29a97c698b0d48fe434a0247f825882.eyebrow",
+      "to": "component_d29a97c698b0d48fe434a0247f825882.eyebrow"
+    },
+    {
+      "blockId": "title",
+      "source": "dictionary",
+      "from": "component_d29a97c698b0d48fe434a0247f825882.title",
+      "to": "component_d29a97c698b0d48fe434a0247f825882.title"
+    },
+    {
+      "blockId": "subtitle",
+      "source": "dictionary",
+      "from": "component_d29a97c698b0d48fe434a0247f825882.subtitle",
+      "to": "component_d29a97c698b0d48fe434a0247f825882.subtitle"
+    },
+    {
+      "blockId": "details",
+      "source": "dictionary",
+      "from": "component_d29a97c698b0d48fe434a0247f825882.details",
+      "to": "component_d29a97c698b0d48fe434a0247f825882.details"
+    },
+    {
+      "blockId": "contact",
+      "source": "dictionary",
+      "from": "component_d29a97c698b0d48fe434a0247f825882.contact",
+      "to": "component_d29a97c698b0d48fe434a0247f825882.contact"
+    },
+    {
+      "blockId": "caption",
+      "source": "dictionary",
+      "from": "component_d29a97c698b0d48fe434a0247f825882.caption",
+      "to": "component_d29a97c698b0d48fe434a0247f825882.caption"
+    },
+    {
+      "blockId": "description",
+      "source": "data",
+      "from": "data.products.products.exocell-mask.description",
+      "to": "data.products.products.exocell-mask.description"
+    },
+    {
+      "blockId": "highlights.0",
+      "source": "data",
+      "from": "data.products.products.exocell-mask.highlights.0",
+      "to": "data.products.products.exocell-mask.highlights.0"
+    },
+    {
+      "blockId": "highlights.1",
+      "source": "data",
+      "from": "data.products.products.exocell-mask.highlights.1",
+      "to": "data.products.products.exocell-mask.highlights.1"
+    },
+    {
+      "blockId": "highlights.2",
+      "source": "data",
+      "from": "data.products.products.exocell-mask.highlights.2",
+      "to": "data.products.products.exocell-mask.highlights.2"
+    }
+  ],
+  "removedFields": []
+}

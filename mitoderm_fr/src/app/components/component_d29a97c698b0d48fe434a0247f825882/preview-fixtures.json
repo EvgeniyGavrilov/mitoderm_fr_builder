@@ -1,0 +1,200 @@
+[
+  {
+    "id": "v1-en-390",
+    "props": {},
+    "locale": "en",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-en-768",
+    "props": {},
+    "locale": "en",
+    "viewport": {
+      "width": 768,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-en-1440",
+    "props": {},
+    "locale": "en",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-ru-390",
+    "props": {},
+    "locale": "ru",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-ru-768",
+    "props": {},
+    "locale": "ru",
+    "viewport": {
+      "width": 768,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-ru-1440",
+    "props": {},
+    "locale": "ru",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-he-390",
+    "props": {},
+    "locale": "he",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-he-768",
+    "props": {},
+    "locale": "he",
+    "viewport": {
+      "width": 768,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v1-he-1440",
+    "props": {},
+    "locale": "he",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "version": "v1",
+    "state": "default"
+  },
+  {
+    "id": "v2-en-390",
+    "props": {},
+    "locale": "en",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-en-768",
+    "props": {},
+    "locale": "en",
+    "viewport": {
+      "width": 768,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-en-1440",
+    "props": {},
+    "locale": "en",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-ru-390",
+    "props": {},
+    "locale": "ru",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-ru-768",
+    "props": {},
+    "locale": "ru",
+    "viewport": {
+      "width": 768,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-ru-1440",
+    "props": {},
+    "locale": "ru",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-he-390",
+    "props": {},
+    "locale": "he",
+    "viewport": {
+      "width": 390,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-he-768",
+    "props": {},
+    "locale": "he",
+    "viewport": {
+      "width": 768,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  },
+  {
+    "id": "v2-he-1440",
+    "props": {},
+    "locale": "he",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "version": "v2",
+    "state": "default"
+  }
+]
