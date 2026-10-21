@@ -33,10 +33,11 @@ type Record struct {
 	SHA256 string `json:"sha256,omitempty"`
 }
 type Store struct {
-	mu        sync.Mutex
-	home      string
-	client    *http.Client
-	functions map[string]func(context.Context) (string, error)
+	mu         sync.Mutex
+	home       string
+	client     *http.Client
+	functions  map[string]func(context.Context) (string, error)
+	removeFile func(*os.Root, string) error
 }
 
 var identifier = regexp.MustCompile(`^image_[a-f0-9]{32}$`)
@@ -45,7 +46,7 @@ func New(home string, client *http.Client) *Store {
 	if client == nil {
 		client = downloadClient()
 	}
-	return &Store{home: home, client: client, functions: map[string]func(context.Context) (string, error){}}
+	return &Store{home: home, client: client, functions: map[string]func(context.Context) (string, error){}, removeFile: func(root *os.Root, name string) error { return root.Remove(name) }}
 }
 func (s *Store) load(root *os.Root) ([]Record, error) {
 	info, err := root.Lstat("images.json")
@@ -72,6 +73,9 @@ func (s *Store) load(root *os.Root) ([]Record, error) {
 			return nil, errors.New("invalid image record")
 		}
 		seen[r.ID] = true
+	}
+	if err = s.recoverDeletes(root, records); err != nil {
+		return nil, err
 	}
 	return records, nil
 }
@@ -268,26 +272,4 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 		return Record{}, err
 	}
 	return r, nil
-}
-func (s *Store) Delete(id string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	root, err := os.OpenRoot(s.home)
-	if err != nil {
-		return err
-	}
-	defer root.Close()
-	records, err := s.load(root)
-	if err != nil {
-		return err
-	}
-	for i, r := range records {
-		if r.ID == id {
-			if err = s.save(root, append(records[:i], records[i+1:]...)); err != nil {
-				return err
-			}
-			return root.Remove(r.File)
-		}
-	}
-	return errors.New("image not found")
 }

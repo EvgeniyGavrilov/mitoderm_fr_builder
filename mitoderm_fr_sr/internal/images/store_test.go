@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -215,5 +217,79 @@ func TestFiftyMiBImageLimitAndLargerHTTPBody(t *testing.T) {
 	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/agent/images", strings.NewReader(payload)))
 	if w.Code != 200 {
 		t.Fatal("expanded JSON upload rejected", w.Code, w.Body.String())
+	}
+}
+
+func TestDeleteRollsBackFileCatalogAndFunctionOnFailure(t *testing.T) {
+	s := New(t.TempDir(), nil)
+	data := picture(t)
+	record, err := s.Add(context.Background(), Input{Name: "Keep on failure"}, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.removeFile = func(*os.Root, string) error { return errors.New("simulated unlink failure") }
+	if err = s.Delete(record.ID); err == nil {
+		t.Fatal("delete unexpectedly succeeded")
+	}
+	list, err := s.List()
+	if err != nil || len(list) != 1 || list[0].ID != record.ID {
+		t.Fatal(list, err)
+	}
+	got, err := s.Content(record.ID)
+	if err != nil || !bytes.Equal(got, data) {
+		t.Fatal("file lost after rollback", err)
+	}
+	if _, err = s.Resolve(context.Background(), record.ID); err != nil {
+		t.Fatal("function lost", err)
+	}
+	s.removeFile = func(root *os.Root, name string) error { return root.Remove(name) }
+	if err = s.Delete(record.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(s.home, record.File)); !os.IsNotExist(err) {
+		t.Fatal("file still exists", err)
+	}
+	list, err = New(s.home, nil).List()
+	if err != nil || len(list) != 0 {
+		t.Fatal(list, err)
+	}
+}
+
+func TestDeleteRecoveryCompletesOrRollsBackInterruptedOperation(t *testing.T) {
+	for _, committed := range []bool{false, true} {
+		t.Run(fmt.Sprint(committed), func(t *testing.T) {
+			s := New(t.TempDir(), nil)
+			record, err := s.Add(context.Background(), Input{Name: "Recover"}, picture(t))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = os.Rename(filepath.Join(s.home, record.File), filepath.Join(s.home, ".deleting-"+record.File)); err != nil {
+				t.Fatal(err)
+			}
+			if committed {
+				if err = os.WriteFile(filepath.Join(s.home, "images.json"), []byte("[]"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			list, err := New(s.home, nil).List()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if committed {
+				if len(list) != 0 {
+					t.Fatal(list)
+				}
+			} else {
+				if len(list) != 1 {
+					t.Fatal(list)
+				}
+				if _, err = os.Stat(filepath.Join(s.home, record.File)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err = os.Stat(filepath.Join(s.home, ".deleting-"+record.File)); !os.IsNotExist(err) {
+				t.Fatal("unfinished transaction remains", err)
+			}
+		})
 	}
 }

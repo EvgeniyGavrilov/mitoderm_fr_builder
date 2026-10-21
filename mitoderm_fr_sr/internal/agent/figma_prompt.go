@@ -55,7 +55,7 @@ func (s *Service) prepareFigma(ctx context.Context, text string) (promptcontext.
 		}
 		for _, record := range records {
 			known[record.ID] = true
-			document.Chips = append(document.Chips, promptcontext.Chip{ID: record.ID, Type: promptcontext.Function, Enabled: true, Description: "Image reference — " + record.Name + "\n" + record.Description, Source: promptcontext.Source{Provider: "Local image", URL: record.URL}})
+			document.Chips = append(document.Chips, promptcontext.Chip{ID: record.ID, Type: promptcontext.Function, Enabled: true, Description: "Image reference — " + record.Name + "\n" + record.Description + "\nИспользуй единственный управляемый файл по localPath. Не создавай его копий в assets или других папках.", Source: promptcontext.Source{Provider: "Local image", URL: record.URL}})
 			id := record.ID
 			imageRecords[id] = filepath.Join(s.home, record.File)
 			registry[id] = func(ctx context.Context) (string, error) { return s.images.Resolve(ctx, id) }
@@ -74,7 +74,7 @@ func (s *Service) prepareFigma(ctx context.Context, text string) (promptcontext.
 		return prepared, err
 	}
 	// Вложение добавляется только для реально использованных chips.
-	usedImages, err := s.snapshotImages(ctx, &prepared, imageRecords)
+	usedImages, err := s.managedImages(ctx, &prepared, imageRecords)
 	if err != nil {
 		_ = os.RemoveAll(prepared.Directory)
 		return promptcontext.Prepared{}, err

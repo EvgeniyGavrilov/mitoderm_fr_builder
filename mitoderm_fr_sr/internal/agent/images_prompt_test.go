@@ -14,7 +14,7 @@ import (
 	"mitoderm.local/service/internal/images"
 )
 
-func TestImagePromptCreatesOneSnapshotAndAttachment(t *testing.T) {
+func TestImagePromptUsesOnlyManagedOriginal(t *testing.T) {
 	s := New(t.TempDir(), "")
 	s.home = t.TempDir()
 	s.images = images.New(s.home, nil)
@@ -34,9 +34,9 @@ func TestImagePromptCreatesOneSnapshotAndAttachment(t *testing.T) {
 	if len(prepared.Files) != 2 {
 		t.Fatal(prepared.Files)
 	}
-	snapshot := prepared.Files[1]
-	if snapshot.ID != "image" || filepath.Dir(snapshot.Path) != prepared.Directory {
-		t.Fatal(snapshot)
+	attachment := prepared.Files[1]
+	if attachment.ID != "image" || attachment.Path != filepath.Join(s.home, record.File) {
+		t.Fatal(attachment)
 	}
 	if _, err = s.prepareFigma(context.Background(), "[image_foreign]"); err == nil {
 		t.Fatal("unknown image accepted")
@@ -47,12 +47,21 @@ func TestImagePromptCreatesOneSnapshotAndAttachment(t *testing.T) {
 	if _, err = s.prepareFigma(context.Background(), "["+record.ID+"]"); err == nil {
 		t.Fatal("deleted image accepted")
 	}
-	got, err := os.ReadFile(snapshot.Path)
-	if err != nil || !bytes.Equal(got, data.Bytes()) {
-		t.Fatal("snapshot changed", err)
+	_, err = os.ReadFile(attachment.Path)
+	if !os.IsNotExist(err) {
+		t.Fatal("original survived deletion", err)
+	}
+	entries, err := os.ReadDir(prepared.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasSuffix(entry.Name(), ".png") || strings.HasSuffix(entry.Name(), ".jpg") {
+			t.Fatal("duplicate image created", entry.Name())
+		}
 	}
 	text, err := os.ReadFile(prepared.Files[0].Path)
-	if err != nil || !strings.Contains(string(text), snapshot.Path) || !strings.Contains(string(text), "Use spacing") {
+	if err != nil || !strings.Contains(string(text), attachment.Path) || !strings.Contains(string(text), "Use spacing") {
 		t.Fatal(string(text), err)
 	}
 }

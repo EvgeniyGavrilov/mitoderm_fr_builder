@@ -30,3 +30,13 @@ it("accepts files above the old limit and rejects files larger than 50 MiB",asyn
  await user.upload(screen.getByLabelText("Файл изображения"),allowed);await user.click(screen.getByRole("button",{name:"Сохранить и добавить"}));
  expect(request).toHaveBeenCalledWith("images",expect.objectContaining({name:"Large",data:expect.any(String)}));
 });
+it("keeps the saved chip selected if deletion fails and removes it only after confirmation",async()=>{
+ const source={id:"image_saved",name:"Keep",description:"Reference"};const onDelete=vi.fn();let fail=true;
+ const request=vi.fn(async()=>{if(fail)throw new Error("Не удалось удалить файл");return {ok:true};});const user=userEvent.setup();
+ render(<ImagesPanel sources={[source]} request={request} onSource={vi.fn()} onDelete={onDelete} disabled={false}/>);
+ await user.click(screen.getByRole("button",{name:"Изображения"}));await user.click(screen.getByRole("button",{name:"Изображение: Keep"}));
+ await user.click(screen.getByRole("button",{name:"Удалить изображение"}));await user.click(screen.getByRole("button",{name:"Отмена"}));expect(request).not.toHaveBeenCalled();
+ await user.click(screen.getByRole("button",{name:"Удалить изображение"}));await user.click(screen.getByRole("button",{name:"Подтвердить удаление изображения"}));
+ expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось удалить файл");expect(onDelete).not.toHaveBeenCalled();expect(screen.getByRole("button",{name:"Изображение: Keep"})).toHaveAttribute("aria-pressed","true");
+ fail=false;await user.click(screen.getByRole("button",{name:"Подтвердить удаление изображения"}));expect(onDelete).toHaveBeenCalledWith(source.id);expect(screen.queryByRole("button",{name:"Удалить изображение"})).toBeNull();
+});

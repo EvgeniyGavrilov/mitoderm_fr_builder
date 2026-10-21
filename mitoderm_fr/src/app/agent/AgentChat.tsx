@@ -39,6 +39,7 @@ export async function agentRequest(path: string, body?: unknown, signal?: AbortS
 export function AgentChat() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
+  const imageCatalogRevision=useRef(0);
   const [imageSources,setImageSources]=useState<ImageSource[]>([]);
   const [figmaSources,setFigmaSources]=useState<FigmaSource[]>([]);
   const [draft, setDraft] = useState("");
@@ -134,8 +135,9 @@ export function AgentChat() {
     void agentRequest("figma/sources",undefined,controller.signal).then(value=>{
       if(!controller.signal.aborted && Array.isArray(value.sources))setFigmaSources(value.sources);
     }).catch(()=>{/* Каталог недоступен: повторно загрузится при открытии чата. */});
+    const imageRevision=imageCatalogRevision.current;
     void agentRequest("images",undefined,controller.signal).then(value=>{
-      if(!controller.signal.aborted && Array.isArray(value.sources))setImageSources(value.sources);
+      if(!controller.signal.aborted && imageRevision===imageCatalogRevision.current && Array.isArray(value.sources))setImageSources(value.sources);
     }).catch(()=>{/* Повторная загрузка при открытии виджета. */});
     return()=>controller.abort();
   },[open,state.account?.email,state.activeAccountId]);
@@ -153,7 +155,7 @@ export function AgentChat() {
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
     <div className="agent-chat-sections" role="region" aria-label="Разделы чата">
       <FigmaPanel key={state.activeAccountId ?? "default"} sources={figmaSources} onUpdate={source=>setFigmaSources(previous=>previous.map(item=>item.id===source.id?source:item))} onDelete={id=>setFigmaSources(previous=>previous.filter(item=>item.id!==id))} onSource={addFigmaSource} request={agentRequest} disabled={pending || offline || state.busy || state.addingAccount || !state.connected} />
-      <ImagesPanel key={`images-${state.activeAccountId??"default"}`} sources={imageSources} request={agentRequest} disabled={pending||offline||state.busy||!!state.addingAccount||!state.connected} onSource={source=>{setImageSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);}} onDelete={id=>setImageSources(previous=>previous.filter(item=>item.id!==id))}/>
+      <ImagesPanel key={`images-${state.activeAccountId??"default"}`} sources={imageSources} request={agentRequest} disabled={pending||offline||state.busy||!!state.addingAccount||!state.connected} onSource={source=>{imageCatalogRevision.current++;setImageSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);}} onDelete={id=>{imageCatalogRevision.current++;setImageSources(previous=>previous.filter(item=>item.id!==id));}}/>
       <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
       {context && <RequestContext context={context} onChange={setContextDraft} />}
       {state.activities.length > 0 && <ChatSection sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
