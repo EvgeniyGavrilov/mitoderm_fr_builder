@@ -4,6 +4,7 @@
   "CTA": "v2",
   "CookieBanner": "v1",
   "Events": "v1",
+  "ExocellMaskMain": "v2",
   "Footer": "v4",
   "Hero": "v1",
   "Home": "v1",
@@ -30,5 +31,5 @@
   "Trust": "v1",
   "WhyMitoderm": "v1",
   "component_b0ac82edf03b71e0226b284f2194a1c9": "v1",
-  "ExocellMaskMain": "v2"
+  "component_b5239756ddc64cb26934a5a70ea87399": "v1"
 }

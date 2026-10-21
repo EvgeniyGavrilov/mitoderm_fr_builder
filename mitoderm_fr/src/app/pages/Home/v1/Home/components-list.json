@@ -22,6 +22,12 @@
     "props": {}
   },
   {
+    "componentId": "component_b5239756ddc64cb26934a5a70ea87399",
+    "key": "component_b5239756ddc64cb26934a5a70ea87399",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "MyNewComponent1",
     "key": "MyNewComponent1",
     "label": "Новая секция",
