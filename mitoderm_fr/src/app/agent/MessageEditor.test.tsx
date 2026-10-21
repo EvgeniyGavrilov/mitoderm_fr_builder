@@ -55,3 +55,14 @@ it("does not open untrusted chip URLs",()=>{
  }
  expect(open).not.toHaveBeenCalled();open.mockRestore();
 });
+
+it("opens a saved image on right click and leaves deleted image chips inactive",()=>{
+ const openImage=vi.fn();
+ render(<MessageEditor value="[image_saved] [image_deleted]" onChange={()=>{}} suggestions={[{id:"image_saved",label:"Photo"}]} disabled={false} onOpenImage={openImage}/>);
+ const editor=screen.getByRole("textbox");
+ expect(fireEvent.contextMenu(editor.querySelector('[data-template-key="image_saved"]')!)).toBe(false);
+ expect(openImage).toHaveBeenCalledWith("image_saved");
+ fireEvent.contextMenu(screen.getByRole("button",{name:"Photo"}));expect(openImage).toHaveBeenCalledTimes(2);
+ expect(fireEvent.contextMenu(editor.querySelector('[data-template-key="image_deleted"]')!)).toBe(true);
+ expect(openImage).toHaveBeenCalledTimes(2);
+});

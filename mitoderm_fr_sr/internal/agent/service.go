@@ -5,6 +5,7 @@ import (
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
 	"mitoderm.local/service/internal/figma"
+	"mitoderm.local/service/internal/images"
 	// Импорт: Разбор и формирование JSON для HTTP и Codex.
 	"encoding/json"
 	// Импорт: Создание ошибок и проверка цепочки ошибок.
@@ -69,6 +70,7 @@ type State struct {
 // Service — одна беседа Codex и не более одной активной задачи в этой беседе.
 type Service struct {
 	sources   *figma.Sources
+	images    *images.Store
 	preparing bool
 	// Mutex для совместного состояния, которое используют HTTP goroutine и reader Codex.
 	mu sync.Mutex
@@ -359,6 +361,8 @@ func (s *Service) routes(mux *http.ServeMux) {
 	if s.home != "" {
 		s.sources = figma.NewSources(s.home, provider, figmaServer)
 		s.sources.Register(mux)
+		s.images = images.New(s.home, nil)
+		s.images.Register(mux)
 	}
 	// Регистрирует чтение состояния под mutex. Браузер вызывает этот endpoint раз в 700 мс при открытом чате.
 	mux.HandleFunc("GET /api/agent/state", func(w http.ResponseWriter, r *http.Request) { s.mu.Lock(); defer s.mu.Unlock(); respond(w, s.state) })
@@ -442,7 +446,7 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	prepared, prepareErr := s.prepareFigma(preparationCtx, req.Text)
 	stopPreparation()
 	if prepareErr != nil {
-		http.Error(w, "Не удалось подготовить контекст Figma: "+prepareErr.Error(), 502)
+		http.Error(w, "Не удалось подготовить контекст: "+prepareErr.Error(), 502)
 		return
 	}
 	input, err = formatAgentInput(prepared.Prompt, req.Context)

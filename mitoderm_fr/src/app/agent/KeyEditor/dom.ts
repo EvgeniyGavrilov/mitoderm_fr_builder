@@ -11,7 +11,7 @@ export function renderContent(root: HTMLElement, value: string, map: Map<string,
       chip.setAttribute('contenteditable', 'false');
       chip.className = 'key-chip';
       chip.dataset.templateKey = part.id;
-      chip.title = invalidKeys?.has(part.id) ? 'Источник Figma удалён или недоступен' : `[${part.id}]`;
+      chip.title = invalidKeys?.has(part.id) ? (part.id.startsWith('image_') ? 'Изображение удалено или недоступно' : 'Источник Figma удалён или недоступен') : `[${part.id}]`;
       if (invalidKeys?.has(part.id)) { chip.classList.add('key-chip--invalid'); chip.setAttribute('aria-invalid','true'); }
       chip.textContent = part.label;
       fragment.append(chip, document.createTextNode(''));

@@ -15,6 +15,9 @@ import (
 func saveFigmaImages(prepared *promptcontext.Prepared, results map[string]string) ([]string, error) {
 	images := []string{}
 	for _, file := range prepared.Files {
+		if _, ok := results[file.ID]; !ok {
+			continue
+		}
 		var tools map[string]struct {
 			Content []struct {
 				Type string `json:"type"`

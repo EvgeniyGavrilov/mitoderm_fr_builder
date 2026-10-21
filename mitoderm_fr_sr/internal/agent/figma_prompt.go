@@ -12,7 +12,7 @@ import (
 	"mitoderm.local/service/internal/promptcontext"
 )
 
-var figmaKey = regexp.MustCompile(`\[(figma_[A-Za-z0-9_-]+)\]`)
+var figmaKey = regexp.MustCompile(`\[((?:figma_|image_)[A-Za-z0-9_-]+)\]`)
 
 // Разрешаем ключи только из личного каталога сервера. Браузер не задает функции,
 // account/email, пути файлов или параметры подключения при отправке сообщения.
@@ -47,9 +47,23 @@ func (s *Service) prepareFigma(ctx context.Context, text string) (promptcontext.
 			return data, err
 		}
 	}
+	imageRecords := map[string]string{}
+	if s.images != nil {
+		records, err := s.images.List()
+		if err != nil {
+			return promptcontext.Prepared{}, err
+		}
+		for _, record := range records {
+			known[record.ID] = true
+			document.Chips = append(document.Chips, promptcontext.Chip{ID: record.ID, Type: promptcontext.Function, Enabled: true, Description: "Image reference — " + record.Name + "\n" + record.Description, Source: promptcontext.Source{Provider: "Local image", URL: record.URL}})
+			id := record.ID
+			imageRecords[id] = filepath.Join(s.home, record.File)
+			registry[id] = func(ctx context.Context) (string, error) { return s.images.Resolve(ctx, id) }
+		}
+	}
 	for _, match := range matches {
 		if !known[match[1]] {
-			return promptcontext.Prepared{}, fmt.Errorf("Макет %s не найден в вашем каталоге Figma", match[1])
+			return promptcontext.Prepared{}, fmt.Errorf("Источник %s не найден в вашем каталоге", match[1])
 		}
 	}
 	// Папка доступна sandbox агента, а имя владельца не раскрывает email.
@@ -59,13 +73,19 @@ func (s *Service) prepareFigma(ctx context.Context, text string) (promptcontext.
 	if err != nil {
 		return prepared, err
 	}
+	// Вложение добавляется только для реально использованных chips.
+	usedImages, err := s.snapshotImages(ctx, &prepared, imageRecords)
+	if err != nil {
+		_ = os.RemoveAll(prepared.Directory)
+		return promptcontext.Prepared{}, err
+	}
 	images, err := saveFigmaImages(&prepared, results)
 	if err != nil {
 		_ = os.RemoveAll(prepared.Directory)
 		return promptcontext.Prepared{}, err
 	}
 	// Перечень image-вложений идет отдельно от текстовых файлов контекста.
-	for _, path := range images {
+	for _, path := range append(images, usedImages...) {
 		prepared.Files = append(prepared.Files, promptcontext.File{ID: "image", Path: path})
 	}
 	return prepared, nil

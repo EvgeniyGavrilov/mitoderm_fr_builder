@@ -142,3 +142,5 @@
 .agent-chat .agent-history-section .agent-section-body:not([hidden]) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .agent-history-section .agent-transcript { min-height: 0; }
 .agent-chat > header, .agent-chat > .agent-note { flex-shrink: 0; }
+
+.agent-image-preview { width: 100%; max-height: 180px; object-fit: contain; border-radius: 8px; background: #222; }

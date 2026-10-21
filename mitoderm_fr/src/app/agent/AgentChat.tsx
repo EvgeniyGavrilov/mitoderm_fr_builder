@@ -1,6 +1,8 @@
 import {ChatSection,ChatSections} from "./ChatSection";
 import type { FigmaSource } from "./figmaSources";
-import { MessageEditor, expandMessageKeys, missingFigmaKeys, type Suggestion } from "./MessageEditor";
+import { MessageEditor, expandMessageKeys, missingSourceKeys, type Suggestion } from "./MessageEditor";
+import {openImage} from "./openImage";
+import {ImagesPanel,type ImageSource} from "./ImagesPanel";
 import { FigmaPanel } from "./FigmaPanel";
 import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
@@ -37,6 +39,7 @@ export async function agentRequest(path: string, body?: unknown, signal?: AbortS
 export function AgentChat() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
+  const [imageSources,setImageSources]=useState<ImageSource[]>([]);
   const [figmaSources,setFigmaSources]=useState<FigmaSource[]>([]);
   const [draft, setDraft] = useState("");
   const [contextDraft, setContextDraft] = useState<ContextDraft | null>(null);
@@ -52,7 +55,7 @@ export function AgentChat() {
   const revision = useRef(0);
 
   useEffect(() => {
-    const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setDraft(""); setContext(null); setOpen(false); };
+    const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setImageSources([]); setDraft(""); setContext(null); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
     return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
   }, []);
@@ -105,7 +108,7 @@ export function AgentChat() {
     setPending(true); setPreparingMessage(path === "message"); setError("");
     try {
       await agentRequest(path, body);
-      if (path === "accounts/activate") setFigmaSources([]);
+      if (path === "accounts/activate") {setFigmaSources([]);setImageSources([]);}
       if (path === "message" || path === "logout" || path === "accounts/activate") setDraft("");
       const next = await agentRequest("state");
       if (operation === revision.current) setState(next);
@@ -124,20 +127,23 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo(()=>[...textSuggestions,...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url}))],[textSuggestions,figmaSources]);
+  const suggestions=useMemo(()=>[...textSuggestions,...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
     void agentRequest("figma/sources",undefined,controller.signal).then(value=>{
       if(!controller.signal.aborted && Array.isArray(value.sources))setFigmaSources(value.sources);
     }).catch(()=>{/* Каталог недоступен: повторно загрузится при открытии чата. */});
+    void agentRequest("images",undefined,controller.signal).then(value=>{
+      if(!controller.signal.aborted && Array.isArray(value.sources))setImageSources(value.sources);
+    }).catch(()=>{/* Повторная загрузка при открытии виджета. */});
     return()=>controller.abort();
   },[open,state.account?.email,state.activeAccountId]);
   function addFigmaSource(source:FigmaSource){
     setFigmaSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);
     setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);
   }
-  const invalidFigma = missingFigmaKeys(draft,suggestions).size > 0;
+  const invalidSource = missingSourceKeys(draft,suggestions).size > 0;
   const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
   return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
@@ -147,6 +153,7 @@ export function AgentChat() {
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
     <div className="agent-chat-sections" role="region" aria-label="Разделы чата">
       <FigmaPanel key={state.activeAccountId ?? "default"} sources={figmaSources} onUpdate={source=>setFigmaSources(previous=>previous.map(item=>item.id===source.id?source:item))} onDelete={id=>setFigmaSources(previous=>previous.filter(item=>item.id!==id))} onSource={addFigmaSource} request={agentRequest} disabled={pending || offline || state.busy || state.addingAccount || !state.connected} />
+      <ImagesPanel key={`images-${state.activeAccountId??"default"}`} sources={imageSources} request={agentRequest} disabled={pending||offline||state.busy||!!state.addingAccount||!state.connected} onSource={source=>{setImageSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);}} onDelete={id=>setImageSources(previous=>previous.filter(item=>item.id!==id))}/>
       <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
       {context && <RequestContext context={context} onChange={setContextDraft} />}
       {state.activities.length > 0 && <ChatSection sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
@@ -158,11 +165,11 @@ export function AgentChat() {
           {state.busy && <p role="status">Codex работает…</p>}
         </div>
         {state.approvals.map(approval => <section className="agent-approval" key={approval.id} aria-label="Запрос разрешения"><strong>Codex запрашивает разрешение</strong><pre>{JSON.stringify(approval.details, null, 2)}</pre><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "accept" })}>Разрешить один раз</button><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "decline" })}>Отклонить</button></section>)}
-        <form className="agent-composer" onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidFigma && !pending && !offline) void run("message", { text: expandMessageKeys(draft, textSuggestions), ...(context ? { context: contextDraft!.data } : {}) }); }}>
-          <MessageEditor value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending} />
-          {invalidFigma && <p role="alert">Источник Figma удалён или недоступен. Удалите красный chip или замените его.</p>}
+        <form className="agent-composer" onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !offline) void run("message", { text: expandMessageKeys(draft, textSuggestions), ...(context ? { context: contextDraft!.data } : {}) }); }}>
+          <MessageEditor onOpenImage={id=>void openImage(id)} value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending} />
+          {invalidSource && <p role="alert">Источник контекста удалён или недоступен. Удалите красный chip или замените его.</p>}
           {preparingMessage && <p role="status">Подготавливаем контекст и отправляем запрос агенту…</p>}
-          <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || !contextReady || invalidFigma}><Send size={15} />Отправить</button>}</footer>
+          <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || !contextReady || invalidSource}><Send size={15} />Отправить</button>}</footer>
         </form>
       </ChatSection>
     </div>

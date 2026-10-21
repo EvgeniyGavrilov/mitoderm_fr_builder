@@ -213,3 +213,17 @@ it("hides the entire chat while settings are open and preserves history and the 
  expect(screen.getByRole("textbox",{name:"Запрос Codex"})).toHaveTextContent("Draft stays");
  await user.click(chat);expect(screen.queryByRole("textbox",{name:"Запрос Codex"})).not.toBeInTheDocument();
 });
+
+it("restores image chips, sends their keys and marks a deleted image invalid",async()=>{
+ const source={id:"image_saved",name:"Photo reference",description:"Colors",mime:"image/png",size:100};
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith("/images")?{sources:[source]}:url.endsWith("/images/delete")?{ok:true}:state)));
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ await user.click(await screen.findByRole("button",{name:source.name}));
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_saved"]')).toHaveTextContent(source.name);
+ await user.click(screen.getByRole("button",{name:"Изображения"}));await user.click(screen.getByRole("button",{name:`Изображение: ${source.name}`}));
+ await user.click(screen.getByRole("button",{name:"Удалить изображение"}));await user.click(screen.getByRole("button",{name:"Подтвердить удаление изображения"}));await user.click(screen.getByRole("button",{name:"Чат"}));
+ await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_saved"]')).toHaveClass("key-chip--invalid"));
+ expect(screen.getByRole("button",{name:"Отправить"})).toBeDisabled();
+ expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(false);
+});
