@@ -10,7 +10,7 @@ vi.mock("./scene",()=>({mountScene:mount}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it("keeps content editable in all languages and provides real product/contact links",async()=>{
  const view=renderWithLanguage(<Component />);
- const checks=translationChecks("component_d29a97c698b0d48fe434a0247f825882",source);
+ const checks=translationChecks("ExocellMaskMain",source);
  await languageCycle(view,(lang)=>{
    checks.text(view.target,lang,translationKeys(source));
    expect(view.component.getByRole("heading",{level:2})).toHaveTextContent("EXOCELL MASK");

@@ -16,7 +16,7 @@ it("switches v1 → v2 → v1 through the public wrapper, preserving all content
     for (const version of ["v1", "v2", "v1"]) {
       act(() => setComponentVersion(COMPONENT_ID, version));
       expect(view.target.querySelector(`.${version === "v1" ? "exocell-d29" : "exocell-d29-v2"}`)).toBeInTheDocument();
-      expect(view.component.getByRole("heading", { level: 2 })).toHaveTextContent(getDictionary()["component_d29a97c698b0d48fe434a0247f825882.title"][lang]);
+      expect(view.component.getByRole("heading", { level: 2 })).toHaveTextContent(getDictionary()["ExocellMaskMain.title"][lang]);
       expect(view.target.querySelector(".exocell-d29-v2__scene") !== null).toBe(version === "v2");
     }
   });

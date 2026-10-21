@@ -1,6 +1,6 @@
 {
-  "componentId": "component_d29a97c698b0d48fe434a0247f825882",
-  "instanceId": "component_d29a97c698b0d48fe434a0247f825882",
+  "componentId": "ExocellMaskMain",
+  "instanceId": "ExocellMaskMain",
   "fromVersion": "v1",
   "toVersion": "v2",
   "locales": [
@@ -12,38 +12,38 @@
     {
       "blockId": "eyebrow",
       "source": "dictionary",
-      "from": "component_d29a97c698b0d48fe434a0247f825882.eyebrow",
-      "to": "component_d29a97c698b0d48fe434a0247f825882.eyebrow"
+      "from": "ExocellMaskMain.eyebrow",
+      "to": "ExocellMaskMain.eyebrow"
     },
     {
       "blockId": "title",
       "source": "dictionary",
-      "from": "component_d29a97c698b0d48fe434a0247f825882.title",
-      "to": "component_d29a97c698b0d48fe434a0247f825882.title"
+      "from": "ExocellMaskMain.title",
+      "to": "ExocellMaskMain.title"
     },
     {
       "blockId": "subtitle",
       "source": "dictionary",
-      "from": "component_d29a97c698b0d48fe434a0247f825882.subtitle",
-      "to": "component_d29a97c698b0d48fe434a0247f825882.subtitle"
+      "from": "ExocellMaskMain.subtitle",
+      "to": "ExocellMaskMain.subtitle"
     },
     {
       "blockId": "details",
       "source": "dictionary",
-      "from": "component_d29a97c698b0d48fe434a0247f825882.details",
-      "to": "component_d29a97c698b0d48fe434a0247f825882.details"
+      "from": "ExocellMaskMain.details",
+      "to": "ExocellMaskMain.details"
     },
     {
       "blockId": "contact",
       "source": "dictionary",
-      "from": "component_d29a97c698b0d48fe434a0247f825882.contact",
-      "to": "component_d29a97c698b0d48fe434a0247f825882.contact"
+      "from": "ExocellMaskMain.contact",
+      "to": "ExocellMaskMain.contact"
     },
     {
       "blockId": "caption",
       "source": "dictionary",
-      "from": "component_d29a97c698b0d48fe434a0247f825882.caption",
-      "to": "component_d29a97c698b0d48fe434a0247f825882.caption"
+      "from": "ExocellMaskMain.caption",
+      "to": "ExocellMaskMain.caption"
     },
     {
       "blockId": "description",
