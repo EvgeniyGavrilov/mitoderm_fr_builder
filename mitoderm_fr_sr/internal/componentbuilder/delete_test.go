@@ -21,13 +21,20 @@ func deleteFixture(t *testing.T) string {
 
 func TestDeleteRemovesEveryVersionAndPageReference(t *testing.T) {
 	root := deleteFixture(t)
+	nested := "src/app/components/Layout/v2/components-list.json"
+	if err := os.MkdirAll(filepath.Dir(filepath.Join(root, nested)), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, nested), []byte(`[{"key":"child","componentId":"component_old"},{"key":"footer","componentId":"Footer"}]`), 0644); err != nil {
+		t.Fatal(err)
+	}
 	if err := DeleteComponent(root, "component_old"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old")); !os.IsNotExist(err) {
 		t.Fatal("component retained")
 	}
-	for _, path := range []string{versionsPath, listPath, "src/app/pages/Other/components-list.json"} {
+	for _, path := range []string{versionsPath, listPath, "src/app/pages/Other/components-list.json", nested} {
 		data, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil || strings.Contains(string(data), "component_old") {
 			t.Fatal(path, string(data), err)

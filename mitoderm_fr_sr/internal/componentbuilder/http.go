@@ -11,7 +11,6 @@ import (
 	"sync"
 )
 
-const listPath = "src/app/pages/Home/v1/Home/components-list.json"
 const versionsPath = "src/app/versioning/component-versions.json"
 
 // Handler сериализует создания внутри одного процесса. Его нужно обернуть RequireEditor.
@@ -22,13 +21,36 @@ type Handler struct {
 
 func NewHandler(frontendRoot string) *Handler { return &Handler{root: frontendRoot} }
 
-// ServeHTTP читает ревизию или создаёт секцию. Пути никогда не приходят от браузера.
+// ServeHTTP привязывает чтение ревизии и запись к одному явно указанному списку.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	list, err := os.ReadFile(filepath.Join(h.root, listPath))
+	var req Request
+	switch r.Method {
+	case http.MethodGet:
+		req.SourceFile = r.URL.Query().Get("sourceFile")
+	case http.MethodPost:
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&req); err != nil {
+			http.Error(w, "Некорректный запрос", 400)
+			return
+		}
+		if decoder.Decode(new(any)) != io.EOF {
+			http.Error(w, "Ожидался один JSON", 400)
+			return
+		}
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if err := validateListPath(req.SourceFile); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	list, err := readList(h.root, req.SourceFile)
 	if err != nil {
-		http.Error(w, err.Error(), 500)
+		http.Error(w, err.Error(), 400)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -36,21 +58,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"revision": Revision(list)})
 		return
 	}
-	if r.Method != http.MethodPost {
-		w.WriteHeader(405)
-		return
-	}
-	var req Request
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		http.Error(w, "Некорректный запрос", 400)
-		return
-	}
-	if decoder.Decode(new(any)) != io.EOF {
-		http.Error(w, "Ожидался один JSON", 400)
-		return
-	}
+
 	versions, err := os.ReadFile(filepath.Join(h.root, versionsPath))
 	if err != nil {
 		http.Error(w, err.Error(), 500)
@@ -83,7 +91,7 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 	}
 	defer func() {
 		if result != nil {
-			result = errors.Join(result, replace(root, versionsPath, oldVersions), replace(root, listPath, oldList), root.RemoveAll(folder))
+			result = errors.Join(result, replace(root, versionsPath, oldVersions), replace(root, plan.ListPath, oldList), root.RemoveAll(folder))
 		}
 	}()
 	for path, content := range plan.Files {
@@ -95,7 +103,7 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 		}
 	}
 	// Повторно проверяем файлы перед публикацией: не перетираем более свежий список.
-	current, err := root.ReadFile(listPath)
+	current, err := root.ReadFile(plan.ListPath)
 	if err != nil {
 		return err
 	}
@@ -111,7 +119,7 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 	if err = replace(root, versionsPath, plan.Versions); err != nil {
 		return err
 	}
-	return replace(root, listPath, plan.List)
+	return replace(root, plan.ListPath, plan.List)
 }
 
 // replace использует rename, чтобы Vite не прочитал наполовину записанный JSON.

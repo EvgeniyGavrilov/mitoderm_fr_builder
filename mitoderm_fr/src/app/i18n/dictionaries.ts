@@ -1,6 +1,6 @@
 import { getComponentDictionary } from "@app/components/registry";
 import { dataDictionary } from "./dataTranslations";
-import { getProductDetailDictionary } from "@pages/ProductDetail";
+import { getLegalDictionary } from "@pages/Legal";
 import { getSpecialistsDictionary } from "@pages/Specialists";
 import { getSpecialistDetailDictionary } from "@pages/SpecialistDetail";
 import { getJournalDictionary } from "@pages/Journal";
@@ -12,7 +12,7 @@ export function getDictionary() {
   return {
     ...dataDictionary,
     ...getComponentDictionary(),
-    ...getProductDetailDictionary(),
+    ...getLegalDictionary(),
     ...getSpecialistsDictionary(),
     ...getSpecialistDetailDictionary(),
     ...getJournalDictionary(),

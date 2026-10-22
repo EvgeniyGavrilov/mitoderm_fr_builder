@@ -14,7 +14,7 @@ func TestGenerate(t *testing.T) {
 		Versions: []byte(`{"Trust":"v1","CTA":"v2"}`),
 	}
 	request := Request{
-		PageID: "Home", PageVersion: "v1", ExpectedRevision: Revision(snapshot.List),
+		SourceFile: listPath, ExpectedRevision: Revision(snapshot.List),
 		Label:     "Преимущества",
 		Placement: Placement{AfterKey: pointer("trust"), BeforeKey: pointer("cta")},
 	}
@@ -79,7 +79,7 @@ func TestBoundaries(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			list := []byte(test.list)
-			_, err := Generate(Request{PageID: "Home", PageVersion: "v1", ExpectedRevision: Revision(list), Label: "New", Placement: test.placement}, Snapshot{FrontendRoot: "../../../mitoderm_fr", List: list, Versions: []byte("{}")})
+			_, err := Generate(Request{SourceFile: listPath, ExpectedRevision: Revision(list), Label: "New", Placement: test.placement}, Snapshot{FrontendRoot: "../../../mitoderm_fr", List: list, Versions: []byte("{}")})
 			if (err != nil) != test.wantErr {
 				t.Fatalf("unexpected result: %v", err)
 			}
@@ -89,11 +89,11 @@ func TestBoundaries(t *testing.T) {
 
 func TestRejectInvalidRequest(t *testing.T) {
 	for _, mutate := range []func(*Request){
-		func(r *Request) { r.PageID = "../Other" },
+		func(r *Request) { r.SourceFile = "../Other" },
 		func(r *Request) { r.ExpectedRevision = "stale" },
 		func(r *Request) { r.Label = " " },
 	} {
-		r := Request{PageID: "Home", PageVersion: "v1", ExpectedRevision: Revision([]byte("[]")), Label: "Section"}
+		r := Request{SourceFile: listPath, ExpectedRevision: Revision([]byte("[]")), Label: "Section"}
 		mutate(&r)
 		if _, err := Generate(r, Snapshot{FrontendRoot: "../../../mitoderm_fr", List: []byte("[]"), Versions: []byte("{}")}); err == nil {
 			t.Fatal("invalid request accepted")

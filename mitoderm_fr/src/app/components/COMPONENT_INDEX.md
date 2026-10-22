@@ -22,6 +22,9 @@
 | PageHeader | [GUIDELINE.md](PageHeader/GUIDELINE.md) |
 | Philosophy | [GUIDELINE.md](Philosophy/GUIDELINE.md) |
 | ProductCategories | [GUIDELINE.md](ProductCategories/GUIDELINE.md) |
+| ProductOverview | [GUIDELINE.md](ProductOverview/GUIDELINE.md) |
+| ProductHighlights | [GUIDELINE.md](ProductHighlights/GUIDELINE.md) |
+| RelatedProducts | [GUIDELINE.md](RelatedProducts/GUIDELINE.md) |
 | ProductShowcase | [GUIDELINE.md](ProductShowcase/GUIDELINE.md) |
 | ProductSpotlight | [GUIDELINE.md](ProductSpotlight/GUIDELINE.md) |
 | Science | [GUIDELINE.md](Science/GUIDELINE.md) |

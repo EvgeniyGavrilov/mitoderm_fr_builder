@@ -78,7 +78,7 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 			}
 			delete(versions, id)
 			next, err = json.MarshalIndent(versions, "", "  ")
-		case strings.HasPrefix(path, "src/app/pages/") && filepath.Base(path) == "components-list.json":
+		case (strings.HasPrefix(path, "src/app/pages/") || strings.HasPrefix(path, "src/app/components/")) && filepath.Base(path) == "components-list.json":
 			var blocks []map[string]json.RawMessage
 			if err = json.Unmarshal(data, &blocks); err != nil {
 				return err

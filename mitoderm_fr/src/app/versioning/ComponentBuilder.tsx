@@ -172,18 +172,18 @@ export function ComponentBuilder({
     setBusy(true);
     setError("");
     try {
-      const state = await editorFetch("/ui-builder/component-builder");
+      const state = await editorFetch(`/ui-builder/component-builder?sourceFile=${encodeURIComponent(sourceFile)}`);
       if (!state.ok) throw new Error(await state.text());
       const { revision } = await state.json();
       const response = await editorFetch("/ui-builder/component-builder", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          pageId: "Home", pageVersion: "v1", expectedRevision: revision,
+          sourceFile, expectedRevision: revision,
           label: "Новая секция", placement: { afterKey: after ?? null, beforeKey: before ?? null },
         }),
       });
       if (!response.ok) throw new Error(await response.text());
-      // Файлы отслеживаются Vite; список страницы обновляется через HMR.
+      // Vite обновляет JSON и реестр независимо от компонента-владельца списка.
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не удалось создать секцию");
     } finally {

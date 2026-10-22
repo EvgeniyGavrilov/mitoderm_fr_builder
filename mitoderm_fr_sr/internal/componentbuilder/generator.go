@@ -10,10 +10,9 @@ import (
 	"strings"
 )
 
-// Request приходит от билдера. Пути файлов определяет сервер, а не браузер.
+// Request задаёт существующий список; сервер проверяет допустимость пути.
 type Request struct {
-	PageID           string    `json:"pageId"`
-	PageVersion      string    `json:"pageVersion"`
+	SourceFile       string    `json:"sourceFile"`
 	ExpectedRevision string    `json:"expectedRevision"`
 	Label            string    `json:"label"`
 	Placement        Placement `json:"placement"`
@@ -50,9 +49,8 @@ func Revision(data []byte) string {
 
 // Generate ничего не меняет: при ошибке возвращается пустой план.
 func Generate(req Request, snapshot Snapshot) (Plan, error) {
-	// На первом этапе разрешена только существующая страница Home/v1.
-	if req.PageID != "Home" || req.PageVersion != "v1" {
-		return Plan{}, fmt.Errorf("поддерживается только Home/v1")
+	if err := validateListPath(req.SourceFile); err != nil {
+		return Plan{}, err
 	}
 	if strings.TrimSpace(req.Label) == "" {
 		return Plan{}, fmt.Errorf("label не должен быть пустым")
@@ -100,7 +98,7 @@ func Generate(req Request, snapshot Snapshot) (Plan, error) {
 	}
 	return Plan{
 		ComponentID: id, BlockKey: id,
-		ListPath: "src/app/pages/Home/v1/Home/components-list.json",
+		ListPath: req.SourceFile,
 		List:     list, Versions: config, Files: files,
 	}, nil
 }
