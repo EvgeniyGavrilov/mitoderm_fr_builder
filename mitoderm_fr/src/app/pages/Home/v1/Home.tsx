@@ -14,7 +14,7 @@ export function Home() {
   return (
     <>
       {pageBlocks.map((block, index) => (
-        <Fragment key={block.key}>
+        "hidden" in block && block.hidden === true ? null : <Fragment key={block.key}>
           {(() => {
             const Component = (componentRegistry as Record<string, ComponentType<any>>)[block.componentId];
             // Новый модуль может появиться на один HMR-цикл позже JSON.

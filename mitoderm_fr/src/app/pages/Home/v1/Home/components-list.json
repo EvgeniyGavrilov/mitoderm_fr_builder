@@ -1,6 +1,7 @@
 [
   {
     "componentId": "Hero",
+    "hidden": true,
     "key": "hero",
     "label": "Hero",
     "props": {}
