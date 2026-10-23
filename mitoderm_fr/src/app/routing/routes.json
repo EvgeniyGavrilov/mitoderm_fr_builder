@@ -1,0 +1,177 @@
+[
+  {
+    "children": [
+      {
+        "id": "home",
+        "index": true,
+        "label": "Home",
+        "pageId": "Home"
+      },
+      {
+        "children": [
+          {
+            "id": "products-index",
+            "index": true,
+            "label": "Home",
+            "pageId": "Home"
+          },
+          {
+            "id": "product-biospicule-serum-defense",
+            "label": "ProductBiospiculeSerumDefense",
+            "pageId": "ProductBiospiculeSerumDefense",
+            "path": "biospicule-serum-defense"
+          },
+          {
+            "id": "product-biospicule-serum-renew",
+            "label": "ProductBiospiculeSerumRenew",
+            "pageId": "ProductBiospiculeSerumRenew",
+            "path": "biospicule-serum-renew"
+          },
+          {
+            "id": "product-derma-recovery-cream",
+            "label": "ProductDermaRecoveryCream",
+            "pageId": "ProductDermaRecoveryCream",
+            "path": "derma-recovery-cream"
+          },
+          {
+            "id": "product-exocell-mask",
+            "label": "ProductExocellMask",
+            "pageId": "ProductExocellMask",
+            "path": "exocell-mask"
+          },
+          {
+            "id": "product-exonad",
+            "label": "ProductExonad",
+            "pageId": "ProductExonad",
+            "path": "exonad"
+          },
+          {
+            "id": "product-exosignal-hair",
+            "label": "ProductExosignalHair",
+            "pageId": "ProductExosignalHair",
+            "path": "exosignal-hair"
+          },
+          {
+            "id": "product-exosignal-spray",
+            "label": "ProductExosignalSpray",
+            "pageId": "ProductExosignalSpray",
+            "path": "exosignal-spray"
+          },
+          {
+            "id": "product-exotech-gel",
+            "label": "ProductExotechGel",
+            "pageId": "ProductExotechGel",
+            "path": "exotech-gel"
+          },
+          {
+            "id": "product-mitopen",
+            "label": "ProductMitopen",
+            "pageId": "ProductMitopen",
+            "path": "mitopen"
+          },
+          {
+            "id": "product-mitoscan",
+            "label": "ProductMitoscan",
+            "pageId": "ProductMitoscan",
+            "path": "mitoscan"
+          },
+          {
+            "id": "product-spicule-serum-micro-boost",
+            "label": "ProductSpiculeSerumMicroBoost",
+            "pageId": "ProductSpiculeSerumMicroBoost",
+            "path": "spicule-serum-micro-boost"
+          },
+          {
+            "id": "product-v-tech-system",
+            "label": "ProductVTechSystem",
+            "pageId": "ProductVTechSystem",
+            "path": "v-tech-system"
+          },
+          {
+            "id": "product-detail",
+            "label": "ProductDetail",
+            "pageId": "ProductDetail",
+            "path": ":id"
+          }
+        ],
+        "id": "products",
+        "label": "Products",
+        "path": "product"
+      },
+      {
+        "children": [
+          {
+            "id": "specialist-detail",
+            "label": "SpecialistDetail",
+            "pageId": "SpecialistDetail",
+            "path": ":id"
+          }
+        ],
+        "id": "specialists",
+        "label": "Specialists",
+        "pageId": "Specialists",
+        "path": "specialists"
+      },
+      {
+        "children": [
+          {
+            "id": "article-detail",
+            "label": "ArticleDetail",
+            "pageId": "ArticleDetail",
+            "path": ":id"
+          }
+        ],
+        "id": "journal",
+        "label": "Journal",
+        "pageId": "Journal",
+        "path": "journal"
+      },
+      {
+        "id": "events",
+        "label": "Events",
+        "pageId": "Events",
+        "path": "events"
+      },
+      {
+        "id": "legal",
+        "label": "Legal",
+        "pageId": "Legal",
+        "path": "legal"
+      },
+      {
+        "id": "privacy",
+        "label": "Legal",
+        "pageId": "Legal",
+        "path": "privacy"
+      },
+      {
+        "id": "terms",
+        "label": "Legal",
+        "pageId": "Legal",
+        "path": "terms"
+      },
+      {
+        "id": "cookies",
+        "label": "Legal",
+        "pageId": "Legal",
+        "path": "cookies"
+      },
+      {
+        "id": "accessibility",
+        "label": "Legal",
+        "pageId": "Legal",
+        "path": "accessibility"
+      },
+      {
+        "id": "fallback",
+        "label": "Home",
+        "pageId": "Home",
+        "path": "*"
+      }
+    ],
+    "id": "site",
+    "label": "Root",
+    "layoutId": "Root",
+    "path": "/"
+  }
+]

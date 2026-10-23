@@ -33,5 +33,17 @@
   "component_b0ac82edf03b71e0226b284f2194a1c9": "v1",
   "ProductOverview": "v1",
   "ProductHighlights": "v1",
-  "RelatedProducts": "v1"
+  "RelatedProducts": "v1",
+  "ProductVTechSystem": "v1",
+  "ProductExocellMask": "v1",
+  "ProductExotechGel": "v1",
+  "ProductExosignalHair": "v1",
+  "ProductExosignalSpray": "v1",
+  "ProductExonad": "v1",
+  "ProductMitoscan": "v1",
+  "ProductMitopen": "v1",
+  "ProductBiospiculeSerumRenew": "v1",
+  "ProductBiospiculeSerumDefense": "v1",
+  "ProductSpiculeSerumMicroBoost": "v1",
+  "ProductDermaRecoveryCream": "v1"
 }

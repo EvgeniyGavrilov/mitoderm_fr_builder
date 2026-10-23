@@ -1,0 +1,58 @@
+package routing
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"sync"
+)
+
+// Handler использует один mutex для чтения и записи внутри процесса.
+// При регистрации обязательны JWT RequireEditor и проверка локального доступа.
+type Handler struct {
+	root string
+	mu   sync.Mutex
+}
+
+func NewHandler(frontendRoot string) *Handler { return &Handler{root: frontendRoot} }
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodPatch {
+		w.Header().Set("Allow", "GET, PATCH")
+		http.Error(w, "Method not allowed", 405)
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	root, err := os.OpenRoot(h.root)
+	if err != nil {
+		http.Error(w, "Cannot open frontend", 500)
+		return
+	}
+	defer root.Close()
+	state, err := read(root)
+	if err != nil {
+		http.Error(w, "Cannot read routes", 500)
+		return
+	}
+	if r.Method == http.MethodPatch {
+		var request update
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&request) != nil || decoder.Decode(new(any)) != io.EOF {
+			http.Error(w, "Invalid request", 400)
+			return
+		}
+		if !namePattern.MatchString(request.Label) || !pathPattern.MatchString(request.Path) {
+			http.Error(w, "Invalid name or path", 400)
+			return
+		}
+		state, err = save(root, state, request)
+		if err != nil {
+			http.Error(w, err.Error(), 409)
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(state)
+}

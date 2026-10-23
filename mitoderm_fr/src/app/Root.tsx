@@ -1,4 +1,5 @@
 import "./SharedLighting.css";
+import { RoutingMapLauncher } from "@app/routing/RoutingMap";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Navbar } from "@components/Navbar";
@@ -29,6 +30,7 @@ export function Root() {
       </main>
       <Footer />
       <CookieBanner />
+      {import.meta.env.DEV && import.meta.env.MODE === "versions" && <RoutingMapLauncher />}
     </div>
   );
 }

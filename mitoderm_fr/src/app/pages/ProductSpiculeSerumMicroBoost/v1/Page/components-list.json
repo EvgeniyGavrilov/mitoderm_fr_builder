@@ -1,0 +1,36 @@
+[
+  {
+    "key": "overview",
+    "componentId": "ProductOverview",
+    "label": "Product overview",
+    "props": {},
+    "dataSource": "product"
+  },
+  {
+    "key": "highlights",
+    "componentId": "ProductHighlights",
+    "label": "Product highlights",
+    "props": {},
+    "dataSource": "highlights"
+  },
+  {
+    "key": "related",
+    "componentId": "RelatedProducts",
+    "label": "Related products",
+    "props": {},
+    "dataSource": "related"
+  },
+  {
+    "key": "technology",
+    "componentId": "TechExplainer",
+    "label": "Technology",
+    "props": {},
+    "dataSource": "line"
+  },
+  {
+    "key": "why",
+    "componentId": "WhyMitoderm",
+    "label": "Why Mitoderm",
+    "props": {}
+  }
+]

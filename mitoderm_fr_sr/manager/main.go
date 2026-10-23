@@ -16,6 +16,7 @@ import (
 	"mitoderm.local/service/internal/agent"
 	"mitoderm.local/service/internal/agentcontext"
 	"mitoderm.local/service/internal/componentbuilder"
+	"mitoderm.local/service/internal/routing"
 	// JWT и локальное хранилище пользователей.
 	"mitoderm.local/service/internal/auth"
 	// Импорт: Разбор Host и порта.
@@ -88,6 +89,8 @@ func main() {
 	contextHandler := agentcontext.NewHandler(workspace)
 	// Контекст версии доступен только авторизованному локальному редактору.
 	mux.Handle("/api/components/agent-context", localAgentOnly(authorization.RequireEditor(contextHandler)))
+	// Редактирование карты использует ту же JWT-защиту, что инструменты компонентов.
+	mux.Handle("/api/routes", localAgentOnly(authorization.RequireEditor(routing.NewHandler(workspace))))
 	builder := componentbuilder.NewHandler(workspace)
 	mux.Handle("/api/component-builder", localAgentOnly(authorization.RequireEditor(builder)))
 	// Тот же экземпляр сериализует создание и переименование из HTTP.

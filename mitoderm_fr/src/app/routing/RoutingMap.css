@@ -1,0 +1,169 @@
+.routing-map-launcher {
+  position: fixed;
+  inset-inline-start: 24px;
+  bottom: 24px;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--mito-gold-faint);
+  border-radius: 12px;
+  color: var(--mito-gold);
+  background: var(--mito-black);
+  cursor: pointer;
+}
+.routing-map-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 150;
+  background: rgb(0 0 0 / 75%);
+  backdrop-filter: blur(8px);
+}
+.routing-map-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 151;
+  display: flex;
+  flex-direction: column;
+  width: min(900px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
+  border: 1px solid var(--mito-gold-faint);
+  border-radius: 20px;
+  background: var(--mito-ink);
+  color: var(--mito-cream);
+  box-shadow: 0 24px 100px rgb(0 0 0 / 50%);
+  overflow: hidden;
+  font-family: var(--font-body);
+}
+.routing-map-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  border-bottom: 1px solid var(--mito-hairline);
+  flex-shrink: 0;
+}
+.routing-map-header h2 { margin: 0; font-size: 1.75rem; color: var(--mito-gold-soft); }
+.routing-map-header p { margin: 8px 0 0; font-size: .875rem; color: var(--mito-text-soft); }
+.routing-map-close { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+.routing-map-close:hover { background: var(--mito-charcoal); }
+.routing-map-scroll { overflow: auto; min-height: 0; padding: 16px 24px 24px; overscroll-behavior: contain; }
+.routing-map-tree { list-style: none; padding: 0; margin: 0; }
+.routing-map-tree .routing-map-tree { margin-inline-start: 16px; padding-inline-start: 16px; border-inline-start: 1px solid var(--mito-hairline); }
+.routing-map-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 4px 0; border: 1px solid transparent; border-radius: 10px; }
+.routing-map-row > svg { flex-shrink: 0; color: var(--mito-gold-soft); }
+.routing-map-tree li[aria-current="page"] > .routing-map-row { border-color: var(--mito-gold-faint); background: var(--mito-charcoal); }
+.routing-map-name { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.routing-map-name a, .routing-map-name span { overflow-wrap: anywhere; }
+.routing-map-name a:hover { color: var(--mito-gold); text-decoration: underline; }
+.routing-map-name a:focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 3px; border-radius: 2px; }
+.routing-map-name small { color: var(--mito-text-faint); font-size: .75rem; }
+.routing-map-row code { margin-inline-start: auto; color: var(--mito-gold-soft); font-size: .8rem; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .routing-map-header { padding: 16px; }
+  .routing-map-scroll { padding: 8px 12px 16px; }
+  .routing-map-tree .routing-map-tree { margin-inline-start: 8px; padding-inline-start: 8px; }
+  .routing-map-row { flex-wrap: wrap; gap: 8px; }
+  .routing-map-row code { width: 100%; margin-inline-start: 25px; }
+}
+.routing-map-edit { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; color: var(--mito-gold); cursor: pointer; }
+.routing-map-edit:hover { background: var(--mito-charcoal); }
+.routing-map-editor { display: grid; gap: 12px; padding: 16px; margin: 4px 12px 16px; border: 1px solid var(--mito-gold-faint); border-radius: 12px; background: var(--mito-charcoal); }
+.routing-map-editor label { display: block; margin-bottom: 6px; font-size: .85rem; }
+.routing-map-editor input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 12px; min-height: 40px; background: #222; color: #f2eee7; border: 1px solid #555; border-radius: 8px; font: inherit; outline: none; color-scheme: dark; }
+.routing-map-editor input:focus { border-color: #d4b781; outline: 2px solid #d4b781; outline-offset: 2px; }
+.routing-map-editor input:is(:autofill, :-webkit-autofill) { -webkit-text-fill-color: #f2eee7; box-shadow: 0 0 0 1000px #222 inset; caret-color: #f2eee7; }
+.routing-map-editor small { display: block; margin-top: 6px; font-size: .75rem; color: var(--mito-text-faint); }
+.routing-map-editor-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.routing-map-editor-actions button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--mito-gold-faint); border-radius: 8px; color: var(--mito-gold); cursor: pointer; }
+.routing-map-editor button:disabled, .routing-map-editor input:disabled { opacity: .5; cursor: not-allowed; }
+.routing-map-editor [role="alert"] { color: #e9a09a; font-size: .85rem; margin: 0; }
+@media (max-width: 640px) {
+  .routing-map-edit { order: 1; margin-inline-start: auto; }
+  .routing-map-row code { order: 2; }
+}
+/* Узел дерева — path; назначенная Page отображается отдельно под ним. */
+.routing-map-path { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.routing-map-path code { margin: 0; width: auto; font-size: .95rem; color: var(--mito-gold); }
+.routing-map-path small { font-size: .75rem; color: var(--mito-text-faint); overflow-wrap: anywhere; }
+.routing-map-path-actions { display: flex; gap: 4px; flex-shrink: 0; margin-inline-start: auto; }
+.routing-map-edit:disabled { opacity: .35; cursor: not-allowed; }
+.routing-map-page, .routing-map-layout { display: flex; align-items: center; gap: 8px; margin: 0 12px 12px 40px; padding: 10px 12px; border: 1px solid var(--mito-hairline); border-radius: 10px; background: var(--mito-black); min-width: 0; }
+.routing-map-page > svg { flex-shrink: 0; color: var(--mito-gold-soft); }
+.routing-map-page-kind, .routing-map-layout > span { font-size: .75rem; color: var(--mito-text-faint); }
+.routing-map-page-name { min-width: 0; overflow-wrap: anywhere; }
+.routing-map-page-name a:hover { color: var(--mito-gold); text-decoration: underline; }
+.routing-map-page-name a:focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 3px; }
+.routing-map-version { font-size: .7rem; color: var(--mito-gold-soft); border: 1px solid var(--mito-gold-faint); border-radius: 6px; padding: 2px 6px; }
+.routing-map-page > button { margin-inline-start: auto; }
+.routing-map-layout strong { font-size: .85rem; font-weight: 400; }
+.routing-map-page-menu { z-index: 160; min-width: 220px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--mito-gold-faint); border-radius: 12px; background: var(--mito-ink); color: var(--mito-cream); font: 14px/1.5 var(--font-body); box-shadow: 0 12px 40px #0008; }
+.routing-map-page-menu [role="menuitem"] { border-radius: 6px; padding: 8px 12px; outline: none; }
+.routing-map-page-menu [data-disabled] { opacity: .45; cursor: not-allowed; }
+.routing-map-page-menu [data-radix-collection-item][data-highlighted] { background: var(--mito-charcoal); }
+.routing-map-page-menu > div:first-child { padding: 4px 12px 8px; color: var(--mito-gold-soft); }
+.routing-map-page-menu [role="separator"] { height: 1px; background: var(--mito-hairline); margin: 8px 0; }
+.routing-map-page-menu p { font-size: .75rem; color: var(--mito-text-faint); padding: 0 12px 4px; margin: 0; }
+@media (max-width: 640px) {
+  .routing-map-row { flex-wrap: nowrap; }
+  .routing-map-page, .routing-map-layout { margin-inline-start: 24px; margin-inline-end: 4px; flex-wrap: wrap; }
+}
+/* Меню первого этапа раскрывается в потоке, не обрезается scroll-контейнером. */
+.routing-map-page { flex-wrap: wrap; }
+.routing-map-page-menu { flex: 1 0 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.routing-map-page-menu button { display: block; width: 100%; text-align: start; }
+/* Управление карточкой, навигация и раскрытие ветки — отдельные действия. */
+.routing-map-card { margin-block: 10px; }
+.routing-map-card-toggle { width: 100%; text-align: start; cursor: pointer; background: var(--mito-charcoal); border-color: var(--mito-hairline); padding: 14px; margin: 0; }
+.routing-map-card-toggle:hover { border-color: var(--mito-gold-faint); }
+.routing-map-card-toggle:focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 3px; }
+.routing-map-url { align-self: flex-start; max-width: 100%; font-size: .75rem; color: var(--mito-text-faint); overflow-wrap: anywhere; }
+.routing-map-card-preview { display: inline-flex; align-items: center; gap: 8px; color: var(--mito-text-soft); font-size: .8rem; min-width: 0; overflow-wrap: anywhere; }
+.routing-map-chevron { flex-shrink: 0; }
+.routing-map-tree-toggle[aria-expanded="true"] .routing-map-chevron { transform: rotate(180deg); }
+.routing-map-card-body { padding: 12px; border: 1px solid var(--mito-hairline); border-top: 0; border-radius: 0 0 12px 12px; background: var(--mito-black); }
+.routing-map-card-toggle[data-expanded="true"] { border-radius: 12px 12px 0 0; }
+.routing-map-card-body > .routing-map-path-actions { justify-content: flex-end; margin-bottom: 8px; }
+.routing-map-card-body > .routing-map-page, .routing-map-card-body > .routing-map-layout { margin: 0 0 8px; }
+.routing-map-page { display: block; }
+.routing-map-page-current { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.routing-map-page-current svg { color: var(--mito-gold-soft); flex-shrink: 0; }
+.routing-map-page-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.routing-map-page-actions button { padding: 8px 12px; border: 1px solid var(--mito-hairline); border-radius: 8px; font-size: .8rem; text-align: start; }
+.routing-map-page-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.routing-map-action-note { color: var(--mito-text-faint); font-size: .75rem; margin: 10px 0 0; }
+.routing-map-card > div > .routing-map-tree { margin-top: 12px; }
+@media (max-width: 640px) {
+  .routing-map-card-toggle { flex-wrap: wrap; padding: 12px; }
+  .routing-map-card-toggle > .routing-map-path { flex-basis: calc(100% - 50px); }
+  .routing-map-card-preview { margin-inline-start: 25px; flex: 1; }
+  .routing-map-card-body { padding: 8px; }
+  .routing-map-page-actions { flex-direction: column; }
+}
+.routing-map-page-name { flex: 1; min-width: 140px; }
+.routing-map-page-name select { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid #555; border-radius: 8px; background: #222; color: #f2eee7; font: inherit; color-scheme: dark; outline: none; }
+.routing-map-page-name select:focus-visible { border-color: #d4b781; outline: 2px solid #d4b781; outline-offset: 2px; }
+
+.routing-map-card-trigger, .routing-map-tree-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 6px; border-radius: 6px; color: var(--mito-gold-soft); cursor: pointer; }
+.routing-map-tree-toggle { margin-inline-start: auto; }
+.routing-map-tree-toggle:hover, .routing-map-card-trigger:hover { background: var(--mito-gold-faint); }
+.routing-map-url:hover { color: var(--mito-gold); text-decoration: underline; }
+
+/* Подсветка текущего маршрута сохраняется после перемещения фокуса. */
+.routing-map-card[aria-current="page"] > .routing-map-row > .routing-map-card-trigger {
+  background: var(--mito-gold);
+  color: var(--mito-ink);
+  box-shadow: 0 0 0 1px var(--mito-gold-soft), 0 0 16px var(--mito-gold-faint);
+}
+.routing-map-card-trigger:focus-visible {
+  outline: 2px solid var(--mito-cream);
+  outline-offset: 3px;
+}
