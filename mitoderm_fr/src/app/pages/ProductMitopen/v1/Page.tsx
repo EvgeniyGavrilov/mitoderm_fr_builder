@@ -6,7 +6,7 @@ import { useDocumentMeta } from "@hooks/useDocumentMeta";
 import { componentRegistry } from "@app/components/registry";
 import { ComponentBuilder, COMPONENT_BUILDER_RULES } from "@app/versioning/ComponentBuilder";
 import identity from "../identity.json";
-import blocks from "./Page/components-list.json";
+import blocks from "./components-list.json";
 
 type Block = {
   key: string;
@@ -17,7 +17,7 @@ type Block = {
   hidden?: boolean;
 };
 const pageBlocks: readonly Block[] = blocks;
-const sourceFile = `src/app/pages/${identity.id}/v1/Page/components-list.json`;
+const sourceFile = `src/app/pages/${identity.id}/v1/components-list.json`;
 
 export function Page() {
   const { tr } = useLang();

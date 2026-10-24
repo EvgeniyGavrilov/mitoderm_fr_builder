@@ -1,4 +1,11 @@
 {
   "id": "ProductVTechSystem",
-  "productId": "v-tech-system"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "v-tech-system",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

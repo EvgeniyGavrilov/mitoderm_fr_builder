@@ -1,0 +1,8 @@
+{
+  "entityId": "ProductExosignalHair",
+  "entityPath": "ProductExosignalHair/v1",
+  "guidelinePath": "src/app/pages/GUIDELINES.md",
+  "kind": "page",
+  "prompts": [],
+  "version": "v1"
+}

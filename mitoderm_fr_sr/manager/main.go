@@ -7,7 +7,7 @@ import (
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
 	// Импорт: Разбор и формирование JSON для HTTP и Codex.
-	"encoding/json"
+	"mitoderm.local/service/internal/entityversion"
 	// Импорт: Форматирование строк и сообщений об ошибках.
 	"fmt"
 	// Импорт: Сообщения в терминал и аварийное завершение.
@@ -69,7 +69,7 @@ func main() {
 		log.Fatal(err)
 	}
 	// Собирает путь к JSON со значениями версий компонентов для существующего PATCH endpoint.
-	configPath := filepath.Join(workspace, "src", "app", "versioning", "component-versions.json")
+	versionStore := entityversion.New(workspace)
 	// Читает необязательную переменную окружения с путём к исполняемому файлу Codex. Это путь, не API-ключ.
 	binary := os.Getenv("CODEX_BIN")
 	// Проверяет, задан ли CODEX_BIN. При пустом значении используется установка проекта.
@@ -108,7 +108,7 @@ func main() {
 		// Объявляет HTTP-обработчик: r содержит запрос браузера, w используется для записи ответа.
 		authorization.RequireEditor(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Передаёт запрос существующей функции записи component-versions.json; это не вызов агента.
-			updateComponentVersion(w, r, configPath)
+			versionStore.RecommendHTTP(w, r)
 		})),
 	)
 
@@ -137,127 +137,6 @@ func main() {
 		log.Print(err)
 	}
 
-}
-
-// updateComponentVersion — Существующий обработчик сохранения версии в JSON; работает независимо от Codex.
-func updateComponentVersion(
-	// Продолжение объявления функции: writer ответа, указатель запроса, путь конфигурации либо начало тела.
-	w http.ResponseWriter,
-	// Продолжение объявления функции: writer ответа, указатель запроса, путь конфигурации либо начало тела.
-	r *http.Request,
-	// Продолжение объявления функции: writer ответа, указатель запроса, путь конфигурации либо начало тела.
-	configPath string,
-) {
-	// Выделяет структуру для JSON-полей component и version.
-	var request UpdateVersionRequest
-
-	// Читает JSON тела PATCH-запроса в request. Некорректный JSON направляет выполнение в ветку ошибки.
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		// Начинает отправку текстовой HTTP-ошибки; ниже идут response writer, сообщение и статус.
-		http.Error(
-			// Передаёт writer HTTP-ответа в вызов http.Error.
-			w,
-			// Текст аргумента текущего вызова: "invalid request body",. Он будет использован в сообщении клиенту или как аргумент команды.
-			"invalid request body",
-			// HTTP-код ошибки: 400 — неверный запрос
-			http.StatusBadRequest,
-		)
-		return
-	}
-
-	// Читает текущий JSON версий с диска целиком.
-	data, err := os.ReadFile(configPath)
-	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
-	if err != nil {
-		// Начинает отправку текстовой HTTP-ошибки; ниже идут response writer, сообщение и статус.
-		http.Error(
-			// Передаёт writer HTTP-ответа в вызов http.Error.
-			w,
-			// Текст аргумента текущего вызова: "failed to read config",. Он будет использован в сообщении клиенту или как аргумент команды.
-			"failed to read config",
-			// HTTP-код ошибки: 500 — ошибка сервера/файла
-			http.StatusInternalServerError,
-		)
-		return
-	}
-
-	// Объявляет map: имя компонента → строка версии.
-	var versions map[string]string
-
-	// Разбирает прочитанный JSON в map; ошибка означает повреждённый или несовместимый файл.
-	if err := json.Unmarshal(data, &versions); err != nil {
-		// Начинает отправку текстовой HTTP-ошибки; ниже идут response writer, сообщение и статус.
-		http.Error(
-			// Передаёт writer HTTP-ответа в вызов http.Error.
-			w,
-			// Текст аргумента текущего вызова: "failed to parse config",. Он будет использован в сообщении клиенту или как аргумент команды.
-			"failed to parse config",
-			// HTTP-код ошибки: 500 — ошибка сервера/файла
-			http.StatusInternalServerError,
-		)
-		return
-	}
-
-	// Проверяет, что компонент уже есть в конфигурации; неизвестный компонент нельзя добавить этим endpoint-ом.
-	if _, exists := versions[request.Component]; !exists {
-		// Начинает отправку текстовой HTTP-ошибки; ниже идут response writer, сообщение и статус.
-		http.Error(
-			// Передаёт writer HTTP-ответа в вызов http.Error.
-			w,
-			// Текст аргумента текущего вызова: "component not found",. Он будет использован в сообщении клиенту или как аргумент команды.
-			"component not found",
-			// HTTP-код ошибки: 404 — компонент отсутствует
-			http.StatusNotFound,
-		)
-		return
-	}
-
-	// Меняет значение версии в памяти. Файл ещё не записан.
-	versions[request.Component] = request.Version
-
-	// Кодирует обновлённую map в форматированный JSON с отступом в два пробела.
-	updatedData, err := json.MarshalIndent(versions, "", "  ")
-	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
-	if err != nil {
-		// Начинает отправку текстовой HTTP-ошибки; ниже идут response writer, сообщение и статус.
-		http.Error(
-			// Передаёт writer HTTP-ответа в вызов http.Error.
-			w,
-			// Текст аргумента текущего вызова: "failed to encode config",. Он будет использован в сообщении клиенту или как аргумент команды.
-			"failed to encode config",
-			// HTTP-код ошибки: 500 — ошибка сервера/файла
-			http.StatusInternalServerError,
-		)
-		return
-	}
-
-	// Добавляет завершающий перевод строки к JSON-файлу.
-	updatedData = append(updatedData, '\n')
-
-	// Перезаписывает файл. 0644 задаёт права при создании: владелец читает/пишет, остальные читают. Запись не атомарная.
-	if err := os.WriteFile(configPath, updatedData, 0644); err != nil {
-		// Начинает отправку текстовой HTTP-ошибки; ниже идут response writer, сообщение и статус.
-		http.Error(
-			// Передаёт writer HTTP-ответа в вызов http.Error.
-			w,
-			// Текст аргумента текущего вызова: "failed to write config",. Он будет использован в сообщении клиенту или как аргумент команды.
-			"failed to write config",
-			// HTTP-код ошибки: 500 — ошибка сервера/файла
-			http.StatusInternalServerError,
-		)
-		return
-	}
-
-	// Сообщает клиенту, что ответ имеет формат JSON.
-	w.Header().Set("Content-Type", "application/json")
-
-	// Начинает запись JSON-ответа с сохранёнными component и version. Ошибка записи в этой старой функции не проверяется.
-	json.NewEncoder(w).Encode(map[string]string{
-		// В JSON-ответе возвращает имя компонента из запроса.
-		"component": request.Component,
-		// В JSON-ответе возвращает сохранённую строку версии.
-		"version": request.Version,
-	})
 }
 
 // findProjectRoot — Вспомогательный поиск корня Git. В текущем main не вызывается.

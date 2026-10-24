@@ -5,7 +5,7 @@ import "testing"
 func TestVersionManifest(t *testing.T) {
 	entity := validEntity()
 	for _, entry := range []string{"Component.tsx", "Page.tsx", "Footer.tsx"} {
-		manifest := Version{SchemaVersion: 1, Version: "v2", Entry: entry, Composition: "Page/components-list.json"}
+		manifest := Version{SchemaVersion: 1, Version: "v2", Entry: entry, Composition: "components-list.json"}
 		if err := manifest.Validate(entity); err != nil {
 			t.Fatal(err)
 		}

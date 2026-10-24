@@ -33,6 +33,8 @@ type Paths struct {
 
 // EntityFiles описывает соглашения для будущих операций с паспортами.
 type EntityFiles struct {
+	Identity        string `json:"identity"`
+	Guidelines      string `json:"guidelines"`
 	Manifest        string `json:"manifest"`
 	VersionManifest string `json:"versionManifest"`
 	Composition     string `json:"composition"`
@@ -119,7 +121,10 @@ func (c Config) Validate() error {
 	if !relativePath(c.Paths.LegacyVersions) || path.Ext(c.Paths.LegacyVersions) != ".json" || c.Paths.LegacyVersions == c.Paths.Routes {
 		return fmt.Errorf("legacyVersions must be a separate relative JSON path")
 	}
-	names := []string{c.EntityFiles.Manifest, c.EntityFiles.VersionManifest, c.EntityFiles.Composition, c.EntityFiles.AgentContext, c.EntityFiles.PreviewFixtures}
+	if !relativePath(c.EntityFiles.Guidelines) || path.Base(c.EntityFiles.Guidelines) != c.EntityFiles.Guidelines || path.Ext(c.EntityFiles.Guidelines) != ".md" {
+		return fmt.Errorf("invalid guidelines filename")
+	}
+	names := []string{c.EntityFiles.Identity, c.EntityFiles.Manifest, c.EntityFiles.VersionManifest, c.EntityFiles.Composition, c.EntityFiles.AgentContext, c.EntityFiles.PreviewFixtures}
 	seen := map[string]bool{}
 	for _, name := range names {
 		if !relativePath(name) || path.Base(name) != name || path.Ext(name) != ".json" || seen[name] {

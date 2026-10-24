@@ -1,3 +1,10 @@
 {
-  "id": "component_b0ac82edf03b71e0226b284f2194a1c9"
+  "id": "component_b0ac82edf03b71e0226b284f2194a1c9",
+  "kind": "component",
+  "nextVersionNumber": 2,
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

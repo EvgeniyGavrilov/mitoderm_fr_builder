@@ -2,8 +2,10 @@ package componentbuilder
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/entityversion"
 	"os"
 	"path"
 	"regexp"
@@ -16,7 +18,7 @@ import (
 // PrepareVersion готовит копию, но не регистрирует её в index.ts и не меняет default.
 // Исходная версия остаётся неизменной. Ошибка до публикации удаляет временную папку.
 func PrepareVersion(frontend, id, source string) (string, error) {
-	return prepareVersion(frontend, id, source, "")
+	return PrepareEntityVersion(frontend, projectconfig.ComponentKind, id, source, "")
 }
 
 // PrepareVersionOnce uses a receipt inside the published directory to reuse a completed copy.
@@ -24,7 +26,7 @@ func PrepareVersionOnce(frontend, id, source, operation string) (string, error) 
 	if !regexp.MustCompile(`^[a-fA-F0-9-]{36}$`).MatchString(operation) {
 		return "", fmt.Errorf("invalid operation id")
 	}
-	return prepareVersion(frontend, id, source, operation)
+	return PrepareEntityVersion(frontend, projectconfig.ComponentKind, id, source, operation)
 }
 
 type versionReceipt struct {
@@ -34,7 +36,8 @@ type versionReceipt struct {
 
 const versionReceiptFile = ".prepare-operation.json"
 
-func prepareVersion(frontend, id, source, operation string) (string, error) {
+// PrepareEntityVersion копирует версию заданного типа; корень определяется картой проекта.
+func PrepareEntityVersion(frontend string, kind projectconfig.EntityKind, id, source, operation string) (string, error) {
 	renameMu.Lock()
 	defer renameMu.Unlock()
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(id) || !regexp.MustCompile(`^v[1-9][0-9]*$`).MatchString(source) {
@@ -49,7 +52,11 @@ func prepareVersion(frontend, id, source, operation string) (string, error) {
 		return "", err
 	}
 	defer root.Close()
-	folder := path.Join(config.Paths.ComponentsRoot, id)
+	location, err := config.LocateVersion(kind, id, source)
+	if err != nil {
+		return "", err
+	}
+	folder := location.EntityRoot
 	sourcePath := path.Join(folder, source)
 	if err := checkNoSymlinks(root, sourcePath); err != nil {
 		return "", err
@@ -93,6 +100,15 @@ func prepareVersion(frontend, id, source, operation string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	store := entityversion.New(frontend)
+	if _, passportErr := store.Read(kind, id); passportErr == nil {
+		target, err = store.Reserve(kind, id)
+		if err != nil {
+			return "", err
+		}
+	} else if !errors.Is(passportErr, entityversion.ErrUnmigrated) {
+		return "", passportErr
+	}
 	files := map[string][]byte{}
 	err = fs.WalkDir(root.FS(), sourcePath, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -114,6 +130,17 @@ func prepareVersion(frontend, id, source, operation string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if data, exists := files[config.EntityFiles.VersionManifest]; exists {
+		var metadata map[string]any
+		if err := json.Unmarshal(data, &metadata); err != nil {
+			return "", err
+		}
+		metadata["version"] = target
+		files[config.EntityFiles.VersionManifest], err = json.MarshalIndent(metadata, "", "  ")
+		if err != nil {
+			return "", err
+		}
+	}
 	delete(files, versionReceiptFile)
 	if operation != "" {
 		receipt, err := json.Marshal(versionReceipt{OperationID: operation, SourceVersion: source})
@@ -123,7 +150,11 @@ func prepareVersion(frontend, id, source, operation string) (string, error) {
 		files[versionReceiptFile] = receipt
 	}
 	contextName := config.EntityFiles.AgentContext
-	files[contextName], err = agentcontext.Rebind(files[contextName], id, target)
+	if kind == projectconfig.ComponentKind {
+		files[contextName], err = agentcontext.Rebind(files[contextName], id, target)
+	} else {
+		files[contextName], err = agentcontext.RebindFor(config, kind, files[contextName], id, target)
+	}
 	if err != nil {
 		return "", err
 	}

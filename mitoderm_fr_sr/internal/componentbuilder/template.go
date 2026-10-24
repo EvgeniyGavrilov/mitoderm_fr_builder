@@ -74,7 +74,14 @@ func copyConfiguredTemplate(frontendRoot, id string, config projectconfig.Config
 		}
 	}
 	// Единственный создаваемый файл — метаданные, а не сгенерированный TSX.
-	identity, err := json.MarshalIndent(map[string]string{"id": id}, "", "  ")
+	record := map[string]any{"schemaVersion": 1, "kind": "component", "recommendedVersion": "v1", "nextVersionNumber": 2, "versions": []string{"v1"}}
+	if content := files[destination+config.EntityFiles.Identity]; content != "" {
+		if err := json.Unmarshal([]byte(content), &record); err != nil {
+			return nil, err
+		}
+	}
+	record["id"] = id
+	identity, err := json.MarshalIndent(record, "", "  ")
 	if err != nil {
 		return nil, err
 	}

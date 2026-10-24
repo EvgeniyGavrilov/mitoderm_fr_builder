@@ -1,3 +1,10 @@
 {
-  "id": "WhyMitoderm"
+  "id": "WhyMitoderm",
+  "kind": "component",
+  "nextVersionNumber": 2,
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

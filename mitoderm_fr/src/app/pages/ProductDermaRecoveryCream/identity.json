@@ -1,4 +1,11 @@
 {
   "id": "ProductDermaRecoveryCream",
-  "productId": "derma-recovery-cream"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "derma-recovery-cream",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

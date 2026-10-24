@@ -1,0 +1,8 @@
+{
+  "entityId": "ProductMitopen",
+  "entityPath": "ProductMitopen/v1",
+  "guidelinePath": "src/app/pages/GUIDELINES.md",
+  "kind": "page",
+  "prompts": [],
+  "version": "v1"
+}

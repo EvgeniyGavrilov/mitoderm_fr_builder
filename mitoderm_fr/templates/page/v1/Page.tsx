@@ -1,6 +1,6 @@
 import { Fragment, createElement } from "react";
 import identity from "../identity.json";
-import blocks from "./Page/components-list.json";
+import blocks from "./components-list.json";
 import { componentRegistry } from "@app/components/registry";
 import { ComponentBuilder, COMPONENT_BUILDER_RULES } from "@app/versioning/ComponentBuilder";
 import { useDocumentMeta } from "@hooks/useDocumentMeta";
@@ -15,7 +15,7 @@ type Block = {
 };
 const pageBlocks: readonly Block[] = blocks;
 // При создании v2 изменить версию в этом пути вместе с регистрацией index.ts.
-const sourceFile = `src/app/pages/${identity.id}/v1/Page/components-list.json`;
+const sourceFile = `src/app/pages/${identity.id}/v1/components-list.json`;
 
 export function Page() {
   // До наполнения страницы используется общий title; собственные метаданные добавляет AI.

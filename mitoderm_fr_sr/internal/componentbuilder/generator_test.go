@@ -44,7 +44,7 @@ func TestGenerate(t *testing.T) {
 	if err := json.Unmarshal([]byte(plan.Files["src/app/components/"+plan.ComponentID+"/v1/agent-context.json"]), &context); err != nil || context.ComponentID != plan.ComponentID || context.Version != "v1" || context.ComponentPath != plan.ComponentID+"/v1" || context.Prompts == nil {
 		t.Fatal("invalid copied context", context, err)
 	}
-	if len(plan.Files) != 8 || !strings.Contains(plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
+	if len(plan.Files) != 9 || !strings.Contains(plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
 		t.Fatal("missing scaffold")
 	}
 	for _, name := range []string{"Component.tsx", "Component.css", "Component.dict.ts", "Component.test.tsx"} {

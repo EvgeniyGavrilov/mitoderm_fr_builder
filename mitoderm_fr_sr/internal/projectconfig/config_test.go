@@ -12,7 +12,7 @@ func validConfig() Config {
 	return Config{SchemaVersion: 1, Paths: Paths{
 		ComponentsRoot: "src/app/components", PagesRoot: "src/app/pages", Routes: "src/app/routing/routes.json",
 		ComponentTemplate: "templates/component", PageTemplate: "templates/page", LegacyVersions: "src/app/versioning/component-versions.json",
-	}, EntityFiles: EntityFiles{Manifest: "entity.json", VersionManifest: "version.json", Composition: "components-list.json", AgentContext: "agent-context.json", PreviewFixtures: "preview-fixtures.json"}}
+	}, EntityFiles: EntityFiles{Identity: "identity.json", Guidelines: "GUIDELINES.md", Manifest: "entity.json", VersionManifest: "version.json", Composition: "components-list.json", AgentContext: "agent-context.json", PreviewFixtures: "preview-fixtures.json"}}
 }
 
 func TestLoadProjectConfig(t *testing.T) {

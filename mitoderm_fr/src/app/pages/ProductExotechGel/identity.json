@@ -1,4 +1,11 @@
 {
   "id": "ProductExotechGel",
-  "productId": "exotech-gel"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "exotech-gel",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

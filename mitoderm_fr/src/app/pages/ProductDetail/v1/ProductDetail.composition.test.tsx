@@ -5,7 +5,7 @@ import type { Product, LineId } from "@data/products";
 import { products } from "@data/products";
 
 const hidden = vi.hoisted(() => vi.fn(() => null));
-vi.mock("./ProductDetail/components-list.json", () => ({ default: [
+vi.mock("./components-list.json", () => ({ default: [
   { key: "hidden", componentId: "Hidden", label: "Hidden", props: {}, hidden: true },
   { key: "overview", componentId: "Overview", label: "Overview", props: { staticValue: "kept" }, dataSource: "product" },
   { key: "hidden-middle", componentId: "Hidden", label: "Hidden", props: {}, hidden: true },
@@ -43,6 +43,6 @@ it("renders the JSON order, supplies live data, skips hidden blocks and preserve
   expect(markers).toHaveLength(6);
   expect(markers[0]).toHaveAttribute("data-before", "hidden-middle");
   expect(markers[0]).toHaveAttribute("data-after", "overview");
-  for (const marker of markers) expect(marker).toHaveAttribute("data-source", "src/app/pages/ProductDetail/v1/ProductDetail/components-list.json");
+  for (const marker of markers) expect(marker).toHaveAttribute("data-source", "src/app/pages/ProductDetail/v1/components-list.json");
   expect(screen.getByText("Line:" + products[0].line).compareDocumentPosition(screen.getByText("Newly inserted")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

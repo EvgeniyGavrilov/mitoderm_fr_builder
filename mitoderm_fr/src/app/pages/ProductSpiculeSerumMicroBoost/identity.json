@@ -1,4 +1,11 @@
 {
   "id": "ProductSpiculeSerumMicroBoost",
-  "productId": "spicule-serum-micro-boost"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "spicule-serum-micro-boost",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

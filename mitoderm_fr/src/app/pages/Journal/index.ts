@@ -1,10 +1,11 @@
+import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
 import * as v1 from "./v1/Journal";
 import { journalDictionary } from "./v1/Journal.dict";
 export * from "./v1/Journal.dict";
 
-export const JOURNAL_COMPONENT_ID = "Journal";
+export const JOURNAL_COMPONENT_ID = identity.id;
 
 // Register versions here; implementation and translations switch together.
 const versions = () => ({
@@ -18,3 +19,7 @@ export const Journal = createVersionedComponent<VersionedProps<typeof v1.Journal
 export function getJournalDictionary() {
   return selectVersion(JOURNAL_COMPONENT_ID, versions()).value.dictionary;
 }
+
+export const PAGE_ID = JOURNAL_COMPONENT_ID;
+export { Journal as Page };
+export function getVersions() { return Object.keys(versions()); }

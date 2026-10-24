@@ -14,7 +14,7 @@ let server: ChildProcess;
 let baseURL: string;
 let token: string;
 const oldID = "component_test123";
-const listPath = "src/app/pages/Home/v1/Home/components-list.json";
+const listPath = "src/app/pages/Home/v1/components-list.json";
 const versionsPath = "src/app/versioning/component-versions.json";
 const generatedPath = "src/app/components";
 const read = (path: string) => readFileSync(join(workspace, path), "utf8");

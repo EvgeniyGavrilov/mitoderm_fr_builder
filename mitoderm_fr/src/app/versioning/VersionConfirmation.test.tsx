@@ -91,7 +91,7 @@ it("confirms a placement without changing the global recommendation",async()=>{
  applyVersionConfig({...configuredVersions,Footer:"v1"});
  const fetchMock=vi.fn(async()=>Response.json({component:"Footer",version:"v3"}));
  vi.stubGlobal("fetch",fetchMock);
- const value={sourceFile:"src/app/pages/Test/v1/Page/components-list.json",blockKey:"footer",componentId:"Footer",version:"v2"};
+ const value={sourceFile:"src/app/pages/Test/v1/components-list.json",blockKey:"footer",componentId:"Footer",version:"v2"};
  const view=renderWithLanguage(<ComponentPlacementProvider value={value}><VersionControl componentId="Footer" versions={["v1","v2","v3"]}/></ComponentPlacementProvider>);
  const version=screen.getByRole("combobox",{name:"Component version"});
  expect(version).toHaveValue("v2");

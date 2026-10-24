@@ -33,7 +33,7 @@ AgentChat превращает контекст в черновик запрос
 Пример контекста:
 ```json
 {
-  "sourceFile": "src/app/pages/ExamplePage/v1/ExamplePage/components-list.json",
+  "sourceFile": "src/app/pages/ExamplePage/v1/components-list.json",
   "collection": "pageBlocks",
   "afterKey": "hero",
   "beforeKey": "spotlight",
@@ -59,7 +59,7 @@ project.json (сейчас src/app/pages и src/app/components), включая 
 
 ```json
 {
-  "sourceFile": "src/app/pages/ExamplePage/v1/ExamplePage/components-list.json",
+  "sourceFile": "src/app/pages/ExamplePage/v1/components-list.json",
   "expectedRevision": "sha256 из GET",
   "label": "Новая секция",
   "placement": {"afterKey": "hero", "beforeKey": "spotlight"}

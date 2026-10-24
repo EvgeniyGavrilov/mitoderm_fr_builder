@@ -1,4 +1,8 @@
-import pageBlocks from "./Home/components-list.json";
+import project from "@app/config/project.json";
+import versionInfo from "./version.json";
+import { compositionPath } from "@app/config/versionMetadata";
+import identity from "../identity.json";
+import pageBlocks from "./components-list.json";
 import { componentRegistry } from "@app/components/registry";
 import { createElement, type ComponentType } from "react";
 import { Fragment } from "react";
@@ -19,12 +23,12 @@ export function Home() {
             const Component = (componentRegistry as Record<string, ComponentType<any>>)[block.componentId];
             // Новый модуль может появиться на один HMR-цикл позже JSON.
             return Component ? createElement(Component, {
-              __placement: { sourceFile: "src/app/pages/Home/v1/Home/components-list.json", blockKey: block.key, componentId: block.componentId, version: (block as { version?: string }).version },
+              __placement: { sourceFile: compositionPath(project, identity, versionInfo), blockKey: block.key, componentId: block.componentId, version: (block as { version?: string }).version },
               ...block.props, ...("dataSource" in block && block.dataSource === "products" ? { products } : {}),
             }) : null;
           })()}
           <ComponentBuilder
-            sourceFile="src/app/pages/Home/v1/Home/components-list.json"
+            sourceFile={compositionPath(project, identity, versionInfo)}
             collection="pageBlocks"
             after={block.key}
             before={pageBlocks[index + 1]?.key}

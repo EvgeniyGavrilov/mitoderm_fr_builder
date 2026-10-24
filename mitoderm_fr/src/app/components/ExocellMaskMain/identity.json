@@ -1,3 +1,11 @@
 {
-  "id": "ExocellMaskMain"
+  "id": "ExocellMaskMain",
+  "kind": "component",
+  "nextVersionNumber": 3,
+  "recommendedVersion": "v2",
+  "schemaVersion": 1,
+  "versions": [
+    "v1",
+    "v2"
+  ]
 }

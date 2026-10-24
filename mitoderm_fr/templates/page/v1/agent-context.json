@@ -1,0 +1,8 @@
+{
+  "kind": "page",
+  "entityId": "page_template",
+  "version": "v1",
+  "entityPath": "page_template/v1",
+  "guidelinePath": "src/app/pages/GUIDELINES.md",
+  "prompts": []
+}

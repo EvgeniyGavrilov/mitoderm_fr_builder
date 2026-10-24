@@ -1,4 +1,11 @@
 {
   "id": "ProductBiospiculeSerumRenew",
-  "productId": "biospicule-serum-renew"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "biospicule-serum-renew",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

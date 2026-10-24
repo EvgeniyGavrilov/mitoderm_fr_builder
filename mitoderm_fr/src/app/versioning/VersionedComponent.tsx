@@ -1,3 +1,4 @@
+import { getVersionIdentity } from "../config/identityCatalog";
 import { ComponentDictionaryContext } from "@i18n/componentDictionary";
 import type { Dictionary } from "@i18n/dictionary";
 import { getComponentVersion } from "@app/components/registry";
@@ -65,13 +66,18 @@ export function createVersionedComponent<P extends object>(
   versions: () => Record<string, ComponentVersion<P>>,
   options: VersionedOptions = {},
 ) {
+  const publishedVersions = () => {
+    const all = versions();
+    const identity = getVersionIdentity(id);
+    return identity ? Object.fromEntries(Object.entries(all).filter(([version]) => identity.versions.includes(version))) : all;
+  };
   function RuntimeComponent(props: P & { __placement?: ComponentPlacement }) {
     const { __placement, ...implementationProps } = props;
-    const content = <VersionedComponent id={id} versions={versions()} componentProps={implementationProps as P} {...options} />;
+    const content = <VersionedComponent id={id} versions={publishedVersions()} componentProps={implementationProps as P} {...options} />;
     return __placement ? <ComponentPlacementProvider value={__placement}>{content}</ComponentPlacementProvider> : content;
   }
-  RuntimeComponent.getVersion = (version: string) => versions()[version];
-  RuntimeComponent.getVersions = () => Object.keys(versions());
+  RuntimeComponent.getVersion = (version: string) => publishedVersions()[version];
+  RuntimeComponent.getVersions = () => Object.keys(publishedVersions());
   RuntimeComponent.displayName = `Versioned(${id})`;
   return RuntimeComponent;
 }

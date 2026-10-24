@@ -7,8 +7,10 @@
 ## Действующий контракт
 
 Публичный index.ts страницы — стабильный импорт; pageRegistry содержит только pages/.
-Новые страницы используют identity.json, index.ts, GUIDELINE.md, v1/Page.tsx,
-Page.test.tsx и v1/Page/components-list.json. Legacy страницы могут сохранять
+Все страницы имеют identity.json, index.ts, GUIDELINE.md; каждая версия — version.json и agent-context.json.
+Контракт паспортов общий с компонентами: [карта проекта](../config/README.md).
+Новые страницы используют v1/Page.tsx,
+Page.test.tsx, v1/agent-context.json и v1/components-list.json. Legacy страницы могут сохранять
 исторические имена файлов. У page-обёртки отключены собственные version/edit controls;
 вложенные секции остаются независимо редактируемыми.
 
@@ -24,6 +26,27 @@ runtime-данные. Не помещать JSX/функции в JSON. При h
 их реально отрендерил. Контракт API вставки принадлежит инструкции ComponentBuilder.
 Временное отсутствие модуля во время HMR не должно ломать страницу.
 
+## Идентичность и контекст версии
+
+identity.json принадлежит сущности, а не её версии. ID берётся из него в index.ts;
+старые именованные экспорты сохранены, общий экспорт — Page/PAGE_ID/getVersions.
+Дополнительные поля, например productId, не удаляются при копировании версии.
+У каждой существующей версии есть agent-context.json с kind=page, entityId,
+version, entityPath (относительно pages/), guidelinePath и prompts. Шаблон содержит
+тот же файл. Существующие prompts не заменяются при заполнении отсутствующих файлов.
+
+Go использует EntityKind и Config.LocateVersion: корни и имена identity/контекста/
+общей инструкции читаются из project.json. RebindFor меняет производные поля копии,
+сохраняя prompts и дополнительные данные. Команда заполнения отсутствующих файлов:
+`go run ./cmd/pagecontexts -frontend <frontend-root>` из папки Go-сервиса.
+Она требует уже существующий корректный identity и не создаёт новую страницу.
+
+Это подготовка структуры: чат/API копирования страниц ещё не подключены. Старый
+API контекста компонентов остаётся совместимым; типизированный контекст страниц
+подключается отдельным этапом. Список компонентов находится в корне версии рядом
+с реализацией: vN/components-list.json. Дополнительная папка Page/Home не нужна.
+Автоматическое определение адреса списка для скопированной версии — следующий этап.
+
 ## Секции, контент и состояние
 
 Самостоятельную секцию выносить в components/ с публичными props, словарём и версиями.
@@ -35,8 +58,8 @@ LanguageProvider и общий layout/Header/Footer не дублировать 
 
 ProductDetail остаётся универсальным /product/:id fallback. Отдельные Product* страницы
 закрепляют productId в identity.json и имеют собственные копии списков секций.
-Это изолирует композицию, но не реализации секций и не глобальные версии runtime.
-Явная version в назначениях — новый контракт Go, ещё не действующий рендер.
+Это изолирует композицию, но не реализации секций. Явная version блока сохраняется
+в его списке и используется рендером; версии назначений маршрутов пока не подключены.
 
 ## Создание и роутинг
 
@@ -62,12 +85,16 @@ ProductDetail остаётся универсальным /product/:id fallback.
 Дочерние документы:
 
 - [AGENTS.md](AGENTS.md)
-- [Home/v1/Home/README.md](Home/v1/Home/README.md)
+- [ArticleDetail/GUIDELINE.md](ArticleDetail/GUIDELINE.md)
+- [Events/GUIDELINE.md](Events/GUIDELINE.md)
+- [Home/GUIDELINE.md](Home/GUIDELINE.md)
+- [Journal/GUIDELINE.md](Journal/GUIDELINE.md)
+- [Legal/GUIDELINE.md](Legal/GUIDELINE.md)
 - [MIGRATION.md](MIGRATION.md)
 - [ProductBiospiculeSerumDefense/GUIDELINE.md](ProductBiospiculeSerumDefense/GUIDELINE.md)
 - [ProductBiospiculeSerumRenew/GUIDELINE.md](ProductBiospiculeSerumRenew/GUIDELINE.md)
 - [ProductDermaRecoveryCream/GUIDELINE.md](ProductDermaRecoveryCream/GUIDELINE.md)
-- [ProductDetail/v1/ProductDetail/README.md](ProductDetail/v1/ProductDetail/README.md)
+- [ProductDetail/GUIDELINE.md](ProductDetail/GUIDELINE.md)
 - [ProductExocellMask/GUIDELINE.md](ProductExocellMask/GUIDELINE.md)
 - [ProductExonad/GUIDELINE.md](ProductExonad/GUIDELINE.md)
 - [ProductExosignalHair/GUIDELINE.md](ProductExosignalHair/GUIDELINE.md)
@@ -77,4 +104,6 @@ ProductDetail остаётся универсальным /product/:id fallback.
 - [ProductMitoscan/GUIDELINE.md](ProductMitoscan/GUIDELINE.md)
 - [ProductSpiculeSerumMicroBoost/GUIDELINE.md](ProductSpiculeSerumMicroBoost/GUIDELINE.md)
 - [ProductVTechSystem/GUIDELINE.md](ProductVTechSystem/GUIDELINE.md)
+- [SpecialistDetail/GUIDELINE.md](SpecialistDetail/GUIDELINE.md)
+- [Specialists/GUIDELINE.md](Specialists/GUIDELINE.md)
 <!-- docs-nav:end -->

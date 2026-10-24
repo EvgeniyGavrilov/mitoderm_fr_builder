@@ -16,17 +16,8 @@ func Rebind(data []byte, id, version string) ([]byte, error) {
 	if !componentPattern.MatchString(id) || !versionPattern.MatchString(version) {
 		return nil, fmt.Errorf("invalid component or version")
 	}
-	values := map[string]json.RawMessage{}
-	prompts := []string{}
-	if data != nil {
-		if err := json.Unmarshal(data, &values); err != nil || values == nil {
-			return nil, fmt.Errorf("invalid agent context JSON")
-		}
-		if err := json.Unmarshal(values["prompts"], &prompts); err != nil {
-			return nil, err
-		}
-	}
-	if err := validatePrompts(prompts); err != nil {
+	values, prompts, err := contextValues(data)
+	if err != nil {
 		return nil, err
 	}
 	context := defaultContext(id, version)
@@ -127,4 +118,22 @@ func ensureContext(root *os.Root, name, id, version string) error {
 		return closeErr
 	}
 	return nil
+}
+
+func contextValues(data []byte) (map[string]json.RawMessage, []string, error) {
+	values := map[string]json.RawMessage{}
+	prompts := []string{}
+	if data != nil {
+		if err := json.Unmarshal(data, &values); err != nil || values == nil {
+			return nil, nil, fmt.Errorf("invalid agent context JSON")
+		}
+		if err := json.Unmarshal(values["prompts"], &prompts); err != nil {
+			return nil, nil, err
+		}
+	}
+	if err := validatePrompts(prompts); err != nil {
+		return nil, nil, err
+	}
+
+	return values, prompts, nil
 }

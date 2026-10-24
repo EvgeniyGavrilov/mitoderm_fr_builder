@@ -1,8 +1,10 @@
 package componentbuilder
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/entityversion"
 	"mitoderm.local/service/internal/projectconfig"
 	"os"
 	"path"
@@ -37,7 +39,21 @@ func NextVersion(frontend, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return versionAfter(entries)
+	next, err := versionAfter(entries)
+	if err != nil {
+		return "", err
+	}
+	passport, err := entityversion.New(frontend).Read(projectconfig.ComponentKind, id)
+	if err != nil && !errors.Is(err, entityversion.ErrUnmigrated) {
+		return "", err
+	}
+	if err == nil {
+		floor, _ := strconv.Atoi(next[1:])
+		if passport.NextVersionNumber > floor {
+			next = fmt.Sprintf("v%d", passport.NextVersionNumber)
+		}
+	}
+	return next, nil
 }
 
 // Общий алгоритм для подписи chip и фактического копирования; v10 больше v2.

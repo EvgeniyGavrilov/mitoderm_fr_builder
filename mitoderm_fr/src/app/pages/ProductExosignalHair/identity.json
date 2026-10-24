@@ -1,4 +1,11 @@
 {
   "id": "ProductExosignalHair",
-  "productId": "exosignal-hair"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "exosignal-hair",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

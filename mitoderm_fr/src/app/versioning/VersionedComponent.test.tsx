@@ -98,7 +98,7 @@ it("updates translations with the selected implementation without resetting the 
 });
 
 it("keeps two saved placements and their previews independent", () => {
-  const sourceFile="src/app/pages/Test/v1/Page/components-list.json";
+  const sourceFile="src/app/pages/Test/v1/components-list.json";
   render(<>
     <Example label="first" __placement={{sourceFile,blockKey:"first",componentId:"Example",version:"v2"}} />
     <Example label="second" __placement={{sourceFile,blockKey:"second",componentId:"Example",version:"v1"}} />

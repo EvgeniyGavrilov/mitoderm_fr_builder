@@ -3,7 +3,7 @@ import { renderWithLanguage } from "@test/renderWithLanguage";
 import { applyVersionConfig } from "@app/versioning/versions";
 import configuredVersions from "@app/versioning/component-versions.json";
 import { Page, PAGE_ID, getVersions } from "../index";
-import sections from "./Page/components-list.json";
+import sections from "./components-list.json";
 
 it("starts with an empty list and renders through the public v1 wrapper", () => {
   // В приложении эту запись добавляет шаг создания копии, а не сама страница.
@@ -13,4 +13,10 @@ it("starts with an empty list and renders through the public v1 wrapper", () => 
   expect(getVersions()).toEqual(["v1"]);
   expect(view.target).toBeEmptyDOMElement();
   expect(document.title).toBe("Mitoderm — Where Science Meets Beauty");
+});
+
+it("includes a version context bound to the template identity",async()=>{
+ const {default:context}=await import("./agent-context.json");
+ expect(context).toMatchObject({kind:"page",entityId:PAGE_ID,version:"v1",entityPath:`${PAGE_ID}/v1`,prompts:[]});
+ expect(context.guidelinePath).toBe("src/app/pages/GUIDELINES.md");
 });

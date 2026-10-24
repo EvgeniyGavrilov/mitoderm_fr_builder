@@ -1,3 +1,7 @@
+import project from "@app/config/project.json";
+import versionInfo from "./version.json";
+import { compositionPath } from "@app/config/versionMetadata";
+import identity from "../identity.json";
 import { Fragment, createElement } from "react";
 import { useParams, Navigate } from "react-router";
 import { products, productLines } from "@data/products";
@@ -5,7 +9,7 @@ import { useLang } from "@i18n/i18n";
 import { useDocumentMeta } from "@hooks/useDocumentMeta";
 import { componentRegistry } from "@app/components/registry";
 import { ComponentBuilder, COMPONENT_BUILDER_RULES } from "@app/versioning/ComponentBuilder";
-import blocks from "./ProductDetail/components-list.json";
+import blocks from "./components-list.json";
 
 type Block = {
   key: string;
@@ -16,7 +20,7 @@ type Block = {
   hidden?: boolean;
 };
 const pageBlocks: readonly Block[] = blocks;
-const sourceFile = "src/app/pages/ProductDetail/v1/ProductDetail/components-list.json";
+const sourceFile = compositionPath(project, identity, versionInfo);
 
 export function ProductDetail() {
   const { id } = useParams();

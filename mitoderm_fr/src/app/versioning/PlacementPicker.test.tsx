@@ -5,7 +5,7 @@ vi.mock("@i18n/i18n",()=>({L:(en:string)=>({en}),useLang:()=>({tr:(value:{en:str
 
 vi.mock("@app/components/registry",()=>({useComponentCatalog:()=>components}));
 
-const placement={sourceFile:"src/app/pages/Test/v1/Page/components-list.json",blockKey:"slot",componentId:"Current",version:"v2"};
+const placement={sourceFile:"src/app/pages/Test/v1/components-list.json",blockKey:"slot",componentId:"Current",version:"v2"};
 const components=[{id:"Current",versions:["v1","v2"],defaultVersion:"v1"},{id:"Replacement",versions:["v2","v4"],defaultVersion:"v4"}];
 
 it("stages component and version locally until Confirm, then sends the precise source slot",async()=>{

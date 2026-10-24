@@ -13,6 +13,8 @@
     "versionManifest": "version.json",
     "composition": "components-list.json",
     "agentContext": "agent-context.json",
-    "previewFixtures": "preview-fixtures.json"
+    "previewFixtures": "preview-fixtures.json",
+    "identity": "identity.json",
+    "guidelines": "GUIDELINES.md"
   }
 }

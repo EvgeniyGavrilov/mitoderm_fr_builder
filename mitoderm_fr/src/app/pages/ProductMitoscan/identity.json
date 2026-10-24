@@ -1,4 +1,11 @@
 {
   "id": "ProductMitoscan",
-  "productId": "mitoscan"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "mitoscan",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

@@ -45,7 +45,7 @@ it("includes the required guide and unambiguous end boundary in the prompt", () 
   expect(prompt).toContain("component-versions.json");
 });
 
-it.each(["src/app/pages/ProductDetail/v2/ProductDetail/components-list.json", "src/app/components/Layout/v3/content/components-list.json"])("creates a section in the explicit target %s", async (sourceFile) => {
+it.each(["src/app/pages/ProductDetail/v2/components-list.json", "src/app/components/Layout/v3/content/components-list.json"])("creates a section in the explicit target %s", async (sourceFile) => {
   vi.stubEnv("DEV", true);
   vi.stubEnv("MODE", "versions");
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => new Response(JSON.stringify(

@@ -20,7 +20,7 @@ it("creates through the page marker using ProductDetail's file and exact neighbo
  fireEvent.mouseEnter(screen.getByRole("button", {name:"Add block after Product overview"}));
  await act(async () => { fireEvent.keyDown(window,{key:"e",code:"KeyE",ctrlKey:true}); });
  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
- const sourceFile = "src/app/pages/ProductDetail/v1/ProductDetail/components-list.json";
+ const sourceFile = "src/app/pages/ProductDetail/v1/components-list.json";
  expect(fetch.mock.calls[0][0]).toBe("/ui-builder/component-builder?sourceFile="+encodeURIComponent(sourceFile));
  expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toMatchObject({
   sourceFile, expectedRevision:"current-revision", placement:{afterKey:"overview",beforeKey:"highlights"},

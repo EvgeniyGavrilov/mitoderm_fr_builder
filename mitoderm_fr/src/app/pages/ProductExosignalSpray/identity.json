@@ -1,4 +1,11 @@
 {
   "id": "ProductExosignalSpray",
-  "productId": "exosignal-spray"
+  "kind": "page",
+  "nextVersionNumber": 2,
+  "productId": "exosignal-spray",
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
 }

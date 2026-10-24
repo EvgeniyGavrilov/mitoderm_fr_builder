@@ -3,7 +3,7 @@
 Страница закреплена за товаром `mitopen` через [identity.json](identity.json),
 не зависит от параметра :id. URL: `/product/mitopen`.
 
-[Page.tsx](v1/Page.tsx) выбирает данные и метаданные; [список секций](v1/Page/components-list.json)
+[Page.tsx](v1/Page.tsx) выбирает данные и метаданные; [список секций](v1/components-list.json)
 независим от других страниц. Реализации секций и данные товара остаются общими.
 Публичный импорт и версии — [index.ts](index.ts), проверки — [Page.test.tsx](v1/Page.test.tsx).
 

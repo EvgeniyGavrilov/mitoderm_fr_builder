@@ -2,7 +2,9 @@ package componentbuilder
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"mitoderm.local/service/internal/entityversion"
 	"os"
 	"path"
 	"regexp"
@@ -48,7 +50,7 @@ func RegisterVersion(frontend, id, version string) error {
 		return fmt.Errorf("unsupported version entries for %s", id)
 	}
 	if regexp.MustCompile(`\b` + regexp.QuoteMeta(version) + `\s*:`).MatchString(body) {
-		return nil
+		return publishPassport(frontend, id, version)
 	}
 	alias := "Registered" + strings.ToUpper(version[:1]) + version[1:]
 	if strings.Contains(source, alias+"Component") || strings.Contains(source, alias+"Dictionary") {
@@ -72,5 +74,25 @@ func RegisterVersion(frontend, id, version string) error {
 	if !bytes.Equal(current, before) {
 		return fmt.Errorf("component index changed during registration")
 	}
-	return replace(root, indexPath, []byte(next))
+	if err := replace(root, indexPath, []byte(next)); err != nil {
+		return err
+	}
+	if err := publishPassport(frontend, id, version); err != nil {
+		if rollbackErr := replace(root, indexPath, before); rollbackErr != nil {
+			return fmt.Errorf("%w; rollback: %v", err, rollbackErr)
+		}
+		return err
+	}
+	return nil
+}
+
+// Старые тестовые проекты без паспорта остаются совместимыми до миграции.
+func publishPassport(frontend, id, version string) error {
+	store := entityversion.New(frontend)
+	if _, err := store.Read(projectconfig.ComponentKind, id); errors.Is(err, entityversion.ErrUnmigrated) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	return store.Publish(projectconfig.ComponentKind, id, version)
 }

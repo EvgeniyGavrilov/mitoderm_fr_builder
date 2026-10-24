@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "version": "v1",
+  "entry": "Page.tsx",
+  "composition": "components-list.json"
+}

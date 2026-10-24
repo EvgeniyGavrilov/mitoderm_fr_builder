@@ -271,7 +271,7 @@ it("waits for publication before switching, keeps the chat and reuses a failed o
 
 it("sends the exact owner of a selected page block in agent context",async()=>{
  const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
- const owner={sourceFile:"src/app/pages/Test/v1/Page/components-list.json",blockKey:"middle",expectedVersion:"v2"};
+ const owner={sourceFile:"src/app/pages/Test/v1/components-list.json",blockKey:"middle",expectedVersion:"v2"};
  const mock=vi.fn(async(url:string)=>{
   if(url.includes("agent-context"))return Response.json({revision:"r",context:{componentId:"Example",version:"v2",prompts:[]}});
   if(url.includes("/versions/prepare?"))return Response.json({nextVersion:"v3"});

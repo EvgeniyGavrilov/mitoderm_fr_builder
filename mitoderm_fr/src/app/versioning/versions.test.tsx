@@ -1,6 +1,7 @@
 ﻿import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import configuredVersions from "./component-versions.json";
+import { identityRecommendations } from "../config/identityCatalog";
+const configuredVersions = identityRecommendations();
 import { applyVersionConfig, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 
 beforeEach(() => {
@@ -37,9 +38,9 @@ it("returns to the JSON default and reports invalid configuration without a hard
   setComponentVersion("Footer", null);
   expect(selectVersion("Footer", { v1: 1, v2: 2, v3: 3 }).value).toBe(2);
   applyVersionConfig({ ...configuredVersions, Footer: "missing" });
-  expect(() => selectVersion("Footer", { v1: 1 })).toThrow(/component-versions.json/);
+  expect(() => selectVersion("Footer", { v1: 1 })).toThrow(/identity.json/);
   applyVersionConfig({});
-  expect(() => selectVersion("Footer", { v1: 1 })).toThrow(/component-versions.json/);
+  expect(() => selectVersion("Footer", { v1: 1 })).toThrow(/identity.json/);
 });
 
 it("never reads or writes browser storage for versions", () => {

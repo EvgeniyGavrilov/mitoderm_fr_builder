@@ -1,7 +1,9 @@
 # Образец страницы
 
 Структура копии: identity.json, index.ts, GUIDELINE.md, README.md,
-v1/Page.tsx, Page.test.tsx, Page.composition.test.tsx и Page/components-list.json.
+v1/Page.tsx, Page.test.tsx, Page.composition.test.tsx, agent-context.json
+и components-list.json рядом в v1/, без дополнительной папки Page/. Контекст содержит kind=page, entityId, version, entityPath,
+guidelinePath и prompts; копирование через Go сохраняет prompts и обновляет адрес версии.
 Имена Page.* нейтральные. Публичные экспорты — Page, PAGE_ID, getVersions.
 
 ## По умолчанию

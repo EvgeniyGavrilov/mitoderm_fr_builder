@@ -77,7 +77,7 @@ func TestPublicationActivatesOwnerAndUpdatesItsNextExpectation(t *testing.T) {
 		t.Fatal(err)
 	}
 	put("src/app/config/project.json", string(config))
-	file := "src/app/pages/Test/v1/Page/components-list.json"
+	file := "src/app/pages/Test/v1/components-list.json"
 	put(file, `[{"key":"first","componentId":"Example","version":"v1"},{"key":"second","componentId":"Example","version":"v1"}]`)
 	s := New(root, "codex")
 	s.publishVersion = func(string, string) error { return nil }

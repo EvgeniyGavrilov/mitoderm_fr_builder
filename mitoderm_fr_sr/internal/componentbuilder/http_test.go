@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const listPath = "src/app/pages/Home/v1/Home/components-list.json"
+const listPath = "src/app/pages/Home/v1/components-list.json"
 
 func TestHTTPCreateAndRejectStale(t *testing.T) {
 	root := t.TempDir()
@@ -57,7 +57,7 @@ func TestHTTPCreateAndRejectStale(t *testing.T) {
 
 // Выбор цели не зависит от Home: даже компонент может содержать собственный список.
 func TestHTTPTargetIsolation(t *testing.T) {
-	for _, target := range []string{"src/app/pages/ProductDetail/v2/ProductDetail/components-list.json", "src/app/components/Layout/v3/content/components-list.json"} {
+	for _, target := range []string{"src/app/pages/ProductDetail/v2/components-list.json", "src/app/components/Layout/v3/content/components-list.json"} {
 		t.Run(target, func(t *testing.T) {
 			root := t.TempDir()
 			writeBuilderConfig(t, root, nil)

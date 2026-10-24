@@ -10,7 +10,7 @@ import (
 
 func TestActivatePlacementUpdatesOnlyMatchingBlock(t *testing.T) {
 	root := configuredManagementFixture(t)
-	file := "workspace/screens/Example/v1/Page/components-list.json"
+	file := "workspace/screens/Example/v1/components-list.json"
 	writeBuilderFile(t, root, file, `[{"key":"first","componentId":"component_old","version":"v1","props":{"keep":true}},{"key":"second","componentId":"component_old","version":"v1"}]`)
 	if err := ActivatePlacement(root, PlacementTarget{SourceFile: file, BlockKey: "first"}, "component_old", "v1", "v2"); err != nil {
 		t.Fatal(err)

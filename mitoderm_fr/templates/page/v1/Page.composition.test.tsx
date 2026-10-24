@@ -5,7 +5,7 @@ import identity from "../identity.json";
 
 type Block = { key: string; componentId: string; label: string; props: Record<string, unknown>; hidden?: boolean };
 const fixture = vi.hoisted(() => ({ blocks: [] as Block[], hidden: vi.fn(() => null) }));
-vi.mock("./Page/components-list.json", () => ({ default: fixture.blocks }));
+vi.mock("./components-list.json", () => ({ default: fixture.blocks }));
 vi.mock("@app/components/registry", () => ({ componentRegistry: {
   Hidden: fixture.hidden,
   Text: ({ text }: { text: string }) => <section>{text}</section>,
@@ -22,7 +22,7 @@ beforeEach(() => { fixture.blocks.length = 0; });
 it("offers the first insertion into an empty list with both boundaries absent", () => {
   render(<Page />);
   const marker = screen.getByTestId("insertion");
-  expect(marker).toHaveAttribute("data-source", `src/app/pages/${identity.id}/v1/Page/components-list.json`);
+  expect(marker).toHaveAttribute("data-source", `src/app/pages/${identity.id}/v1/components-list.json`);
   expect(marker).not.toHaveAttribute("data-after");
   expect(marker).not.toHaveAttribute("data-before");
 });

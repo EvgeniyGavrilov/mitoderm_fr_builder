@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from "react";
-import configuredVersions from "./component-versions.json";
+import { identityRecommendations, subscribeIdentities } from "../config/identityCatalog";
+const configuredVersions = identityRecommendations();
 
 let currentVersions: Record<string, string> = { ...configuredVersions };
+let metadataRevision = 0;
 let previews: Record<string, string> = {};
 const listeners = new Set<() => void>();
 
@@ -10,7 +12,7 @@ export function getVersionOverrides(): Record<string, string> {
 }
 
 export function getVersionSnapshot(): string {
-  return JSON.stringify({ defaults: currentVersions, overrides: previews });
+  return JSON.stringify({ defaults: currentVersions, overrides: previews, metadataRevision });
 }
 
 export function getDefaultVersion(id: string, snapshot = getVersionSnapshot()): string {
@@ -46,7 +48,7 @@ export function selectVersion<T>(id: string, versions: Record<string, T>, snapsh
   const { defaults, overrides } = JSON.parse(snapshot);
   const configured = defaults[id];
   if (typeof configured !== "string" || !Object.hasOwn(versions, configured)) {
-    throw new Error(`Invalid default version for ${id} in component-versions.json: ${String(configured)}`);
+    throw new Error(`Invalid default version for ${id} in identity.json: ${String(configured)}`);
   }
   const requested = overrides[id];
   const version = requested && Object.hasOwn(versions, requested) ? requested : configured;
@@ -68,8 +70,8 @@ export function applyVersionConfig(next: Record<string, string>) {
   notify();
 }
 
-if (import.meta.hot) {
-  import.meta.hot.accept("./component-versions.json", (module) => {
-    if (module) applyVersionConfig(module.default);
-  });
-}
+subscribeIdentities(() => {
+  currentVersions = identityRecommendations();
+  metadataRevision++;
+  notify();
+});
