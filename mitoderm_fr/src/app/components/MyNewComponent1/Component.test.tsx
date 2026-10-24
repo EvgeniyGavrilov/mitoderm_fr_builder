@@ -6,15 +6,16 @@ import { renderWithLanguage } from "@test/renderWithLanguage";
 import { languageCycle } from "@test/translationChecks";
 
 vi.mock("./v2/particleScene", () => ({ mountParticleScene: vi.fn(() => () => {}) }));
+vi.mock("./v3/particleScene", () => ({ mountParticleScene: vi.fn(() => () => {}) }));
 afterEach(() => { cleanup(); setComponentVersion(COMPONENT_ID, null); });
 
 it("switches v1 → v2 → v1 through the public wrapper, preserving all content and language", async () => {
-  expect(getVersions()).toEqual(["v1", "v2"]);
+  expect(getVersions()).toEqual(expect.arrayContaining(["v1", "v2", "v3"]));
   const view = renderWithLanguage(<Component />);
   await languageCycle(view, (lang) => {
-    for (const version of ["v1", "v2", "v1"]) {
+    for (const version of ["v1", "v2", "v3", "v1"]) {
       act(() => setComponentVersion(COMPONENT_ID, version));
-      expect(view.target.querySelector(`.${version === "v1" ? "MyNewComponent1" : "MyNewComponent1-v2"}`)).toBeInTheDocument();
+      expect(view.target.querySelector(`.${version === "v1" ? "MyNewComponent1" : `MyNewComponent1-${version}`}`)).toBeInTheDocument();
       expect(view.component.getByRole("heading", { level: 2 })).toHaveTextContent(getDictionary()["MyNewComponent1.title"][lang]);
       expect(view.target.querySelector(".MyNewComponent1-v2__particles") !== null).toBe(version === "v2");
     }

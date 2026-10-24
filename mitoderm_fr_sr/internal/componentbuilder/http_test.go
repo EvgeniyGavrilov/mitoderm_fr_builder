@@ -13,6 +13,7 @@ const listPath = "src/app/pages/Home/v1/Home/components-list.json"
 
 func TestHTTPCreateAndRejectStale(t *testing.T) {
 	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
 	for _, path := range []string{listPath, versionsPath, "src/app/components/.keep", "templates/component/index.ts"} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0755); err != nil {
 			t.Fatal(err)
@@ -59,6 +60,7 @@ func TestHTTPTargetIsolation(t *testing.T) {
 	for _, target := range []string{"src/app/pages/ProductDetail/v2/ProductDetail/components-list.json", "src/app/components/Layout/v3/content/components-list.json"} {
 		t.Run(target, func(t *testing.T) {
 			root := t.TempDir()
+			writeBuilderConfig(t, root, nil)
 			for name, content := range map[string]string{target: "[]", listPath: "[ ]", versionsPath: "{}", "templates/component/index.ts": "export const placeholder = true;", "src/app/components/.keep": ""} {
 				if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0755); err != nil {
 					t.Fatal(err)
@@ -92,7 +94,9 @@ func TestHTTPTargetIsolation(t *testing.T) {
 }
 
 func TestHTTPRejectsInvalidTargets(t *testing.T) {
-	h := NewHandler(t.TempDir())
+	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
+	h := NewHandler(root)
 	for _, target := range []string{"", "../components-list.json", "/src/app/pages/components-list.json", "src/app/pages/../components/X/components-list.json", "src/app/i18n/components-list.json", "src/app/pages/X/index.ts"} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", "/api/component-builder?sourceFile="+target, nil))
@@ -104,6 +108,7 @@ func TestHTTPRejectsInvalidTargets(t *testing.T) {
 
 func TestHTTPRejectsSymlinkTarget(t *testing.T) {
 	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
 	target := "src/app/components/Layout/v1/components-list.json"
 	if err := os.MkdirAll(filepath.Dir(filepath.Join(root, target)), 0755); err != nil {
 		t.Fatal(err)
@@ -125,6 +130,7 @@ func TestHTTPRejectsSymlinkTarget(t *testing.T) {
 // Ошибка публикации списка не должна оставлять зарегистрированный компонент.
 func TestCreateRollsBackSelectedTarget(t *testing.T) {
 	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
 	target := "src/app/components/Layout/v2/components-list.json"
 	for name, content := range map[string]string{target: "[]", versionsPath: "{}", "src/app/components/.keep": "", "templates/component/index.ts": "export const placeholder=true;"} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0755); err != nil {

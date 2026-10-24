@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const CookieBanner = createVersionedComponent<VersionedProps<typeof v1.CookieBanner>>(COOKIE_BANNER_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.CookieBanner }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.CookieBanner, dictionary: module.dictionary }]),
 ));
 
 export function getCookieBannerDictionary() {

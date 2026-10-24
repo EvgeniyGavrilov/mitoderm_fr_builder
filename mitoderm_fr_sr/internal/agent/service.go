@@ -2,6 +2,7 @@ package agent
 
 // Начинает список импортов. Импорты дают доступ к пакетам, но не запускают Codex.
 import (
+	"mitoderm.local/service/internal/componentbuilder"
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
 	"mitoderm.local/service/internal/figma"
@@ -44,10 +45,11 @@ type Approval struct {
 
 // State — снимок беседы для интерфейса. Поля читаются и изменяются под Service.mu.
 type State struct {
-	Accounts        []accountProfileView `json:"accounts"`
-	ActiveAccountID string               `json:"activeAccountId"`
-	AddingAccount   bool                 `json:"addingAccount"`
-	PendingLogin    *Login               `json:"pendingLogin,omitempty"`
+	PublishedVersion *versionPublication  `json:"publishedVersion,omitempty"`
+	Accounts         []accountProfileView `json:"accounts"`
+	ActiveAccountID  string               `json:"activeAccountId"`
+	AddingAccount    bool                 `json:"addingAccount"`
+	PendingLogin     *Login               `json:"pendingLogin,omitempty"`
 	// Авторизация относится к папке пользователя, не к JWT редактора.
 	Account *Account `json:"account,omitempty"`
 	Login   *Login   `json:"login,omitempty"`
@@ -69,9 +71,11 @@ type State struct {
 
 // Service — одна беседа Codex и не более одной активной задачи в этой беседе.
 type Service struct {
-	sources   *figma.Sources
-	images    *images.Store
-	preparing bool
+	pendingVersion *versionPublication
+	publishVersion func(string, string) error
+	sources        *figma.Sources
+	images         *images.Store
+	preparing      bool
 	// Mutex для совместного состояния, которое используют HTTP goroutine и reader Codex.
 	mu sync.Mutex
 	// Отдельный mutex: не допускает два одновременных connect или гонку connect с Close.
@@ -96,8 +100,9 @@ type Service struct {
 func New(workspace, binary string) *Service {
 	// Создаёт сервис и пустые массивы, чтобы JSON возвращал [], а не null. Процесс Codex пока не запущен.
 	return &Service{
-		workspace: workspace,
-		binary:    binary,
+		publishVersion: func(id, version string) error { return componentbuilder.RegisterVersion(workspace, id, version) },
+		workspace:      workspace,
+		binary:         binary,
 		state: State{
 			Messages:   []Message{},
 			Activities: []string{},
@@ -221,6 +226,11 @@ func (s *Service) event(p packet) {
 		s.state.Busy = true
 	// Завершение задачи, включая завершение после interrupt.
 	case "turn/completed":
+		// Позднее уведомление другой задачи не должно завершать текущую.
+		if s.turnID != "" && v.Turn.ID != "" && s.turnID != v.Turn.ID {
+			return
+		}
+		s.completeVersion(v.Turn.Status, v.Turn.Error != nil)
 		// Очищает id текущей задачи.
 		s.turnID = ""
 		// Разрешает отправку следующего сообщения.
@@ -419,8 +429,9 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	// Создаёт локальную структуру допустимых полей HTTP-запроса; лишние настройки CLI из браузера не используются.
 	var req struct {
 		// Текст сообщения/пользовательского запроса. Тег json определяет имя поля в JSON, а не в Go.
-		Text    string          `json:"text"`
-		Context json.RawMessage `json:"context,omitempty"`
+		Text          string          `json:"text"`
+		Context       json.RawMessage `json:"context,omitempty"`
+		VersionAction *versionAction  `json:"versionAction,omitempty"`
 	}
 	// Требует корректный JSON и непустой текст после удаления пробелов.
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128*1024)).Decode(&req); err != nil || strings.TrimSpace(req.Text) == "" {
@@ -443,13 +454,19 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); s.preparing = false; s.mu.Unlock() }()
 	preparationCtx, stopPreparation := context.WithTimeout(r.Context(), 90*time.Second)
-	prepared, prepareErr := s.prepareFigma(preparationCtx, req.Text)
+	prepared, updatedContext, prepareErr := prepareWithVersionAction(preparationCtx, req.Text, req.Context, req.VersionAction, func(id, source, operation string) (string, error) {
+		version, err := componentbuilder.PrepareVersionOnce(s.workspace, id, source, operation)
+		if err != nil {
+			return "", err
+		}
+		return version, nil
+	}, s.prepareFigma)
 	stopPreparation()
 	if prepareErr != nil {
 		http.Error(w, "Не удалось подготовить контекст: "+prepareErr.Error(), 502)
 		return
 	}
-	input, err = formatAgentInput(prepared.Prompt, req.Context)
+	input, err = formatAgentInput(prepared.Prompt, updatedContext)
 	if err != nil {
 		http.Error(w, "Invalid agent context", 400)
 		return
@@ -465,6 +482,18 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	}
 	// Помечает сервис занятым, запрещая второй параллельный запрос к тому же workspace.
 	s.state.Busy = true
+	// Запоминаем цель до turn/start: уведомления могут прийти раньше HTTP-ответа.
+	s.pendingVersion = nil
+	if req.VersionAction != nil {
+		var target struct {
+			Version string                            `json:"version"`
+			Owner   *componentbuilder.PlacementTarget `json:"owner"`
+		}
+		_ = json.Unmarshal(updatedContext, &target)
+		s.pendingVersion = &versionPublication{OperationID: req.VersionAction.OperationID, ComponentID: req.VersionAction.ComponentID, Version: target.Version, Context: updatedContext}
+		s.pendingVersion.SourceVersion = req.VersionAction.SourceVersion
+		s.pendingVersion.Placement = target.Owner
+	}
 	// Очищает предыдущую отображаемую ошибку.
 	s.state.Error = ""
 	// Увеличивает счётчик сообщений пользователя для уникального id в UI.
@@ -500,6 +529,7 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		s.state.Busy = false
 		// Сохраняет конкретную ошибку в состоянии UI.
 		s.state.Error = err.Error()
+		s.pendingVersion = nil
 		// Освобождает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
 		s.mu.Unlock()
 		// Отправляет клиенту ошибку:  err.Error(), 502. Последующий return прекращает обработку.
@@ -507,7 +537,11 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Возвращает {"ok":true}; подробное состояние UI получает отдельным GET state.
-	respond(w, map[string]bool{"ok": true})
+	if req.VersionAction != nil {
+		respond(w, map[string]any{"ok": true, "context": updatedContext})
+	} else {
+		respond(w, map[string]bool{"ok": true})
+	}
 }
 
 // approve — Отвечает на один ожидающий запрос разрешения.

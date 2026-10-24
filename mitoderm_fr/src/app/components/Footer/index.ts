@@ -22,7 +22,7 @@ const versions = () => ({
 });
 
 export const Footer = createVersionedComponent<VersionedProps<typeof v1.Footer>>(FOOTER_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Footer }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Footer, dictionary: module.dictionary }]),
 ));
 
 export function getFooterDictionary() {

@@ -19,6 +19,7 @@ export function Home() {
             const Component = (componentRegistry as Record<string, ComponentType<any>>)[block.componentId];
             // Новый модуль может появиться на один HMR-цикл позже JSON.
             return Component ? createElement(Component, {
+              __placement: { sourceFile: "src/app/pages/Home/v1/Home/components-list.json", blockKey: block.key, componentId: block.componentId, version: (block as { version?: string }).version },
               ...block.props, ...("dataSource" in block && block.dataSource === "products" ? { products } : {}),
             }) : null;
           })()}

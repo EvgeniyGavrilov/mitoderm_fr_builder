@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const Science = createVersionedComponent<VersionedProps<typeof v1.Science>>(SCIENCE_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Science }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Science, dictionary: module.dictionary }]),
 ));
 
 export function getScienceDictionary() {

@@ -1,3 +1,4 @@
+import { ComponentDictionaryContext } from "./componentDictionary";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useVersionSnapshot } from "@app/versioning/versions";
 import { getDictionary } from "@i18n/dictionaries";
@@ -76,7 +77,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
 /** For reusable UI that may render plain text outside the application provider. */
 export function useOptionalLang() {
-  return useContext(LanguageContext);
+  const language = useContext(LanguageContext);
+  const local = useContext(ComponentDictionaryContext);
+  return useMemo(() => {
+    if (!language || !local) return language;
+    const t = (key: DictKey) => local[key]?.[language.lang] ?? local[key]?.en ?? language.t(key);
+    const tr = (value: Localized) => {
+      const key = value && "translationKey" in value ? value.translationKey : undefined;
+      return typeof key === "string" && key in local ? t(key) : language.tr(value);
+    };
+    return { ...language, t, tr };
+  }, [language, local]);
 }
 
 export function useLang() {

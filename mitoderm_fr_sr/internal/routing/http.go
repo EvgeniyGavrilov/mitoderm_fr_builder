@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"sync"
+
+	"mitoderm.local/service/internal/projectconfig"
 )
 
 // Handler использует один mutex для чтения и записи внутри процесса.
@@ -24,13 +26,19 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	// Карта читается для каждой операции; некорректная конфигурация не включает fallback.
+	config, err := projectconfig.Load(h.root)
+	if err != nil {
+		http.Error(w, "Cannot read project config", 500)
+		return
+	}
 	root, err := os.OpenRoot(h.root)
 	if err != nil {
 		http.Error(w, "Cannot open frontend", 500)
 		return
 	}
 	defer root.Close()
-	state, err := read(root)
+	state, err := read(root, config.Paths.Routes)
 	if err != nil {
 		http.Error(w, "Cannot read routes", 500)
 		return
@@ -47,7 +55,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Invalid name or path", 400)
 			return
 		}
-		state, err = save(root, state, request)
+		state, err = save(root, config.Paths.Routes, state, request)
 		if err != nil {
 			http.Error(w, err.Error(), 409)
 			return

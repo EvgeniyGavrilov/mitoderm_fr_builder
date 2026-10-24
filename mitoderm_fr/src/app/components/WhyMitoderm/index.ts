@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const WhyMitoderm = createVersionedComponent<VersionedProps<typeof v1.WhyMitoderm>>(WHY_MITODERM_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.WhyMitoderm }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.WhyMitoderm, dictionary: module.dictionary }]),
 ));
 
 export function getWhyMitodermDictionary() {

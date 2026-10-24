@@ -4,20 +4,44 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/agentcontext"
+	"mitoderm.local/service/internal/projectconfig"
 	"os"
-	"path/filepath"
+	"regexp"
+	"strings"
 )
 
 // copyTemplate переносит файлы без изменения содержимого в план новой папки.
 // Запись плана на диск остаётся отдельным следующим этапом.
 func copyTemplate(frontendRoot, id string) (map[string]string, error) {
-	root := "src/app/components/" + id + "/"
+	config, err := projectconfig.Load(frontendRoot)
+	if err != nil {
+		return nil, err
+	}
+	return copyConfiguredTemplate(frontendRoot, id, config)
+}
+
+// Шаблон и целевая папка определяются картой, а не содержимым запроса браузера.
+func copyConfiguredTemplate(frontendRoot, id string, config projectconfig.Config) (map[string]string, error) {
+	destination := config.Paths.ComponentsRoot + "/" + id + "/"
 	files := make(map[string]string)
 	if frontendRoot == "" {
 		return nil, fmt.Errorf("не задан корень frontend")
 	}
-	template := os.DirFS(filepath.Join(frontendRoot, "templates", "component"))
-	err := fs.WalkDir(template, ".", func(path string, entry fs.DirEntry, walkErr error) error {
+	project, err := os.OpenRoot(frontendRoot)
+	if err != nil {
+		return nil, err
+	}
+	defer project.Close()
+	if err := checkNoSymlinks(project, config.Paths.ComponentTemplate); err != nil {
+		return nil, err
+	}
+	template, err := project.OpenRoot(config.Paths.ComponentTemplate)
+	if err != nil {
+		return nil, err
+	}
+	defer template.Close()
+	err = fs.WalkDir(template.FS(), ".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -27,21 +51,33 @@ func copyTemplate(frontendRoot, id string) (map[string]string, error) {
 		if entry.IsDir() {
 			return nil
 		}
-		content, err := fs.ReadFile(template, path)
+		content, err := template.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		files[root+path] = string(content)
+		files[destination+path] = string(content)
 		return nil
 	})
 	if err != nil {
 		return nil, err
+	}
+	// Производные поля контекста шаблона привязываются к новой сущности.
+	for file, content := range files {
+		relative := strings.TrimPrefix(file, destination)
+		parts := strings.Split(relative, "/")
+		if len(parts) == 2 && parts[1] == config.EntityFiles.AgentContext && regexp.MustCompile(`^v[1-9][0-9]*$`).MatchString(parts[0]) {
+			data, err := agentcontext.Rebind([]byte(content), id, parts[0])
+			if err != nil {
+				return nil, err
+			}
+			files[file] = string(data)
+		}
 	}
 	// Единственный создаваемый файл — метаданные, а не сгенерированный TSX.
 	identity, err := json.MarshalIndent(map[string]string{"id": id}, "", "  ")
 	if err != nil {
 		return nil, err
 	}
-	files[root+"identity.json"] = string(identity) + "\n"
+	files[destination+"identity.json"] = string(identity) + "\n"
 	return files, nil
 }

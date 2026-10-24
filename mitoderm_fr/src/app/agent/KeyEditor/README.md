@@ -23,3 +23,8 @@ Figma и не запускает функции. Для Figma сервер ра�
 Enter/Shift+Enter вставляют перенос; отправка — кнопкой «Отправить». Undo/Redo,
 clipboard, IME и атомарные ключи остаются в useKeyEditor/model/dom. Disabled отключает
 ввод и кнопки вставки. Внешняя очистка draft сбрасывает историю редактора.
+
+<!-- docs-nav:start -->
+[Родительский раздел](../README.md)
+
+<!-- docs-nav:end -->

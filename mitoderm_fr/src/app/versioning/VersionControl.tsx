@@ -1,3 +1,6 @@
+import { placementScope, useComponentPlacement } from "./ComponentPlacement";
+import { placementSelection } from "./placementSelection";
+import { getVersionOverrides } from "./versions";
 import { ComponentDelete } from "./ComponentDelete";
 import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
@@ -13,8 +16,13 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
   const id = useId();
   const { tr } = useLang();
   const snapshot = useVersionSnapshot();
-  const selected = selectVersion(componentId, Object.fromEntries(versions.map(version => [version, version])), snapshot).version;
-  const differsFromDefault = selected !== getDefaultVersion(componentId, snapshot);
+  const placement = useComponentPlacement(componentId);
+  const scope = placementScope(componentId, placement);
+  const [confirmedPlacement, setConfirmedPlacement] = useState<string | null>(null);
+  const fallback = selectVersion(componentId, Object.fromEntries(versions.map(version => [version, version])), snapshot).version;
+  const selected = placementSelection(fallback, versions, getVersionOverrides()[scope] ?? placement?.version);
+  const savedVersion = placement ? confirmedPlacement ?? placement.version ?? getDefaultVersion(componentId, snapshot) : getDefaultVersion(componentId, snapshot);
+  const differsFromDefault = selected !== savedVersion;
   const [saving, setSaving] = useState(false);
   const [saveAccepted, setSaveAccepted] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -48,10 +56,10 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
     setSaving(true);
     setSaveError(false);
     try {
-      const response = await editorFetch("/ui-builder/component-version", {
+      const response = await editorFetch(placement ? "/ui-builder/components/placements/version" : "/ui-builder/component-version", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ component: componentId, version: selected }),
+        body: JSON.stringify(placement ? { componentId, sourceVersion: savedVersion, version: selected, placement: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: confirmedPlacement ?? placement.version ?? "" } } : { component: componentId, version: selected }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const saved: unknown = await response.json();
@@ -61,7 +69,8 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         throw new Error("Unexpected saved version");
       }
       setSaveAccepted(true);
-      acceptSavedVersion(componentId, selected);
+      if (placement) setConfirmedPlacement(selected);
+      else acceptSavedVersion(componentId, selected);
     } catch {
       setSaveError(true);
     } finally {
@@ -151,7 +160,8 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         onChange={(event) => {
           setSaveError(false);
           setSaveAccepted(false);
-          setComponentVersion(componentId, event.target.value || null);
+          setComponentVersion(scope, event.target.value || null);
+          setSaveAccepted(false);
         }}
         className="focus-ring rounded border px-3 py-2"
         style={{ backgroundColor: "var(--mito-black)", color: "var(--mito-gold)", borderColor: "var(--mito-hairline-cream)" }}
@@ -179,7 +189,7 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         {tr(L("Could not save the version. Try again.", "Не удалось сохранить версию. Повторите попытку.", "לא ניתן לשמור את הגרסה. נסו שוב."))}
       </span>}
       </div>}
-      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: selected } }))}><Bot size={18} /></button>
+      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: selected, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: confirmedPlacement ?? placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
       {onClose && <button type="button" className="focus-ring version-control-close"
         aria-label={`${tr(L("Close version selection", "Закрыть выбор версии", "סגירת בחירת גרסה"))}: ${componentId}`}
         onClick={onClose}><X size={18} aria-hidden="true" /></button>}

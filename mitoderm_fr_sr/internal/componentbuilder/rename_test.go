@@ -10,6 +10,7 @@ import (
 func renameFixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
 	files := map[string]string{
 		versionsPath: `{"component_old":"v2","Footer":"v4"}`,
 		listPath:     `[{"key":"component_old","componentId":"component_old","label":"My section"}]`,

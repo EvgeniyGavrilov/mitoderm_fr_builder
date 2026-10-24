@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const ProductSpotlight = createVersionedComponent<VersionedProps<typeof v1.ProductSpotlight>>(PRODUCT_SPOTLIGHT_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.ProductSpotlight }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.ProductSpotlight, dictionary: module.dictionary }]),
 ));
 
 export function getProductSpotlightDictionary() {

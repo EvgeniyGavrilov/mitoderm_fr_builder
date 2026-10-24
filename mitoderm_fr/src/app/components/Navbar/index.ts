@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const Navbar = createVersionedComponent<VersionedProps<typeof v1.Navbar>>(NAVBAR_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Navbar }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Navbar, dictionary: module.dictionary }]),
 ));
 
 export function getNavbarDictionary() {

@@ -1,0 +1,48 @@
+.MyNewComponent1-v7 {
+  min-height: 640px;
+  background: var(--mito-black);
+  color: var(--mito-cream);
+}
+.MyNewComponent1-v7__scene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; perspective: 1000px; }
+.MyNewComponent1-v7__halo { position: absolute; inset: -20%; background: var(--mito-halo-gold); opacity: .5; pointer-events: none; }
+.MyNewComponent1-v7__orbit {
+  position: absolute; width: 960px; height: 960px; left: calc(50% - 480px); top: calc(50% - 480px);
+  border: 2px solid var(--mito-gold-rim); border-radius: 50%;
+}
+.MyNewComponent1-v7__orbit--one { transform: rotateZ(-28deg) rotateX(68deg); }
+.MyNewComponent1-v7__orbit--two { transform: rotateZ(34deg) rotateX(72deg); opacity: .45; width: 1160px; height: 1160px; left: calc(50% - 580px); top: calc(50% - 580px); }
+.MyNewComponent1-v7__sphere {
+  position: absolute; border-radius: 50%;
+  width: var(--bubble-size); height: var(--bubble-size);
+  border: 1px solid var(--mito-gold-line);
+  background: radial-gradient(ellipse at 30% 24%, color-mix(in srgb, var(--mito-gold-soft) 5%, transparent) 0%, transparent 22%),
+    radial-gradient(circle at center, transparent 58%, color-mix(in srgb, var(--mito-gold) 6%, transparent) 80%, var(--mito-gold-line) 96%, transparent 100%);
+  animation: MyNewComponent1-v7-float 6s ease-in-out infinite alternate;
+}
+.MyNewComponent1-v7__sphere--one { --bubble-size: 80px; left: 6%; top: 16%; }
+.MyNewComponent1-v7__sphere--two { --bubble-size: 100px; right: 5%; bottom: 12%; animation-delay: -6s; }
+.MyNewComponent1-v7__sphere--three { --bubble-size: 32px; right: 19%; top: 13%; animation-delay: -3s; }
+.MyNewComponent1-v7__sphere--four { --bubble-size: 48px; left: 22%; top: 8%; animation-delay: -2s; }
+.MyNewComponent1-v7__sphere--five { --bubble-size: 60px; right: 8%; top: 35%; animation-delay: -5s; }
+.MyNewComponent1-v7__sphere--six { --bubble-size: 24px; left: 12%; top: 54%; animation-delay: -1s; }
+.MyNewComponent1-v7__sphere--seven { --bubble-size: 42px; left: 25%; bottom: 9%; animation-delay: -4s; }
+.MyNewComponent1-v7__sphere--eight { --bubble-size: 28px; right: 30%; bottom: 6%; animation-delay: -7s; }
+.MyNewComponent1-v7__sphere--nine { --bubble-size: 54px; left: 3%; bottom: 15%; animation-delay: -3.5s; }
+.MyNewComponent1-v7__content { z-index: 1; padding-block: 20px; background: transparent; }
+.MyNewComponent1-v7__eyebrow { margin: 0 0 28px; font-family: var(--font-body); font-size: .7rem; letter-spacing: .25em; color: var(--mito-gold-soft); }
+.MyNewComponent1-v7__title { margin: 0; max-width: 760px; font-family: var(--font-display); font-size: clamp(2.7rem, 5.5vw, 5.5rem); font-weight: 400; line-height: 1.06; text-wrap: balance; }
+.MyNewComponent1-v7__divider { width: 64px; height: 1px; margin-block: 30px; background: var(--mito-gold); }
+.MyNewComponent1-v7__description { margin: 0; max-width: 510px; color: var(--mito-text-soft); font-family: var(--font-body); font-size: 1rem; line-height: 1.8; text-wrap: pretty; }
+@keyframes MyNewComponent1-v7-float { from { transform: translate3d(-12px, -24px, 0) rotate(-6deg); } to { transform: translate3d(18px, 30px, 0) rotate(8deg); } }
+@media (max-width: 639px) {
+  .MyNewComponent1-v7 { min-height: 560px; }
+  .MyNewComponent1-v7__sphere { width: calc(var(--bubble-size) * .7); height: calc(var(--bubble-size) * .7); }
+  .MyNewComponent1-v7__orbit { opacity: .3; }
+  .MyNewComponent1-v7__eyebrow { font-size: .65rem; letter-spacing: .16em; }
+}
+@media (prefers-reduced-motion: reduce) { .MyNewComponent1-v7__sphere { animation: none; } }
+
+.MyNewComponent1-v7__particles { position: absolute; inset: 0; pointer-events: none; mask-image: linear-gradient(transparent, black 15%, black 85%, transparent); }
+.MyNewComponent1-v7__particles canvas { display: block; width: 100%; height: 100%; }
+.MyNewComponent1-v7__orbit { opacity: .3; }
+.MyNewComponent1-v7__orbit--two { opacity: .16; }

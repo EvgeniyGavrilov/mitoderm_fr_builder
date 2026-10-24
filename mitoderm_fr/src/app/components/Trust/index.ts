@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const Trust = createVersionedComponent<VersionedProps<typeof v1.Trust>>(TRUST_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Trust }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Trust, dictionary: module.dictionary }]),
 ));
 
 export function getTrustDictionary() {

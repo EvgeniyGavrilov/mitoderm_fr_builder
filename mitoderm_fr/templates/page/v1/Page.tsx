@@ -11,6 +11,7 @@ type Block = {
   label: string;
   props: Record<string, unknown>;
   hidden?: boolean;
+  version?: string;
 };
 const pageBlocks: readonly Block[] = blocks;
 // При создании v2 изменить версию в этом пути вместе с регистрацией index.ts.
@@ -34,7 +35,7 @@ export function Page() {
           {(() => {
             const Component = componentRegistry[block.componentId];
             // JSON может обновиться на один HMR-цикл раньше нового модуля.
-            return Component ? createElement(Component, block.props) : null;
+            return Component ? createElement(Component, { ...block.props, __placement: { sourceFile, blockKey: block.key, componentId: block.componentId, version: block.version } }) : null;
           })()}
           <ComponentBuilder
             sourceFile={sourceFile}

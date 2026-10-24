@@ -1,6 +1,5 @@
 # CTA v2: контракт и проверка
 
-Repository `mitoderm_fr`; base commit `a64aa72092fc7b5e619f526a3a113ad78eb8db5f`.
 ComponentId `CTA`, новая версия v2 на основе v1; область — дизайн и доступность формы.
 Потребитель `Home/v1/Home.tsx` помещает CTA последним внутри main; `Root.tsx`
 рендерит Footer непосредственно после main. Preview `/#contact`, `dev:versions`,
@@ -40,30 +39,12 @@ Email пользователя не является контентом и не 
 Для confirmed fixture введите `clinic@example.com` и отправьте форму в view mode;
 реального запроса не происходит. Полноценное сохранение drafts редактором ещё отсутствует.
 
-## Переход к Footer v4
+## Освещение
 
-CTA рисует верхние части сфер и орбит с координатами, привязанными к собственному
-нижнему краю. Footer продолжает их в своей системе координат. Логические start/end
-сохраняют положение относительно языка. Нет селекторов Footer, sibling overrides,
-отрицательных отступов секции или наложения поверх футера.
-Анимации независимы, но имеют одинаковую скорость; поздний mount и focus-пауза
-могут сдвигать фазу свечения. Палитра и геометрия границы не зависят от состояния формы.
+Текущий общий слой — SharedLighting.css, подключённый Root. Не возвращать независимую
+синхронизацию градиентов CTA и Footer. Расположение декора проверять по текущему CSS.
 
-## Проверки 2026-09-26
+<!-- docs-nav:start -->
+[Родительский раздел](../GUIDELINE.md)
 
-- Unit/integration/translation: 63 теста в 5 файлах прошли (CTA v1/v2, Footer v4,
-  dictionary, translationCoverage). Включены invalid/empty/valid email, переводы,
-  сохранение ввода при смене языка, обе стороны переключения версий и inspection.
-- Build: `npm run build` успешен; Vite предупреждает о bundle >500 kB.
-- Visual: Chrome, реальная главная страница с CTA v2 и Footer v4, EN/RU/HE ×
-  320/390/768/1024/1440px. Во всех 15 случаях gap=0, overflow CTA/Footer=0.
-  Сняты desktop/mobile скриншоты, проверены RU/LTR и HE/RTL.
-- Motion: browser media emulation подтверждает animation:none при reduced motion;
-  без reduced motion transform свечения изменяется во времени.
-- Typecheck: не выполнен, в проекте отсутствует tsc. Build не заменяет typecheck.
-- Все 6 файлов Footer v4 сохранили исходные SHA-1; CSS футера не переопределяется.
-
-Артефакты текущей локальной проверки: `/private/tmp/mitoderm-cta-v2-preview/`:
-`en-1440.png`, `ru-1440.png`, `he-1440.png`, мобильные `*-390.png`, `results.json`.
-Скриншоты сняты с reduced motion, чтобы сравнивать одну и ту же геометрию.
-Zoom 400%, физический touch и все состояния на каждом viewport отдельно не проверены.
+<!-- docs-nav:end -->

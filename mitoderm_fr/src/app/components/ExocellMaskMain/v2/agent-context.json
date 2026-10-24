@@ -1,0 +1,9 @@
+{
+  "componentId": "ExocellMaskMain",
+  "version": "v2",
+  "componentPath": "ExocellMaskMain/v2",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
+  "prompts": [
+    "Three.js"
+  ]
+}

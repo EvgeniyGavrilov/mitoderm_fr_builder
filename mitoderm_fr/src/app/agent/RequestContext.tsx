@@ -7,6 +7,7 @@ import type { BuilderContext } from "../versioning/ComponentBuilder/context";
 export type AgentOpenContext = {
   componentId?: string;
   version?: string;
+  owner?: { sourceFile: string; blockKey: string; expectedVersion?: string };
   builder?: BuilderContext;
   index?: number;
   before?: string;
@@ -20,6 +21,7 @@ export type RequestContextData = {
   componentPath: string | null;
   guidelinePath: string;
   prompts: string[];
+  owner?: { sourceFile: string; blockKey: string; expectedVersion?: string };
   placement?: BuilderContext | { index?: number; before?: string; after?: string };
 };
 
@@ -35,6 +37,7 @@ export function createRequestContext(detail: AgentOpenContext): RequestContextDa
     componentId, version, componentPath: validPath ? `${componentId}/${version}` : null,
     guidelinePath: "src/app/components/GUIDELINES.md", prompts: [],
     ...(placement ? { placement } : {}),
+    ...(detail.owner ? { owner: detail.owner } : {}),
   };
 }
 

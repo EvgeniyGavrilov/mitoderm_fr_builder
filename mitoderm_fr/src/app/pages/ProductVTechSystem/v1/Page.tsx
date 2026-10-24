@@ -44,6 +44,7 @@ export function Page() {
             const Component = componentRegistry[block.componentId];
             // Во время HMR JSON может обновиться раньше нового модуля.
             return Component ? createElement(Component, {
+              __placement: { sourceFile: sourceFile, blockKey: block.key, componentId: block.componentId, version: (block as { version?: string }).version },
               ...block.props,
               ...(block.dataSource ? dataSources[block.dataSource] : {}),
             }) : null;

@@ -1,93 +1,37 @@
-# MyNewComponent1 — чёрно-золотая секция v1
+# MyNewComponent1
 
-## Текущая реализация
+## Назначение и контракт
 
-Версия v1 наполнена без изменения публичного API: Component не принимает props.
-Потребитель — Home через registry и components-list.json; положение между
-SpotlightImageMask и Intro сохранено. ID и default версии не менялись.
-Текст расположен по центру по обеим осям, остаётся в потоке и переносится.
-Три поля EditableText: MyNewComponent1.eyebrow, MyNewComponent1.title,
-MyNewComponent1.description. Источник — Component.dict.ts, языки en/ru/he.
-До наполнения контентных полей не было; миграция существующих ключей не требуется.
+Декоративная секция с текстом, CSS-сферами и версиями из index.ts. Вариант с three.js добавляет canvas с частицами; CSS/DOM остаются fallback. Нет обязательных props.
 
-Фон — изолированные CSS-орбиты в перспективе и сферы с объёмным освещением.
-Декорации aria-hidden, pointer-events:none, не выходят за границы секции.
-Цвета и шрифты используют токены темы; новых зависимостей нет.
-На ширине до 640px сферы уменьшены, с 1024px меняется их положение.
-Высота минимальная, длинный текст увеличивает секцию; центрирование совместимо с RTL.
-prefers-reduced-motion отключает движение сфер. Текст всегда видим без анимации.
+## Особенности проверки
 
-Проверки: Component.test.tsx — переключение всех текстов en/ru/he/en,
-семантический h2 и скрытие декораций от accessibility tree.
-Preview: /, props {}, v1; визуально проверить 320/390/768/1024/1440px и Ctrl+E.
+Сохранить источник трёх текстовых блоков, responsive/RTL и reduced motion. Для GPU-слоя проверять cleanup и отсутствие canvas в accessibility tree. preview-fixtures/content-migration — данные сценариев, не доказательство готового CMS.
 
-Это независимая копия шаблона. ID экземпляра находится в identity.json и совпадает
-с именем папки, ключом списка страницы и ключом component-versions.json.
-Не менять ID побочно при смене дизайна. Техническое переименование требует
-отдельной согласованной операции обновления всех ссылок.
+## Источники
 
-Публичный экспорт Component одинаков у всех копий: модули из разных папок
-не конфликтуют. Реестр импортирует их под разными локальными именами.
-Отображаемая подпись label отделена от технического ID.
+ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-AI редактирует только копию, не исходный шаблон. Сначала прочитать
-src/app/versioning/ComponentBuilder/README.md. Добавлять текст через EditableText,
-ключи перевода с namespace ID из identity.json, значения через L(en, ru, he).
-До добавления текста словарь пуст: две копии не создают дубликаты ключей.
-Сохранить экспорт Component, getDictionary, getVersions и совместимость props.
+- [v1/Component.css](v1/Component.css)
+- [v1/Component.dict.ts](v1/Component.dict.ts)
+- [v1/Component.tsx](v1/Component.tsx)
+- [v2/Component.css](v2/Component.css)
+- [v2/Component.dict.ts](v2/Component.dict.ts)
+- [v2/Component.tsx](v2/Component.tsx)
+- [v2/ParticleBackground.tsx](v2/ParticleBackground.tsx)
+- [v2/particleScene.ts](v2/particleScene.ts)
 
-Если свет должен покрывать соседнюю секцию, создавать один отдельный декоративный
-слой в компоненте-владельце, выходящий за его границы. Не дублировать градиенты и
-анимации в соседях. Перед реализацией прочитать раздел «Единый свет между соседними
-секциями» в src/app/components/GUIDELINES.md: правила clipping, z-index, адаптивности
-и визуальных проверок обязательны. При необходимости использовать общую обёртку
-с одним слоем. Смена версии соседа не должна создавать шов или обрезать свечение.
+Прямые внешние импорты: `react`, `three`. Версии пакетов — в package.json/lock-файле.
 
-## Имена файлов
+Локальные тесты:
 
-Сначала прочитать src/app/components/COMPONENT_LIFECYCLE.md. В каждой версии сохранять
-Component.tsx, Component.css, Component.dict.ts и Component.test.tsx.
-Экспорт реализации — Component; публичный экспорт index.ts — также Component.
-Не переименовывать эти файлы по назначению секции. CSS импортируется как
-./Component.css, тест импортирует ./Component. При наполнении заменить тест
-пустой секции проверками нового поведения.
+- [Component.test.tsx](Component.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
+- [v2/Component.test.tsx](v2/Component.test.tsx)
+- [v2/ParticleBackground.test.tsx](v2/ParticleBackground.test.tsx)
+- [v2/particleScene.test.ts](v2/particleScene.test.ts)
 
-## v2 — частицы three.js
+<!-- docs-nav:start -->
+[Родительский раздел](../GUIDELINES.md)
 
-Основа: v1, base commit `0d03117f5cd3c4c0447473bc560073d9548bef72`.
-Публичный контракт v1 → v2: props отсутствуют → отсутствуют; callbacks, refs,
-controlled state и обязательных данных нет. Все публичные экспорты сохранены.
-v1 остаётся default; v2 доступна через общий выбор версии. Порядок Home проверен:
-spotlight → MyNewComponent1 → intro; вставка и изменение списка не нужны.
-Отдельной ссылки на Figma-шаблон этого компонента нет; композиция взята из v1.
-
-Сохранены CSS-сферы, орбиты, центрированный контент, responsive/RTL и три EditableText.
-Словарь v2 совместим с v1; ключи, значения en/ru/he и blockId не меняются.
-Карта миграции — v2/content-migration.json (документ будущего редактора).
-Preview — /, props {}; матрица обеих версий — preview-fixtures.json.
-
-Декоративный canvas добавляет золотой объёмный ореол с мягким мерцанием.
-Слой принадлежит только секции, aria-hidden, pointer-events:none, под текстом;
-свет не покрывает соседей. CSS изолирован namespace MyNewComponent1-v2.
-three.js 0.180.0 загружается отдельным chunk после mount v2; @types/three — dev dependency.
-Контракт mountParticleScene(host): teardown; реализация отделена от React-потребителя.
-На mobile 900 частиц, desktop 2200; DPR ограничен 1.5, размер отслеживает ResizeObserver.
-При reduced motion сцена статична, при скрытой вкладке/вне viewport RAF остановлен.
-Изменения системной настройки учитываются без перезагрузки. Потеря WebGL-контекста
-приостанавливает эффект, восстановление возобновляет; недоступный WebGL/ошибка chunk
-оставляют CSS-фон и текст. Unmount и переключение версии освобождают геометрию,
-материал, renderer, WebGL-контекст, observers, RAF и listeners.
-
-Тесты: v2/Component.test.tsx — en/ru/he/en, heading, aria-hidden;
-Component.test.tsx — публичная обёртка v1 → v2 → v1 с сохранением языка;
-v2/particleScene.test.ts — resize, animation, reduced motion, visibility,
-context loss/recovery, WebGL fallback, очистка ресурсов. GPU рендерер замокан:
-эти тесты не подтверждают качество картинки или компиляцию shader в браузере.
-
-Проверки реализации (2026-10-14): 78 тестов в 9 файлах прошли, включая dictionary,
-editableTranslationKeys, translationCoverage и VersionedComponent; npm run build прошёл.
-Полный tsc остановился на существующих синтаксических ошибках в
-src/imports/pasted_text/lithos-hero-section*.tsx. Изолированная проверка типов
-particleScene/ParticleBackground и их тестов выполнена отдельно.
-Визуальная проверка, screenshots и реальная компиляция WebGL shader не выполнены:
-browser runner в окружении отсутствует. Проверить preview-матрицу вручную.
+<!-- docs-nav:end -->

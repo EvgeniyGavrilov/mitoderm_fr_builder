@@ -1,0 +1,13 @@
+{
+  "componentId": "MyNewComponent1",
+  "instanceId": "MyNewComponent1",
+  "fromVersion": "v1",
+  "toVersion": "v2",
+  "locales": ["en", "ru", "he"],
+  "fields": [
+    {"blockId": "eyebrow", "source": "dictionary", "from": "MyNewComponent1.eyebrow", "to": "MyNewComponent1.eyebrow"},
+    {"blockId": "title", "source": "dictionary", "from": "MyNewComponent1.title", "to": "MyNewComponent1.title"},
+    {"blockId": "description", "source": "dictionary", "from": "MyNewComponent1.description", "to": "MyNewComponent1.description"}
+  ],
+  "removedFields": []
+}

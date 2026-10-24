@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const Philosophy = createVersionedComponent<VersionedProps<typeof v1.Philosophy>>(PHILOSOPHY_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Philosophy }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Philosophy, dictionary: module.dictionary }]),
 ));
 
 export function getPhilosophyDictionary() {

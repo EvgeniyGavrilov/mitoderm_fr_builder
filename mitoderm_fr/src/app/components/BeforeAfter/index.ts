@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const BeforeAfter = createVersionedComponent<VersionedProps<typeof v1.BeforeAfter>>(BEFORE_AFTER_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.BeforeAfter }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.BeforeAfter, dictionary: module.dictionary }]),
 ));
 
 export function getBeforeAfterDictionary() {

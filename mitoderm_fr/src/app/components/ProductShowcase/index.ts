@@ -13,13 +13,13 @@ const versions = () => ({
 });
 
 export const LineHeader = createVersionedComponent<VersionedProps<typeof v1.LineHeader>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.LineHeader }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.LineHeader, dictionary: module.dictionary }]),
 ));
 export const LineFootnote = createVersionedComponent<VersionedProps<typeof v1.LineFootnote>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.LineFootnote }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.LineFootnote, dictionary: module.dictionary }]),
 ));
 export const ProductShowcase = createVersionedComponent<VersionedProps<typeof v1.ProductShowcase>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.ProductShowcase }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.ProductShowcase, dictionary: module.dictionary }]),
 ));
 
 export function getProductShowcaseDictionary() {

@@ -1,178 +1,57 @@
-Общий запуск frontend и Go-сервиса: [README репозитория](../README.md).
+# Frontend Mitoderm
 
+React + TypeScript + Vite. Точные версии и команды — в [package.json](package.json)
+и lock-файле. Общий запуск двух приложений описан в родительском README.
 
-  # Design modern website for mitoderm.com
+Команды из этой папки:
 
-  This is a code bundle for Design modern website for mitoderm.com. The original project is available at https://www.figma.com/design/2cPYbQWBx2qn4rUl9TSxE1/Design-modern-website-for-mitoderm.com.
-
-  ## Running the code
-
-  Run `npm i` to install the dependencies.
-
-  Run `npm run dev` to start the development server.
-
-## Версии компонентов и страниц
-
-Общая обёртка `src/app/versioning/VersionedComponent.tsx` выбирает реализацию
-по версии из `localStorage`. Внешний импорт остаётся стабильным:
-`import { BeforeAfter } from "@components/BeforeAfter"`.
-
-Для переключения в работающем приложении используйте общий API:
-
-```ts
-import { setComponentVersion } from "@app/versioning/versions";
-
-setComponentVersion("BeforeAfter", "v2"); // После регистрации v2 в index.ts
-setComponentVersion("BeforeAfter", null); // Вернуться к версии по умолчанию
+```sh
+npm ci
+npm run dev
+npm run dev:versions
+npm test
+npm run build
 ```
 
-Настройки сохраняются под ключом `mitoderm-component-versions`, например
-`{"BeforeAfter":"v2","Footer":"v1"}`. API сразу уведомляет текущую вкладку;
-другие вкладки обновляются через событие `storage`. Прямой `localStorage.setItem`
-в текущей вкладке не отправляет такое событие — для переключения используйте API.
-Недоступная версия или повреждённые настройки приводят к выбору `defaultVersion`.
-Если запись в localStorage запрещена, переключение работает до перезагрузки страницы.
+`dev` — сайт, `dev:versions` — инструменты редактора после JWT-входа.
+Сборка находится в dist, dev-прокси не включается в неё.
 
-Сейчас зарегистрированы реализации `v1`. Чтобы добавить `v2`, создайте рядом
-каталог с реализацией, словарём и тестами, затем дополните реестр в `index.ts`:
+## Карта разделов
 
-```ts
-import * as v2 from "./v2/BeforeAfter";
-import { beforeAfterDictionary as v2Dictionary } from "./v2/BeforeAfter.dict";
+- [Правила изменений](AGENTS.md): тесты до поведения, небольшие заменяемые контракты.
+- [Компоненты](src/app/components/GUIDELINES.md): стиль, props и локализация.
+- [Страницы](src/app/pages/AGENTS.md): композиция и данные владельца.
+- [Runtime версий](src/app/versioning/README.md): preview, Confirm, выделение.
+- [Роутинг](src/app/routing/README.md): URL → Page и дерево навигации.
+- [Чат](src/app/agent/README.md): аккаунты и источники контекста.
+- [Конфигурации](src/app/config/README.md): действующая карта и будущие паспорта.
 
-const versions = () => ({
-  v1: { ...v1, dictionary: beforeAfterDictionary },
-  v2: { ...v2, dictionary: v2Dictionary },
-});
-```
+## Разработка
 
-`createVersionedComponent` использует общую обёртку, а `getBeforeAfterDictionary`
-возвращает словарь выбранной версии. Компонент и переводы обновляются вместе;
-выбранный язык сохраняется. При смене версии состояние её реализации сбрасывается.
-Несколько экземпляров одного компонента переключаются вместе. Вспомогательные
-экспорты `LineHeader` и `LineFootnote` используют настройку `ProductShowcase`.
+Публичные импорты идут через aliases из vite.config.ts/tsconfig.json и index.ts сущности.
+LanguageProvider уже установлен над приложением; не маскировать ошибки локальными копиями.
+Общие данные товаров находятся в data, UI-тексты — в словарях своих компонентов.
+Перед переносом секции проверить её props, ссылки, метаданные, языки и тесты.
 
-Сохраняйте совместимость props, публичных экспортов и общих ключей переводов.
-Тесты версии импортируют соседнюю реализацию напрямую. Полнота переводов
-проверяется для всех версий, уникальность ключей — для выбранных словарей.
-Базовые UI-примитивы в `components/ui` остаются общей библиотекой.
+Шаблоны находятся в templates. Создание компонента выполняет Go, а создание страницы
+сервером пока не реализовано. Новую страницу подключают к URL отдельной операцией.
+Атрибуция исходного дизайна и ресурсов сохранена отдельно.
 
-## Тестирование переводов
+<!-- docs-nav:start -->
+[Родительский раздел](../README.md)
 
-Установлены Vitest 3, jsdom 26, React/DOM Testing Library, jest-dom, user-event
-и @babel/parser. Версии фиксируются в package-lock.json; установка — `npm ci`.
+Дочерние документы:
 
-### Запуск
-
-- `npm test` — все тесты один раз.
-- `npm run test:i18n` — тесты переводов компонентов, страниц, данных и механизма проверки ключей.
-- `npm test -- src/app/components/Footer/v1/Footer.test.tsx` — только Footer v1, включая сверку его ключей.
-- `npm run test:watch -- src/app/components/Footer.test.tsx` — работа над Footer с автоперезапуском.
-- `npm test -- src/app/pages/Specialists.test.tsx` — только страница специалистов.
-
-Для изолированной работы выбирайте целый файл. Проверка полноты в `afterAll`
-собирает результаты всех сценариев файла: фильтрация одного `it` через `-t`
-может закономерно оставить ключи других сценариев непроверенными.
-Команда `npm run build` не запускает тесты; автоматизация CI отдельно не настроена.
-
-### Организация файлов
-
-Рядом с каждым компонентом верхнего уровня и каждой страницей находится собственный
-`Component.test.tsx`: Footer, Navbar, CTA, ProductCategories, ProductShowcase,
-TechExplainer и остальные. Старый общий `translations.test.tsx` удалён.
-Экспортируемые из ProductShowcase компоненты LineHeader и LineFootnote имеют свои
-`LineHeader.test.tsx` и `LineFootnote.test.tsx`; закрытые внутренние компоненты
-проверяются через их родительский компонент.
-
-- `vitest.config.ts` объединяет конфигурацию Vite с jsdom, общим setup и маской
-  `src/**/*.test.{ts,tsx}`. Число рабочих процессов ограничено двумя.
-- `src/test/setup.ts` подключает DOM-матчеры, очищает DOM/хранилище и подменяет
-  отсутствующие в jsdom API размеров, canvas и прокрутки.
-- `src/test/renderWithLanguage.tsx` создаёт MemoryRouter, настоящий LanguageProvider,
-  отдельный настоящий LanguageSwitcher и проверяемый компонент.
-- `src/test/translationChecks.ts` содержит DOM-проверки, цикл EN → RU → HE → EN
-  без повторного монтирования и итоговую сверку ключей для каждого файла.
-- `src/test/translationKeys.ts` разбирает TSX через Babel: извлекает строковые
-  ключи из вызовов, массивов и объектов, разворачивает шаблонные семейства ключей.
-  Комментарии не учитываются.
-- `src/test/translationKeys.test.ts` проверяет сам анализатор, включая неизвестные
-  ключи, комментарии и динамические шаблоны.
-- `src/test/translationCoverage.test.ts` обнаруживает компоненты и страницы и
-  проверяет наличие соседнего теста и подключения сверки ключей.
-- `src/app/i18n/dictionary.test.ts` проверяет непустые переводы словаря и данных EN/RU/HE.
-- `src/app/i18n/i18n.test.tsx` проверяет t/tr, сохранение/восстановление языка,
-  неподдерживаемый сохранённый язык, html.lang и html.dir.
-
-### Как проверяется полнота ключей
-
-В каждом тестовом файле исходник компонента импортируется как текст через `?raw`:
-
-```tsx
-import source from "./Footer.tsx?raw";
-const checks = translationChecks("Footer", source);
-```
-
-Требуемые ключи берутся из исходного TSX, независимо от списка ожиданий теста.
-Например, ключи массива legal в Footer также входят в этот перечень.
-Ключ отмечается проверенным только после успешной DOM-проверки на конкретном языке:
-
-```tsx
-await languageCycle(view, (lang) => {
-  checks.role(view.target, lang, "footer.privacy", "link", "/privacy", 1);
-});
-```
-
-Здесь проверяются перевод доступного имени ссылки, href и количество ссылок.
-В конце файла `afterAll` требует успешную проверку каждого найденного ключа
-для EN, RU и HE. Отсутствие, например, проверки `footer.privacy` приводит
-к ошибке с перечислением `footer.privacy:en/ru/he`, даже если основной сценарий
-не содержит других ошибок.
-
-Есть проверки текста, ролей/доступных имён, placeholder, alt и meta description.
-Для текстов также проверяется исчезновение предыдущего перевода, если строки различаются
-и предыдущая не является частью новой. Для локализованных объектов данных используется
-`expectLocalized`, а полнота самих данных проверяется отдельно.
-
-Состояния, скрывающие отдельные ключи, проверяются отдельными сценариями:
-раскрытые категории, открытое мобильное меню, поиск с одним/нулём результатов,
-отправленная CTA, регистрация на событие, карточки без изображения и категории
-статей без kicker. Для отсутствующих в текущем контенте веток используются тестовые
-данные; функции переводов и компоненты не подменяются.
-
-### Добавление компонента или ключа
-
-1. Создайте рядом `Component.test.tsx` и подключите `translationChecks` к его исходнику.
-2. Монтируйте компонент через `renderWithLanguage`.
-3. В `languageCycle` перечислите явные DOM-ожидания для его ключей.
-4. Для условных ключей добавьте сценарий, открывающий соответствующее состояние.
-5. Запустите файл отдельно, затем общий набор.
-
-Наличие ключа в комментарии или простое чтение dictionary не засчитываются как DOM-проверка.
-Новый компонент верхнего уровня без своего теста обнаруживается инвентаризацией.
-
-### Границы проверки
-
-Проверяется покрытие ключей словаря, а не процент покрытия строк/ветвей JavaScript.
-Совпадающие тексты разных ключей и повторные вхождения одного ключа требуют
-осмысленно выбранных DOM-селекторов; сам анализатор не доказывает правильность каждого
-отдельного вхождения. Footer проверяется по именам конкретных ссылок и адресам.
-
-Анализатор рассчитан на применяемый в проекте стиль: строковые ключи с точками,
-прямые вызовы t и шаблоны вроде `tech.${group}.${suffix}`. Шаблоны консервативно
-разворачиваются во все соответствующие ключи словаря. Произвольное вычисление ключей
-через конкатенацию или импортированную функцию потребует расширить анализатор.
-Строки вида `word.word` считаются кандидатами в ключи, поэтому такой непереводимый
-литерал также может потребовать уточнения анализатора.
-
-Компоненты без ключей (Logo, декоративный SpotlightImageMask) проверяются на сохранение
-элементов при смене языка; HyphenText, PageHeader и ImageWithFallback — на передачу
-переведённых props. Общие примитивы из `components/ui` не включены в инвентаризацию:
-они не используют LanguageProvider и не содержат ключей нашего словаря.
-Захардкоженные строки без ключей не считаются автоматически переводами.
-
-jsdom не проверяет визуальную RTL-вёрстку, размеры, анимации, сетевую загрузку изображений
-или качество формулировок переводчика. Проверка ImageWithFallback касается передачи alt
-при успешном отображении; его существующая строка ошибки загрузки не локализована.
-
-Документация: [Vitest](https://vitest.dev/guide/),
-[React Testing Library](https://testing-library.com/docs/react-testing-library/setup/).
+- [AGENTS.md](AGENTS.md)
+- [ATTRIBUTIONS.md](ATTRIBUTIONS.md)
+- [guidelines/Guidelines.md](guidelines/Guidelines.md)
+- [integration/README.md](integration/README.md)
+- [src/app/agent/README.md](src/app/agent/README.md)
+- [src/app/components/GUIDELINES.md](src/app/components/GUIDELINES.md)
+- [src/app/config/README.md](src/app/config/README.md)
+- [src/app/pages/GUIDELINES.md](src/app/pages/GUIDELINES.md)
+- [src/app/routing/README.md](src/app/routing/README.md)
+- [src/app/versioning/README.md](src/app/versioning/README.md)
+- [src/imports/pasted_text/privacy-notice.md](src/imports/pasted_text/privacy-notice.md)
+- [templates/GUIDELINES.md](templates/GUIDELINES.md)
+<!-- docs-nav:end -->

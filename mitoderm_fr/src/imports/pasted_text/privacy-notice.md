@@ -78,3 +78,8 @@ We may update this notice; material changes are reflected in the "Last updated" 
 
 Contact
 Privacy questions, requests or to exercise a right: write to info@mitoderm.com. We will respond within 30 days.
+
+<!-- docs-nav:start -->
+[Родительский раздел](../../../README.md)
+
+<!-- docs-nav:end -->

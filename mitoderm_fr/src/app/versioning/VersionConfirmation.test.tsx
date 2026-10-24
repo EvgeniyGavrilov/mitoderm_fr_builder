@@ -85,3 +85,20 @@ it("preserves previews for other components when confirming without HMR",async()
  await view.user.selectOptions(screen.getByRole("combobox"),"v2");await view.user.click(screen.getByRole("button",{name:"Confirm version: Footer"}));
  await waitFor(()=>expect(getDefaultVersion(FOOTER_COMPONENT_ID)).toBe("v2"));expect(getVersionOverrides()).toEqual({Other:"v9"});
 });
+
+it("confirms a placement without changing the global recommendation",async()=>{
+ const {ComponentPlacementProvider}=await import("./ComponentPlacement");
+ applyVersionConfig({...configuredVersions,Footer:"v1"});
+ const fetchMock=vi.fn().mockResolvedValue(Response.json({component:"Footer",version:"v3"}));
+ vi.stubGlobal("fetch",fetchMock);
+ const value={sourceFile:"src/app/pages/Test/v1/Page/components-list.json",blockKey:"footer",componentId:"Footer",version:"v2"};
+ const view=renderWithLanguage(<ComponentPlacementProvider value={value}><VersionControl componentId="Footer" versions={["v1","v2","v3"]}/></ComponentPlacementProvider>);
+ expect(screen.getByRole("combobox")).toHaveValue("v2");
+ expect(screen.queryByRole("button",{name:"Confirm version: Footer"})).toBeNull();
+ await view.user.selectOptions(screen.getByRole("combobox"),"v3");
+ await view.user.click(screen.getByRole("button",{name:"Confirm version: Footer"}));
+ await waitFor(()=>expect(fetchMock).toHaveBeenCalledOnce());
+ expect(fetchMock.mock.calls[0][0]).toBe("/ui-builder/components/placements/version");
+ expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({componentId:"Footer",version:"v3",placement:{sourceFile:value.sourceFile,blockKey:"footer",expectedVersion:"v2"}});
+ expect(getDefaultVersion("Footer")).toBe("v1");
+});

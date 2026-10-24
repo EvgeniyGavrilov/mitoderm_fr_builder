@@ -14,7 +14,8 @@ const fixture = `[{"id":"site","label":"Root","path":"/","layoutId":"Root","chil
 func setup(t *testing.T) (*Handler, string) {
 	t.Helper()
 	root := t.TempDir()
-	path := filepath.Join(root, configPath)
+	writeRoutingConfig(t, root, legacyRoutesPath)
+	path := filepath.Join(root, legacyRoutesPath)
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		t.Fatal(err)
 	}

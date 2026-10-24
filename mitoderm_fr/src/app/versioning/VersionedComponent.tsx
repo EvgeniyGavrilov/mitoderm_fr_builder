@@ -1,10 +1,14 @@
+import { ComponentDictionaryContext } from "@i18n/componentDictionary";
+import type { Dictionary } from "@i18n/dictionary";
 import { createElement, type ComponentProps, type ComponentType, type ElementType } from "react";
-import { selectVersion, useVersionSnapshot } from "./versions";
+import { getVersionOverrides, selectVersion, useVersionSnapshot } from "./versions";
+import { ComponentPlacementProvider, placementScope, useComponentPlacement, type ComponentPlacement } from "./ComponentPlacement";
+import { placementSelection } from "./placementSelection";
 import { VersionControl } from "./VersionControl";
 import { VersionControlOverlay } from "./VersionControlOverlay";
 import { EditingAvailabilityProvider } from "./EditingContext";
 
-export type ComponentVersion<P extends object> = { Component: ComponentType<P> };
+export type ComponentVersion<P extends object> = { Component: ComponentType<P>; dictionary?: Dictionary };
 export type VersionedOptions = { showVersionControl?: boolean; showEditControl?: boolean };
 
 /** React infers unknown for functions without a props parameter. */
@@ -21,7 +25,10 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   showEditControl?: boolean;
 }) {
   const snapshot = useVersionSnapshot();
-  const selected = selectVersion(id, versions, snapshot);
+  const placement = useComponentPlacement(id);
+  const fallback = selectVersion(id, versions, snapshot);
+  const version = placementSelection(fallback.version, Object.keys(versions), getVersionOverrides()[placementScope(id, placement)] ?? placement?.version);
+  const selected = { version, value: versions[version] };
   const availableVersions = Object.keys(versions);
   // Each versioned component owns its editing policy. Disabling a page's
   // editor must not disable independently versioned blocks inside that page.
@@ -29,7 +36,9 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const showControl = showVersionControl && import.meta.env.DEV && import.meta.env.MODE === "versions";
   const implementation = (
     <EditingAvailabilityProvider value={editingEnabled}>
-      {createElement(selected.value.Component, { ...componentProps, key: selected.version })}
+      <ComponentDictionaryContext.Provider value={selected.value.dictionary}>
+        {createElement(selected.value.Component, { ...componentProps, key: selected.version })}
+      </ComponentDictionaryContext.Provider>
     </EditingAvailabilityProvider>
   );
   return showControl ? (
@@ -45,8 +54,10 @@ export function createVersionedComponent<P extends object>(
   versions: () => Record<string, ComponentVersion<P>>,
   options: VersionedOptions = {},
 ) {
-  function RuntimeComponent(props: P) {
-    return <VersionedComponent id={id} versions={versions()} componentProps={props} {...options} />;
+  function RuntimeComponent(props: P & { __placement?: ComponentPlacement }) {
+    const { __placement, ...implementationProps } = props;
+    const content = <VersionedComponent id={id} versions={versions()} componentProps={implementationProps as P} {...options} />;
+    return __placement ? <ComponentPlacementProvider value={__placement}>{content}</ComponentPlacementProvider> : content;
   }
   RuntimeComponent.displayName = `Versioned(${id})`;
   return RuntimeComponent;

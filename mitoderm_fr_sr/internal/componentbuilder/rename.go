@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/projectconfig"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -24,13 +25,20 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(currentID) {
 		return fmt.Errorf("некорректный текущий ID")
 	}
+	project, err := projectconfig.Load(frontendRoot)
+	if err != nil {
+		return err
+	}
 	root, err := os.OpenRoot(frontendRoot)
 	if err != nil {
 		return err
 	}
 	defer root.Close()
-	oldFolder := "src/app/components/" + currentID
-	newFolder := "src/app/components/" + newName
+	oldFolder := project.Paths.ComponentsRoot + "/" + currentID
+	newFolder := project.Paths.ComponentsRoot + "/" + newName
+	if err := checkNoSymlinks(root, oldFolder); err != nil {
+		return err
+	}
 	info, err := root.Lstat(oldFolder)
 	if err != nil {
 		return err
@@ -38,7 +46,7 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return fmt.Errorf("ожидалась папка компонента")
 	}
-	identity, err := root.ReadFile(oldFolder + "/identity.json")
+	identity, err := readList(frontendRoot, oldFolder+"/identity.json")
 	if err != nil {
 		return err
 	}
@@ -48,7 +56,7 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 	if json.Unmarshal(identity, &metadata) != nil || metadata.ID != currentID {
 		return fmt.Errorf("identity.json не соответствует папке")
 	}
-	config, err := root.ReadFile(versionsPath)
+	config, err := readList(frontendRoot, project.Paths.LegacyVersions)
 	if err != nil {
 		return err
 	}
@@ -59,7 +67,7 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 	if _, ok := versions[currentID]; !ok {
 		return fmt.Errorf("компонент отсутствует в конфигурации")
 	}
-	if err = ValidateComponentName(frontendRoot, currentID, newName, versions); err != nil {
+	if err = validateConfiguredName(frontendRoot, currentID, newName, versions, project); err != nil {
 		return err
 	}
 	if currentID == newName {
@@ -72,7 +80,7 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 		before, after []byte
 	}
 	var changes []change
-	err = fs.WalkDir(root.FS(), "src", func(path string, entry fs.DirEntry, walkErr error) error {
+	err = walkReferences(root, project, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}

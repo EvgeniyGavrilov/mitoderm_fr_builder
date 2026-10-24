@@ -94,6 +94,8 @@ func main() {
 	builder := componentbuilder.NewHandler(workspace)
 	mux.Handle("/api/component-builder", localAgentOnly(authorization.RequireEditor(builder)))
 	// Тот же экземпляр сериализует создание и переименование из HTTP.
+	mux.Handle("/api/components/placements/version", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.ActivatePlacementHTTP))))
+	mux.Handle("/api/components/versions/prepare", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.PrepareVersionHTTP))))
 	mux.Handle("/api/components/rename", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.RenameHTTP))))
 	mux.Handle("/api/components/delete", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.DeleteHTTP))))
 	// Запросы агента требуют локального адреса и действующего JWT редактора.

@@ -1,0 +1,7 @@
+{
+  "componentId": "component_template",
+  "version": "v1",
+  "componentPath": "component_template/v1",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
+  "prompts": []
+}

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"mitoderm.local/service/internal/projectconfig"
 	"strings"
 )
 
@@ -33,12 +34,14 @@ type Snapshot struct {
 
 // Plan можно показать пользователю до записи. Пути относительны корню frontend.
 type Plan struct {
-	ComponentID string            `json:"componentId"`
-	BlockKey    string            `json:"blockKey"`
-	ListPath    string            `json:"listPath"`
-	List        json.RawMessage   `json:"list"`
-	Versions    json.RawMessage   `json:"versions"`
-	Files       map[string]string `json:"files"`
+	componentsRoot string // Пути фиксируются при подготовке, apply не перечитывает карту.
+	versionsPath   string
+	ComponentID    string            `json:"componentId"`
+	BlockKey       string            `json:"blockKey"`
+	ListPath       string            `json:"listPath"`
+	List           json.RawMessage   `json:"list"`
+	Versions       json.RawMessage   `json:"versions"`
+	Files          map[string]string `json:"files"`
 }
 
 // Revision возвращает хеш именно прочитанного файла, включая форматирование.
@@ -49,7 +52,16 @@ func Revision(data []byte) string {
 
 // Generate ничего не меняет: при ошибке возвращается пустой план.
 func Generate(req Request, snapshot Snapshot) (Plan, error) {
-	if err := validateListPath(req.SourceFile); err != nil {
+	config, err := projectconfig.Load(snapshot.FrontendRoot)
+	if err != nil {
+		return Plan{}, err
+	}
+	return generateWithConfig(req, snapshot, config)
+}
+
+// generateWithConfig использует один снимок карты на всю операцию создания.
+func generateWithConfig(req Request, snapshot Snapshot, config projectconfig.Config) (Plan, error) {
+	if err := validateListPath(req.SourceFile, config); err != nil {
 		return Plan{}, err
 	}
 	if strings.TrimSpace(req.Label) == "" {
@@ -91,15 +103,16 @@ func Generate(req Request, snapshot Snapshot) (Plan, error) {
 	versions[id] = "v1"
 	// Эти структуры содержат только проверенные JSON-значения; Marshal не может отказать.
 	list, _ := json.MarshalIndent(blocks, "", "  ")
-	config, _ := json.MarshalIndent(versions, "", "  ")
-	files, err := copyTemplate(snapshot.FrontendRoot, id)
+	versionData, _ := json.MarshalIndent(versions, "", "  ")
+	files, err := copyConfiguredTemplate(snapshot.FrontendRoot, id, config)
 	if err != nil {
 		return Plan{}, err
 	}
 	return Plan{
 		ComponentID: id, BlockKey: id,
+		componentsRoot: config.Paths.ComponentsRoot, versionsPath: config.Paths.LegacyVersions,
 		ListPath: req.SourceFile,
-		List:     list, Versions: config, Files: files,
+		List:     list, Versions: versionData, Files: files,
 	}, nil
 }
 

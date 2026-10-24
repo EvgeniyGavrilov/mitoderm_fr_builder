@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/projectconfig"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,12 +19,19 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(id) {
 		return fmt.Errorf("некорректный ID")
 	}
+	project, err := projectconfig.Load(frontendRoot)
+	if err != nil {
+		return err
+	}
 	root, err := os.OpenRoot(frontendRoot)
 	if err != nil {
 		return err
 	}
 	defer root.Close()
-	folder := "src/app/components/" + id
+	folder := project.Paths.ComponentsRoot + "/" + id
+	if err := checkNoSymlinks(root, folder); err != nil {
+		return err
+	}
 	info, err := root.Lstat(folder)
 	if err != nil {
 		return err
@@ -31,7 +39,7 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return fmt.Errorf("ожидалась папка")
 	}
-	data, err := root.ReadFile(folder + "/identity.json")
+	data, err := readList(frontendRoot, folder+"/identity.json")
 	if err != nil {
 		return err
 	}
@@ -39,12 +47,24 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 	if json.Unmarshal(data, &identity) != nil || identity.ID != id {
 		return fmt.Errorf("identity не соответствует ID")
 	}
+	configData, err := readList(frontendRoot, project.Paths.LegacyVersions)
+	if err != nil {
+		return err
+	}
+	var registered map[string]string
+	if err := json.Unmarshal(configData, &registered); err != nil {
+		return err
+	}
+	if _, ok := registered[id]; !ok {
+		return fmt.Errorf("component is not registered")
+	}
+
 	type change struct {
 		path          string
 		before, after []byte
 	}
 	var changes []change
-	err = fs.WalkDir(root.FS(), "src", func(path string, entry fs.DirEntry, walkErr error) error {
+	err = walkReferences(root, project, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -68,7 +88,7 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 		}
 		var next []byte
 		switch {
-		case path == versionsPath:
+		case path == project.Paths.LegacyVersions:
 			var versions map[string]string
 			if err = json.Unmarshal(data, &versions); err != nil {
 				return err
@@ -78,7 +98,7 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 			}
 			delete(versions, id)
 			next, err = json.MarshalIndent(versions, "", "  ")
-		case (strings.HasPrefix(path, "src/app/pages/") || strings.HasPrefix(path, "src/app/components/")) && filepath.Base(path) == "components-list.json":
+		case (strings.HasPrefix(path, project.Paths.PagesRoot+"/") || strings.HasPrefix(path, project.Paths.ComponentsRoot+"/")) && filepath.Base(path) == project.EntityFiles.Composition:
 			var blocks []map[string]json.RawMessage
 			if err = json.Unmarshal(data, &blocks); err != nil {
 				return err

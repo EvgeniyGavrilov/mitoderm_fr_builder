@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "paths": {
+    "componentsRoot": "src/app/components",
+    "pagesRoot": "src/app/pages",
+    "routes": "src/app/routing/routes.json",
+    "componentTemplate": "templates/component",
+    "pageTemplate": "templates/page",
+    "legacyVersions": "src/app/versioning/component-versions.json"
+  },
+  "entityFiles": {
+    "manifest": "entity.json",
+    "versionManifest": "version.json",
+    "composition": "components-list.json",
+    "agentContext": "agent-context.json",
+    "previewFixtures": "preview-fixtures.json"
+  }
+}

@@ -10,9 +10,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
-
-const configPath = "src/app/routing/routes.json"
 
 var errConflict = errors.New("Routes changed. Close the form and open it again")
 
@@ -30,7 +29,18 @@ type update struct {
 func revision(data []byte) string { sum := sha256.Sum256(data); return hex.EncodeToString(sum[:]) }
 
 // Имя файла задано сервером; браузер не передаёт файловые пути.
-func read(root *os.Root) (snapshot, error) {
+func read(root *os.Root, configPath string) (snapshot, error) {
+	// Проверяем каждый сегмент: ссылка на родительскую папку тоже меняет цель записи.
+	parts := strings.Split(configPath, "/")
+	for i := range parts {
+		info, err := root.Lstat(strings.Join(parts[:i+1], "/"))
+		if err != nil {
+			return snapshot{}, err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return snapshot{}, fmt.Errorf("Routes path cannot contain symlinks")
+		}
+	}
 	info, err := root.Lstat(configPath)
 	if err != nil {
 		return snapshot{}, err
@@ -91,7 +101,7 @@ func edit(nodes []map[string]json.RawMessage, request update) (bool, error) {
 	return false, nil
 }
 
-func save(root *os.Root, current snapshot, request update) (snapshot, error) {
+func save(root *os.Root, configPath string, current snapshot, request update) (snapshot, error) {
 	if current.Revision != request.ExpectedRevision {
 		return snapshot{}, errConflict
 	}
@@ -125,7 +135,7 @@ func save(root *os.Root, current snapshot, request update) (snapshot, error) {
 	if err = errors.Join(writeErr, closeErr); err != nil {
 		return snapshot{}, err
 	}
-	latest, err := read(root)
+	latest, err := read(root, configPath)
 	if err != nil {
 		return snapshot{}, err
 	}
@@ -135,5 +145,5 @@ func save(root *os.Root, current snapshot, request update) (snapshot, error) {
 	if err = root.Rename(temporary, configPath); err != nil {
 		return snapshot{}, err
 	}
-	return read(root)
+	return read(root, configPath)
 }

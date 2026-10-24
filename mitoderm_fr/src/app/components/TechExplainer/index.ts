@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const TechExplainer = createVersionedComponent<VersionedProps<typeof v1.TechExplainer>>(TECH_EXPLAINER_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.TechExplainer }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.TechExplainer, dictionary: module.dictionary }]),
 ));
 
 export function getTechExplainerDictionary() {

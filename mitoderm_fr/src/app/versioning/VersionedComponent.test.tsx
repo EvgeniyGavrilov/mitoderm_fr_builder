@@ -96,3 +96,29 @@ it("updates translations with the selected implementation without resetting the 
   expect(screen.getByText("translated:v2")).toBeInTheDocument();
   expect(screen.getByText("Второй")).toBeInTheDocument();
 });
+
+it("keeps two saved placements and their previews independent", () => {
+  const sourceFile="src/app/pages/Test/v1/Page/components-list.json";
+  render(<>
+    <Example label="first" __placement={{sourceFile,blockKey:"first",componentId:"Example",version:"v2"}} />
+    <Example label="second" __placement={{sourceFile,blockKey:"second",componentId:"Example",version:"v1"}} />
+  </>);
+  expect(screen.getByText("first:v2")).toBeVisible();
+  expect(screen.getByText("second:v1:0")).toBeVisible();
+  act(()=>setComponentVersion(`${sourceFile}#second`,"v2"));
+  expect(screen.getByText("first:v2")).toBeVisible();
+  expect(screen.getByText("second:v2")).toBeVisible();
+});
+
+it("uses each placement's own version dictionary", () => {
+  function Text(){return <p>{useLang().t("test.local")}</p>;}
+  const Local=createVersionedComponent<Record<string,never>>("Example",()=>({
+    v1:{Component:Text,dictionary:{"test.local":{en:"one",ru:"один",he:"אחד"}}},
+    v2:{Component:Text,dictionary:{"test.local":{en:"two",ru:"два",he:"שניים"}}},
+  }));
+  render(<LanguageProvider><>
+    <Local __placement={{sourceFile:"a",blockKey:"a",componentId:"Example",version:"v1"}}/>
+    <Local __placement={{sourceFile:"a",blockKey:"b",componentId:"Example",version:"v2"}}/>
+  </></LanguageProvider>);
+  expect(screen.getByText("one")).toBeVisible();expect(screen.getByText("two")).toBeVisible();
+});

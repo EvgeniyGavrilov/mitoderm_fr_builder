@@ -9,6 +9,7 @@ import (
 
 func TestValidateComponentName(t *testing.T) {
 	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
 	if err := os.MkdirAll(filepath.Join(root, "src/app/components/ExistingFolder"), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -48,6 +49,7 @@ func TestValidateComponentName(t *testing.T) {
 
 func TestNameValidationDoesNotIgnoreFilesystemErrors(t *testing.T) {
 	root := t.TempDir()
+	writeBuilderConfig(t, root, nil)
 	os.MkdirAll(filepath.Join(root, "src/app"), 0755)
 	os.WriteFile(filepath.Join(root, "src/app/components"), []byte("not a directory"), 0644)
 	if ValidateComponentName(root, "old", "NewSection", map[string]string{"old": "v1"}) == nil {

@@ -1,3 +1,6 @@
+import { placementScope } from "@app/versioning/ComponentPlacement";
+import { setComponentVersion } from "@app/versioning/versions";
+import { copyVersionAction } from "./versionAction";
 import {ChatSection,ChatSections} from "./ChatSection";
 import type { FigmaSource } from "./figmaSources";
 import { MessageEditor, expandMessageKeys, missingSourceKeys, type Suggestion } from "./MessageEditor";
@@ -15,6 +18,7 @@ import "./AgentChat.css";
 
 type Approval = { id: string; method: string; details: unknown };
 export type AgentState = {
+  publishedVersion?: { placement?: { sourceFile: string; blockKey: string }; operationId: string; componentId: string; version: string; context: RequestContextData };
   accounts?: SavedCodexAccount[];
   activeAccountId?: string;
   pendingLogin?: CodexLogin | null;
@@ -37,6 +41,10 @@ export async function agentRequest(path: string, body?: unknown, signal?: AbortS
 
 /** Local developer tools: never mounted in the production build. */
 export function AgentChat() {
+  const copyOperation = useRef<string | null>(null);
+  const awaitingPublication = useRef<string | null>(null);
+  const copyVersionLabel = useRef<string | null>(null);
+  const [nextVersion, setNextVersion] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
   const imageCatalogRevision=useRef(0);
@@ -55,6 +63,15 @@ export function AgentChat() {
   // Ответ старого polling не должен вернуть аккаунт после logout.
   const revision = useRef(0);
 
+  // Принятие запроса не означает готовность версии: ждём подтверждения публикации Go.
+  useEffect(() => {
+    const published = state.publishedVersion;
+    if (!published || published.operationId !== awaitingPublication.current) return;
+    awaitingPublication.current = null;
+    setContext(published.context);
+    setComponentVersion(placementScope(published.componentId, published.placement), published.placement ? null : published.version);
+  }, [state.publishedVersion]);
+
   useEffect(() => {
     const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setImageSources([]); setDraft(""); setContext(null); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
@@ -64,6 +81,8 @@ export function AgentChat() {
   useEffect(() => {
     const show = (event: Event) => {
       const detail = (event as CustomEvent<AgentOpenContext>).detail;
+      copyOperation.current = null;
+      copyVersionLabel.current = null;
       setOpen(true);
       setContext(detail ? createRequestContext(detail) : null);
       if (detail?.builder) {
@@ -108,7 +127,13 @@ export function AgentChat() {
     const operation = ++revision.current;
     setPending(true); setPreparingMessage(path === "message"); setError("");
     try {
-      await agentRequest(path, body);
+      const result = await agentRequest(path, body);
+      if (operation !== revision.current) return false;
+      if (path === "message") {
+        if (result.context) awaitingPublication.current = copyOperation.current;
+        copyOperation.current = null;
+      copyVersionLabel.current = null;
+      }
       if (path === "accounts/activate") {setFigmaSources([]);setImageSources([]);}
       if (path === "message" || path === "logout" || path === "accounts/activate") setDraft("");
       const next = await agentRequest("state");
@@ -117,6 +142,17 @@ export function AgentChat() {
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); return false; }
     finally { busyRequest.current = false; setPending(false); setPreparingMessage(false); }
   };
+
+  useEffect(() => {
+    setNextVersion(null);
+    if (!open || !context?.componentId || pending) return;
+    const controller = new AbortController();
+    void editorFetch(`/ui-builder/components/versions/prepare?componentId=${encodeURIComponent(context.componentId)}`, {signal:controller.signal})
+      .then(async response => { if (!response.ok) throw new Error("Version lookup failed"); return response.json(); })
+      .then(result => { if (!controller.signal.aborted && /^v[1-9][0-9]*$/.test(result.nextVersion)) setNextVersion(result.nextVersion); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [open, context?.componentId, pending]);
 
   // Тот же текст сохраняет ID при переупорядочивании и добавлении prompts.
   const promptIds = useRef(new Map<string, string>());
@@ -128,7 +164,7 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo(()=>[...textSuggestions,...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources]);
+  const suggestions=useMemo(()=>[...textSuggestions,...(context?.componentId && context.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
@@ -144,6 +180,17 @@ export function AgentChat() {
   function addFigmaSource(source:FigmaSource){
     setFigmaSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);
     setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);
+  }
+  function submitDraft() {
+    try {
+      const text = expandMessageKeys(draft, textSuggestions);
+      if (text.includes("[copy_version]") && !copyOperation.current) {
+        copyOperation.current = crypto.randomUUID();
+        copyVersionLabel.current = nextVersion;
+      }
+      const versionAction = copyVersionAction(text, context, copyOperation.current ?? "");
+      void run("message", {text, ...(context ? {context: contextDraft!.data} : {}), ...(versionAction ? {versionAction} : {})});
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
   }
   const invalidSource = missingSourceKeys(draft,suggestions).size > 0;
   const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
@@ -167,7 +214,7 @@ export function AgentChat() {
           {state.busy && <p role="status">Codex работает…</p>}
         </div>
         {state.approvals.map(approval => <section className="agent-approval" key={approval.id} aria-label="Запрос разрешения"><strong>Codex запрашивает разрешение</strong><pre>{JSON.stringify(approval.details, null, 2)}</pre><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "accept" })}>Разрешить один раз</button><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "decline" })}>Отклонить</button></section>)}
-        <form className="agent-composer" onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !offline) void run("message", { text: expandMessageKeys(draft, textSuggestions), ...(context ? { context: contextDraft!.data } : {}) }); }}>
+        <form className="agent-composer" onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !offline) submitDraft(); }}>
           <MessageEditor onOpenImage={id=>void openImage(id)} value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending} />
           {invalidSource && <p role="alert">Источник контекста удалён или недоступен. Удалите красный chip или замените его.</p>}
           {preparingMessage && <p role="status">Подготавливаем контекст и отправляем запрос агенту…</p>}

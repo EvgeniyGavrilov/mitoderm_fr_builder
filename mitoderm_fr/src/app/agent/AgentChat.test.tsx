@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { getVersionOverrides } from "@app/versioning/versions";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { AgentChat, type AgentState } from "./AgentChat";
@@ -226,4 +227,64 @@ it("restores image chips, sends their keys and marks a deleted image invalid",as
  await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_saved"]')).toHaveClass("key-chip--invalid"));
  expect(screen.getByRole("button",{name:"Отправить"})).toBeDisabled();
  expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(false);
+});
+
+it("waits for publication before switching, keeps the chat and reuses a failed operation", async () => {
+ const state:any={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ let attempts=0;
+ const mock=vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.includes("/versions/prepare?")) return new Response(JSON.stringify({nextVersion:"v3"}));
+  if(url.includes("agent-context")) {
+   const version=new URL(url,"http://local").searchParams.get("version")!;
+   return new Response(JSON.stringify({revision:"r1",context:{componentId:"Example",version,componentPath:`Example/${version}`,guidelinePath:"src/app/components/GUIDELINES.md",prompts:[]}}));
+  }
+  if(url.endsWith("/message")) {
+   attempts++;
+   if(attempts===1)return new Response("Context source failed",{status:502});
+   return new Response(JSON.stringify({ok:true,context:{componentId:"Example",version:"v3",componentPath:"Example/v3",guidelinePath:"src/app/components/GUIDELINES.md",prompts:[]}}));
+  }
+  return new Response(JSON.stringify(state));
+ });
+ vi.stubGlobal("fetch",mock);
+ render(<AgentChat/>);
+ const user=userEvent.setup();
+ act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId:"Example",version:"v2"}})));
+ setMessage("Change design ");
+ await user.click(await screen.findByRole("button",{name:"v3"}));
+ const send=screen.getByRole("button",{name:"Отправить"});
+ await waitFor(()=>expect(send).toBeEnabled());
+ await user.click(send);
+ await waitFor(()=>expect(attempts).toBe(1));
+ await waitFor(()=>expect(send).toBeEnabled());
+ await user.click(send);
+ await waitFor(()=>expect(attempts).toBe(2));
+ const bodies=mock.mock.calls.filter(([url])=>url.endsWith("/message")).map(([,init])=>JSON.parse(String(init?.body)));
+ expect(bodies[0].text).toContain("[copy_version]");
+ expect(bodies[0].versionAction).toMatchObject({componentId:"Example",sourceVersion:"v2"});
+ expect(bodies[1].versionAction.operationId).toBe(bodies[0].versionAction.operationId);
+ expect(getVersionOverrides().Example).toBeUndefined();
+ state.publishedVersion={operationId:bodies[0].versionAction.operationId,componentId:"Example",version:"v3",context:{componentId:"Example",version:"v3",componentPath:"Example/v3",guidelinePath:"src/app/components/GUIDELINES.md",prompts:[]}};
+ await waitFor(()=>expect(getVersionOverrides().Example).toBe("v3"),{timeout:2500});
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"})).toBeVisible();
+ await waitFor(()=>expect(JSON.parse(screen.getByLabelText("JSON контекста запроса").textContent!)).toMatchObject({version:"v3",componentPath:"Example/v3"}));
+});
+
+it("sends the exact owner of a selected page block in agent context",async()=>{
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const owner={sourceFile:"src/app/pages/Test/v1/Page/components-list.json",blockKey:"middle",expectedVersion:"v2"};
+ const mock=vi.fn(async(url:string)=>{
+  if(url.includes("agent-context"))return Response.json({revision:"r",context:{componentId:"Example",version:"v2",prompts:[]}});
+  if(url.includes("/versions/prepare?"))return Response.json({nextVersion:"v3"});
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);
+ render(<AgentChat/>);
+ act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId:"Example",version:"v2",owner}})));
+ setMessage("Update this block");
+ const user=userEvent.setup();
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled());
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ await waitFor(()=>expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(true));
+ const call=mock.mock.calls.find(([url])=>url.endsWith("/message")) as unknown as [string,RequestInit];
+ expect(JSON.parse(String(call[1].body)).context.owner).toEqual(owner);
 });

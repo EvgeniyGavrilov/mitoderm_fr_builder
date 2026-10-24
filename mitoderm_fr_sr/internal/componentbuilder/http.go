@@ -5,13 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mitoderm.local/service/internal/projectconfig"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
 )
-
-const versionsPath = "src/app/versioning/component-versions.json"
 
 // Handler сериализует создания внутри одного процесса. Его нужно обернуть RequireEditor.
 type Handler struct {
@@ -44,7 +43,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	if err := validateListPath(req.SourceFile); err != nil {
+	config, err := projectconfig.Load(h.root)
+	if err != nil {
+		http.Error(w, "Cannot read project config", 500)
+		return
+	}
+	if err := validateListPath(req.SourceFile, config); err != nil {
 		http.Error(w, err.Error(), 400)
 		return
 	}
@@ -59,12 +63,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	versions, err := os.ReadFile(filepath.Join(h.root, versionsPath))
+	versions, err := readList(h.root, config.Paths.LegacyVersions)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	plan, err := Generate(req, Snapshot{FrontendRoot: h.root, List: list, Versions: versions})
+	plan, err := generateWithConfig(req, Snapshot{FrontendRoot: h.root, List: list, Versions: versions}, config)
 	if err != nil {
 		http.Error(w, err.Error(), 409)
 		return
@@ -85,13 +89,16 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 		return err
 	}
 	defer root.Close()
-	folder := "src/app/components/" + plan.ComponentID
+	if err := checkNoSymlinks(root, plan.componentsRoot); err != nil {
+		return err
+	}
+	folder := plan.componentsRoot + "/" + plan.ComponentID
 	if err = root.Mkdir(folder, 0755); err != nil {
 		return err
 	}
 	defer func() {
 		if result != nil {
-			result = errors.Join(result, replace(root, versionsPath, oldVersions), replace(root, plan.ListPath, oldList), root.RemoveAll(folder))
+			result = errors.Join(result, replace(root, plan.versionsPath, oldVersions), replace(root, plan.ListPath, oldList), root.RemoveAll(folder))
 		}
 	}()
 	for path, content := range plan.Files {
@@ -107,7 +114,7 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 	if err != nil {
 		return err
 	}
-	currentVersions, err := root.ReadFile(versionsPath)
+	currentVersions, err := root.ReadFile(plan.versionsPath)
 	if err != nil {
 		return err
 	}
@@ -116,7 +123,7 @@ func (h *Handler) apply(plan Plan, oldList, oldVersions []byte) (result error) {
 		oldList, oldVersions = current, currentVersions
 		return fmt.Errorf("файлы изменились во время создания, повторите запрос")
 	}
-	if err = replace(root, versionsPath, plan.Versions); err != nil {
+	if err = replace(root, plan.versionsPath, plan.Versions); err != nil {
 		return err
 	}
 	return replace(root, plan.ListPath, plan.List)

@@ -1,6 +1,5 @@
 # Footer v4: совместимость и карта контента
 
-Repository: `mitoderm_fr`, base SHA: `a64aa72092fc7b5e619f526a3a113ad78eb8db5f`.
 Component ID: `Footer`; исходная активная версия v1, новый дизайн v4.
 Область: дизайн и декоративная CSS-анимация. Preview: `/` и любой маршрут
 с `Root`, `npm run dev:versions`, селектор Footer → v4.
@@ -19,9 +18,7 @@ Fixture props: `{}`; EN/RU/HE; размеры в `Footer.fixtures.ts`.
 Ниже декларативный manifest для будущего редактора, не новая runtime-схема.
 `instanceId = site-footer`; язык хранится отдельно, все поля имеют EN/RU/HE.
 Миграция текстовых источников из v1/v2/v3 — identity: ключи сохранены.
-При создании значения совпадали; 2026-09-23 выполнена редактура HE в существующей v4
-(только copy, preview `/`, locale `he`, props `{}`, base SHA тот же).
-EN/RU, общие `nav.*` и поля данных сохранены. Props/API и карта источников не меняются.
+Таблица ниже описывает источники, а не автоматическую миграцию CMS.
 
 | Stable blockId | Source |
 | --- | --- |
@@ -49,16 +46,7 @@ EN/RU, общие `nav.*` и поля данных сохранены. Props/API
 не копируются в локальный словарь. Декоративные орбиты исключены из accessibility tree.
 Полноценные drafts и их миграция пока отсутствуют в редакторе проекта.
 
-## Проверки
+<!-- docs-nav:start -->
+[Родительский раздел](../GUIDELINE.md)
 
-- Unit/integration: Footer v1–v4, VersionControl и Editing — успешно.
-- Translation: dictionary и translationCoverage — успешно; вместе 88 тестов в 8 файлах.
-- Build: `npm run build` — успешно, предупреждение Vite о JS chunk >500 kB.
-- Typecheck: не выполнен; локальный и глобальный `tsc` отсутствует.
-- Visual: браузерные screenshots, layout и reduced-motion не проверены;
-  browser runner в текущей сессии отсутствует. Fixtures задают матрицу для ручной проверки.
-
-После редактуры HE 2026-09-23: 56 тестов Footer v1–v4, dictionary и translationCoverage
-успешны; production build успешен. Проверки переводов теперь читают словарь выбранной
-версии при каждой проверке, вместо снимка при загрузке модуля. Visual/typecheck повторно
-не выполнялись.
+<!-- docs-nav:end -->

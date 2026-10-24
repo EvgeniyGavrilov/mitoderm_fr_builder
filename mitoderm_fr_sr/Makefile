@@ -5,7 +5,19 @@ CODEX_BIN ?= $(abspath ../agents/node_modules/.bin/codex)
 PORT ?= 8080
 export CODEX_BIN
 .PHONY: agents-install help dev frontend install run test vet build fmt docs-install docs kill-port
+.PHONY: check docs-check docs-nav
+
+# Общая проверка: документация, статический анализ и Go-тесты.
+check: docs-check vet test
+
+# Проверка Markdown без Python; docs-nav меняет только навигационные блоки.
+docs-check:
+	go run ./cmd/checkdocs
+
+docs-nav:
+	go run ./cmd/checkdocs --write-navigation
 help:
+	@printf '%s\n' 'make check        — документация, статический анализ и Go-тесты' 'make docs-check   — проверить ссылки и навигацию Markdown' 'make docs-nav     — обновить навигацию Markdown'
 	@printf '%s\n' 'make dev          — Go API + frontend, Ctrl+C останавливает оба' 'make frontend     — только frontend (dev:versions)' 'make install      — npm ci для frontend' 'make run          — Go API + frontend на localhost:8080' 'make test         — тесты с проверкой гонок (без модели)' 'make vet          — статический анализ' 'make build        — собрать bin/manager' 'make fmt          — форматировать Go' 'make docs-install — установить/обновить pkgsite@latest в .tools/bin' 'make docs         — HTML-документация на http://localhost:6060' 'Путь к Codex: CODEX_BIN=/absolute/path/codex make run' 'make kill-port    — остановить процессы, занявшие порт 8080'
 
 kill-port:

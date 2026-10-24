@@ -2,6 +2,6 @@
   "componentId": "Intro",
   "version": "v1",
   "componentPath": "Intro/v1",
-  "guidelinePath": "src/app/components/GUIDELINE.md",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
   "prompts": []
 }

@@ -16,7 +16,7 @@ const versions = () => ({
 });
 
 export const CTA = createVersionedComponent<VersionedProps<typeof v1.CTA>>(CTA_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.CTA }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.CTA, dictionary: module.dictionary }]),
 ));
 
 export function getCTADictionary() {
