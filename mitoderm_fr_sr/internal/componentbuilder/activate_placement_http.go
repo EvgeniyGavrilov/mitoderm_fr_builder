@@ -16,10 +16,11 @@ func (h *Handler) ActivatePlacementHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	var request struct {
-		ComponentID   string          `json:"componentId"`
-		SourceVersion string          `json:"sourceVersion"`
-		Version       string          `json:"version"`
-		Placement     PlacementTarget `json:"placement"`
+		SourceComponentID string          `json:"sourceComponentId"`
+		ComponentID       string          `json:"componentId"`
+		SourceVersion     string          `json:"sourceVersion"`
+		Version           string          `json:"version"`
+		Placement         PlacementTarget `json:"placement"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
 	decoder.DisallowUnknownFields()
@@ -37,7 +38,7 @@ func (h *Handler) ActivatePlacementHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	// Директория должна существовать; не создаём версию через Confirm.
-	if _, err = readList(h.root, path.Join(config.Paths.ComponentsRoot, request.ComponentID, request.Version, "agent-context.json")); err != nil {
+	if _, err = readList(h.root, path.Join(config.Paths.ComponentsRoot, request.ComponentID, request.Version, config.EntityFiles.AgentContext)); err != nil {
 		http.Error(w, "Version unavailable", 400)
 		return
 	}
@@ -47,7 +48,10 @@ func (h *Handler) ActivatePlacementHTTP(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Version is not published", 409)
 		return
 	}
-	if err = ActivatePlacement(h.root, request.Placement, request.ComponentID, request.SourceVersion, request.Version); err != nil {
+	if request.SourceComponentID == "" {
+		request.SourceComponentID = request.ComponentID
+	}
+	if err = replacePlacement(h.root, request.Placement, request.SourceComponentID, request.ComponentID, request.SourceVersion, request.Version); err != nil {
 		http.Error(w, err.Error(), 409)
 		return
 	}

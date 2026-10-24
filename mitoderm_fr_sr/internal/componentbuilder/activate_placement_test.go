@@ -67,3 +67,30 @@ func TestActivatePlacementHTTP(t *testing.T) {
 		t.Fatal(w.Code, w.Body.String())
 	}
 }
+
+func TestReplacePlacementHTTPChangesOnlyTheSelectedSlot(t *testing.T) {
+	root := configuredManagementFixture(t)
+	writeBuilderFile(t, root, "workspace/blocks/Replacement/v3/agent-context.json", `{}`)
+	writeBuilderFile(t, root, "workspace/blocks/Replacement/index.ts", `const versions = () => ({v1:{},v3:{}});`)
+	request := `{"sourceComponentId":"component_old","componentId":"Replacement","sourceVersion":"v1","version":"v3","placement":{"sourceFile":"workspace/screens/Catalog/v1/components-list.json","blockKey":"position","expectedVersion":"v1"}}`
+	h := NewHandler(root)
+	w := httptest.NewRecorder()
+	h.ActivatePlacementHTTP(w, httptest.NewRequest("PATCH", "/activate", strings.NewReader(request)))
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	data, _ := os.ReadFile(filepath.Join(root, "workspace/screens/Catalog/v1/components-list.json"))
+	if !strings.Contains(string(data), `"componentId": "Replacement"`) || !strings.Contains(string(data), `"extra": true`) || !strings.Contains(string(data), `"componentId": "Footer"`) {
+		t.Fatal(string(data))
+	}
+	before := string(data)
+	w = httptest.NewRecorder()
+	h.ActivatePlacementHTTP(w, httptest.NewRequest("PATCH", "/activate", strings.NewReader(request)))
+	if w.Code != 409 {
+		t.Fatal("stale source accepted", w.Code)
+	}
+	data, _ = os.ReadFile(filepath.Join(root, "workspace/screens/Catalog/v1/components-list.json"))
+	if string(data) != before {
+		t.Fatal("conflict changed file")
+	}
+}

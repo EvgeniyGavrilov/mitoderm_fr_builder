@@ -14,3 +14,5 @@ export function useComponentPlacement(id: string) {
 export function placementScope(id: string, placement: { sourceFile: string; blockKey: string } | null | undefined) {
   return placement ? `${placement.sourceFile}#${placement.blockKey}` : id;
 }
+
+export type PlacementPreview = { componentId: string; version: string };

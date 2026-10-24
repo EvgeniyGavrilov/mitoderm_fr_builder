@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from "react";
+import { useComponentCatalog } from "@app/components/registry";
+import { Check, LoaderCircle } from "lucide-react";
+import { editorFetch } from "@app/auth/api";
+import { L, useLang } from "@i18n/i18n";
+import type { ComponentPlacement, PlacementPreview } from "./ComponentPlacement";
+
+type Props = { componentId: string; versions: readonly string[]; placement: ComponentPlacement; currentVersion?: string; onSaved: (id: string, version: string) => void; onPreview?: (choice: PlacementPreview | null) => void };
+const controlStyle = { backgroundColor: "var(--mito-black)", color: "var(--mito-gold)", borderColor: "var(--mito-hairline-cream)" };
+
+/** Preview обновляет только реализацию. Confirm через Go сохраняет назначение. */
+export function PlacementPicker({ componentId, versions, placement, currentVersion, onSaved, onPreview }: Props) {
+  const { tr } = useLang();
+  const catalog = useComponentCatalog();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const committed = useRef(false);
+  useEffect(() => () => { if (!committed.current) onPreview?.(null); }, [onPreview]);
+  const [saved, setSaved] = useState({ id: componentId, version: placement.version && versions.includes(placement.version) ? placement.version : currentVersion ?? versions[0], expectedVersion: placement.version ?? "" });
+  const [choice, setChoice] = useState({ id: saved.id, version: saved.version });
+
+
+  const components = catalog.some(item => item.id === saved.id) ? catalog : [{ id: saved.id, versions: [...versions], defaultVersion: saved.version }, ...catalog];
+  const available = components.find(item => item.id === choice.id)?.versions ?? [];
+  const changed = choice.id !== saved.id || choice.version !== saved.version;
+  const chooseComponent = (id: string) => {
+    const item = components.find(item => item.id === id);
+    if (!item) return;
+    const next = { id, version: id === saved.id ? saved.version : item.defaultVersion };
+    committed.current = false;
+    setChoice(next);
+    onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version });
+    setError("");
+  };
+
+  async function confirm() {
+    if (pending.current || !changed) return;
+    pending.current = true; setSaving(true); setError("");
+    try {
+      const response = await editorFetch("/ui-builder/components/placements/version", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceComponentId: saved.id, componentId: choice.id, sourceVersion: saved.version, version: choice.version,
+          placement: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: saved.expectedVersion } }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      if (result.component !== choice.id || result.version !== choice.version) throw new Error("Unexpected assignment");
+      committed.current = true;
+      setSaved({ ...choice, expectedVersion: choice.version });
+      onSaved(choice.id, choice.version);
+    } catch {
+      setError(tr(L("Could not save the component. Try again.", "Не удалось сохранить компонент. Повторите попытку.", "שמירת הרכיב נכשלה. נסו שוב.")));
+    } finally { pending.current = false; setSaving(false); }
+  }
+
+  return <>
+    <select aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={saving} onChange={event => chooseComponent(event.target.value)} className="focus-ring rounded border px-3 py-2" style={controlStyle}>
+      {components.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
+    </select>
+    <select aria-label={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} value={choice.version} disabled={saving} onChange={event => { committed.current = false; const next = { ...choice, version: event.target.value }; setChoice(next); onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version }); setError(""); }} className="focus-ring rounded border px-3 py-2" style={controlStyle}>
+      {available.map(version => <option key={version} value={version}>{version}</option>)}
+    </select>
+    {changed && <button type="button" disabled={saving} aria-busy={saving} onClick={() => void confirm()} className="version-confirm-button focus-ring inline-flex items-center gap-2 rounded border px-3 py-2" style={controlStyle}>
+      {saving ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true"/> : <Check size={16} aria-hidden="true"/>}
+      <span>{tr(L("Confirm", "Подтвердить", "אישור"))}</span>
+    </button>}
+    {error && <span role="alert" className="text-sm">{error}</span>}
+  </>;
+}

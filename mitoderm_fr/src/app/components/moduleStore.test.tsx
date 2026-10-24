@@ -15,3 +15,15 @@ it("replaces a registered implementation without remounting a sibling chat",()=>
  expect(screen.getByText("new")).toBeVisible();
  expect(screen.getByLabelText("chat")).toHaveValue("keep draft");
 });
+
+it("derives the catalog lazily from registered components, including legacy version exports",()=>{
+ const store=new ComponentModuleStore();
+ let initialized=false;
+ const Component=Object.assign(()=>null,{getVersions:()=>{if(!initialized)throw new Error("early read");return ["v2","v4"]}});
+ store.update({Modern:"modern",Legacy:"legacy"},{modern:{Component},legacy:{Component:()=>null,getLegacyVersions:()=>["v1"]}});
+ initialized=true;
+ expect(store.catalog({Modern:"v3",Legacy:"v1"})).toEqual([
+  {id:"Legacy",versions:["v1"],defaultVersion:"v1"},
+  {id:"Modern",versions:["v2","v4"],defaultVersion:"v2"},
+ ]);
+});

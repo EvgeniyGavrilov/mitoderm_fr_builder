@@ -1,8 +1,10 @@
 import { ComponentDictionaryContext } from "@i18n/componentDictionary";
 import type { Dictionary } from "@i18n/dictionary";
-import { createElement, type ComponentProps, type ComponentType, type ElementType } from "react";
+import { getComponentVersion } from "@app/components/registry";
+import { ComponentPreviewBoundary } from "./ComponentPreviewBoundary";
+import { createElement, useState, useEffect, type ComponentProps, type ComponentType, type ElementType } from "react";
 import { getVersionOverrides, selectVersion, useVersionSnapshot } from "./versions";
-import { ComponentPlacementProvider, placementScope, useComponentPlacement, type ComponentPlacement } from "./ComponentPlacement";
+import { ComponentPlacementProvider, placementScope, useComponentPlacement, type ComponentPlacement, type PlacementPreview } from "./ComponentPlacement";
 import { placementSelection } from "./placementSelection";
 import { VersionControl } from "./VersionControl";
 import { VersionControlOverlay } from "./VersionControlOverlay";
@@ -25,10 +27,17 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   showEditControl?: boolean;
 }) {
   const snapshot = useVersionSnapshot();
+  const [preview, setPreview] = useState<PlacementPreview | null>(null);
   const placement = useComponentPlacement(id);
   const fallback = selectVersion(id, versions, snapshot);
   const version = placementSelection(fallback.version, Object.keys(versions), getVersionOverrides()[placementScope(id, placement)] ?? placement?.version);
   const selected = { version, value: versions[version] };
+  const previewVersion = preview ? (preview.componentId === id ? versions[preview.version] : getComponentVersion(preview.componentId, preview.version)) : undefined;
+  const displayed = previewVersion ?? selected.value;
+  const displayKey = previewVersion ? `${preview!.componentId}/${preview!.version}` : `${id}/${selected.version}`;
+  useEffect(() => {
+    if (preview?.componentId === id && preview.version === placement?.version) setPreview(null);
+  }, [id, placement?.version, preview]);
   const availableVersions = Object.keys(versions);
   // Each versioned component owns its editing policy. Disabling a page's
   // editor must not disable independently versioned blocks inside that page.
@@ -36,13 +45,15 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const showControl = showVersionControl && import.meta.env.DEV && import.meta.env.MODE === "versions";
   const implementation = (
     <EditingAvailabilityProvider value={editingEnabled}>
-      <ComponentDictionaryContext.Provider value={selected.value.dictionary}>
-        {createElement(selected.value.Component, { ...componentProps, key: selected.version })}
+      <ComponentDictionaryContext.Provider value={displayed.dictionary}>
+        {previewVersion ? <ComponentPreviewBoundary key={displayKey}>
+          {createElement(displayed.Component, { ...componentProps, key: displayKey })}
+        </ComponentPreviewBoundary> : createElement(displayed.Component, { ...componentProps, key: displayKey })}
       </ComponentDictionaryContext.Provider>
     </EditingAvailabilityProvider>
   );
   return showControl ? (
-    <VersionControlOverlay version={selected.version} control={(onClose) => <VersionControl componentId={id} versions={availableVersions} onClose={onClose} />}>
+    <VersionControlOverlay version={displayKey} control={(onClose) => <VersionControl componentId={id} versions={availableVersions} onPreview={setPreview} onClose={onClose} />}>
       {implementation}
     </VersionControlOverlay>
   ) : implementation;
@@ -59,6 +70,8 @@ export function createVersionedComponent<P extends object>(
     const content = <VersionedComponent id={id} versions={versions()} componentProps={implementationProps as P} {...options} />;
     return __placement ? <ComponentPlacementProvider value={__placement}>{content}</ComponentPlacementProvider> : content;
   }
+  RuntimeComponent.getVersion = (version: string) => versions()[version];
+  RuntimeComponent.getVersions = () => Object.keys(versions());
   RuntimeComponent.displayName = `Versioned(${id})`;
   return RuntimeComponent;
 }

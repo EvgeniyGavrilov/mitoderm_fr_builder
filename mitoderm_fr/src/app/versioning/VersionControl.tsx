@@ -1,3 +1,5 @@
+import { PlacementPicker } from "./PlacementPicker";
+import type { PlacementPreview } from "./ComponentPlacement";
 import { placementScope, useComponentPlacement } from "./ComponentPlacement";
 import { placementSelection } from "./placementSelection";
 import { getVersionOverrides } from "./versions";
@@ -12,16 +14,15 @@ import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersi
 // Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
 const componentIdentities = import.meta.glob<{ id: string }>("../components/*/identity.json", { eager: true, import: "default" });
 
-export function VersionControl({ componentId, versions, onClose }: { componentId: string; versions: readonly string[]; onClose?: () => void }) {
+export function VersionControl({ componentId, versions, onClose, onPreview }: { componentId: string; versions: readonly string[]; onClose?: () => void; onPreview?: (choice: PlacementPreview | null) => void }) {
   const id = useId();
   const { tr } = useLang();
   const snapshot = useVersionSnapshot();
   const placement = useComponentPlacement(componentId);
   const scope = placementScope(componentId, placement);
-  const [confirmedPlacement, setConfirmedPlacement] = useState<string | null>(null);
   const fallback = selectVersion(componentId, Object.fromEntries(versions.map(version => [version, version])), snapshot).version;
   const selected = placementSelection(fallback, versions, getVersionOverrides()[scope] ?? placement?.version);
-  const savedVersion = placement ? confirmedPlacement ?? placement.version ?? getDefaultVersion(componentId, snapshot) : getDefaultVersion(componentId, snapshot);
+  const savedVersion = placement?.version ?? getDefaultVersion(componentId, snapshot);
   const differsFromDefault = selected !== savedVersion;
   const [saving, setSaving] = useState(false);
   const [saveAccepted, setSaveAccepted] = useState(false);
@@ -56,10 +57,10 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
     setSaving(true);
     setSaveError(false);
     try {
-      const response = await editorFetch(placement ? "/ui-builder/components/placements/version" : "/ui-builder/component-version", {
+      const response = await editorFetch("/ui-builder/component-version", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(placement ? { componentId, sourceVersion: savedVersion, version: selected, placement: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: confirmedPlacement ?? placement.version ?? "" } } : { component: componentId, version: selected }),
+        body: JSON.stringify({ component: componentId, version: selected }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const saved: unknown = await response.json();
@@ -69,8 +70,7 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         throw new Error("Unexpected saved version");
       }
       setSaveAccepted(true);
-      if (placement) setConfirmedPlacement(selected);
-      else acceptSavedVersion(componentId, selected);
+      acceptSavedVersion(componentId, selected);
     } catch {
       setSaveError(true);
     } finally {
@@ -146,13 +146,15 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <label htmlFor={id} style={{ cursor: "inherit" }}>{tr(L("Component version", "Версия компонента", "גרסת רכיב"))}: {componentId}</label>
+      {!placement && <label htmlFor={id} style={{ cursor: "inherit" }}>{tr(L("Component version", "Версия компонента", "גרסת רכיב"))}: {componentId}</label>}
       {Object.values(componentIdentities).some(identity => identity.id === componentId) &&
         <ComponentNameEditor key={componentId} componentId={componentId}
           versions={JSON.parse(snapshot).defaults}
           onRenamed={() => { onClose?.(); window.location.reload(); }} />}
       {Object.values(componentIdentities).some(identity => identity.id === componentId) &&
         <ComponentDelete key={componentId + "-delete"} componentId={componentId} onDeleted={() => { onClose?.(); window.location.reload(); }} />}
+      {placement ? <PlacementPicker componentId={componentId} versions={versions} placement={placement} currentVersion={selected} onPreview={onPreview}
+        onSaved={() => { setComponentVersion(scope, null); onClose?.(); }} /> : <>
       <select
         id={id}
         value={selected}
@@ -161,7 +163,6 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
           setSaveError(false);
           setSaveAccepted(false);
           setComponentVersion(scope, event.target.value || null);
-          setSaveAccepted(false);
         }}
         className="focus-ring rounded border px-3 py-2"
         style={{ backgroundColor: "var(--mito-black)", color: "var(--mito-gold)", borderColor: "var(--mito-hairline-cream)" }}
@@ -189,7 +190,8 @@ export function VersionControl({ componentId, versions, onClose }: { componentId
         {tr(L("Could not save the version. Try again.", "Не удалось сохранить версию. Повторите попытку.", "לא ניתן לשמור את הגרסה. נסו שוב."))}
       </span>}
       </div>}
-      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: selected, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: confirmedPlacement ?? placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
+      </>}
+      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: selected, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
       {onClose && <button type="button" className="focus-ring version-control-close"
         aria-label={`${tr(L("Close version selection", "Закрыть выбор версии", "סגירת בחירת גרסה"))}: ${componentId}`}
         onClick={onClose}><X size={18} aria-hidden="true" /></button>}

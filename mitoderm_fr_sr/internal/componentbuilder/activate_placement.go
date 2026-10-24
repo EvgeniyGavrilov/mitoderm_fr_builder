@@ -18,6 +18,11 @@ type PlacementTarget struct {
 
 // ActivatePlacement сохраняет только назначение блока. Общая рекомендуемая версия не меняется.
 func ActivatePlacement(frontend string, target PlacementTarget, id, source, version string) error {
+	return replacePlacement(frontend, target, id, id, source, version)
+}
+
+// replacePlacement проверяет исходное назначение и сохраняет выбранную пару компонент/версия.
+func replacePlacement(frontend string, target PlacementTarget, sourceID, id, source, version string) error {
 	renameMu.Lock()
 	defer renameMu.Unlock()
 	config, err := projectconfig.Load(frontend)
@@ -48,10 +53,11 @@ func ActivatePlacement(frontend string, target PlacementTarget, id, source, vers
 		found = true
 		_ = json.Unmarshal(block["componentId"], &component)
 		_ = json.Unmarshal(block["version"], &current)
-		if component != id || (target.ExpectedVersion != nil && current != *target.ExpectedVersion && current != version) || (target.ExpectedVersion == nil && current != "" && current != source && current != version) {
+		if component != sourceID || (target.ExpectedVersion != nil && current != *target.ExpectedVersion && current != version) || (target.ExpectedVersion == nil && current != "" && current != source && current != version) {
 			return fmt.Errorf("block changed during generation")
 		}
 		block["version"], _ = json.Marshal(version)
+		block["componentId"], _ = json.Marshal(id)
 	}
 	if !found {
 		return fmt.Errorf("block no longer exists")
