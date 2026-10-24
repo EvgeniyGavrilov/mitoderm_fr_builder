@@ -1,0 +1,9 @@
+{
+  "componentId": "MyNewComponent1",
+  "componentPath": "MyNewComponent1/v10",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
+  "prompts": [
+    "Three.js"
+  ],
+  "version": "v10"
+}

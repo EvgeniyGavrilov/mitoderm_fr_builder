@@ -27,7 +27,7 @@
     "key": "MyNewComponent1",
     "label": "Новая секция",
     "props": {},
-    "version": "v9"
+    "version": "v10"
   },
   {
     "componentId": "Intro",

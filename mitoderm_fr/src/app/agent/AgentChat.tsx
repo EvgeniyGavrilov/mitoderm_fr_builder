@@ -42,6 +42,7 @@ export async function agentRequest(path: string, body?: unknown, signal?: AbortS
 /** Local developer tools: never mounted in the production build. */
 export function AgentChat() {
   const copyOperation = useRef<string | null>(null);
+  const openedContext = useRef<string | null>(null);
   const awaitingPublication = useRef<string | null>(null);
   const copyVersionLabel = useRef<string | null>(null);
   const [nextVersion, setNextVersion] = useState<string | null>(null);
@@ -84,16 +85,16 @@ export function AgentChat() {
       copyOperation.current = null;
       copyVersionLabel.current = null;
       setOpen(true);
-      setContext(detail ? createRequestContext(detail) : null);
+      const nextContext = detail ? createRequestContext(detail) : null;
+      const contextKey = JSON.stringify(nextContext);
+      setContext(nextContext);
+      // Базовые сведения отправляются в JSON. Черновик относится только к выбранному контексту.
       if (detail?.builder) {
         setDraft(buildComponentPrompt(detail.builder));
-      } else if (detail?.index !== undefined || detail?.before || detail?.after) {
-        const info = detail?.index !== undefined ? `index=${detail.index}` : "позиция";
-        const segment = detail?.before || detail?.after ? ` before=${detail.before ?? "start"} after=${detail.after ?? "end"}` : "";
-        setDraft(previous => previous || `Компонент ${detail?.componentId ?? "ComponentBuilder"}, ${info}${segment}. Подготовь корректное изменение для этого места в странице и сохрани контракт блока. `);
-      } else if (detail?.componentId) {
-        setDraft(previous => previous || `Компонент ${detail.componentId}, исходная версия ${detail.version ?? "по умолчанию"}. `);
+      } else if (openedContext.current !== contextKey) {
+        setDraft("");
       }
+      openedContext.current = contextKey;
     };
     window.addEventListener("mitoderm-agent-open", show);
     return () => window.removeEventListener("mitoderm-agent-open", show);

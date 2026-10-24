@@ -34,7 +34,7 @@ it("opens from component context and sends explicit approval decisions", async (
   const user = userEvent.setup();
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v3" } })));
-  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveTextContent("Компонент Footer, исходная версия v3.");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" }).textContent).toBe("");
   await user.click(await screen.findByRole("button", { name: "Отклонить" }));
   expect(mock).toHaveBeenCalledWith("/ui-builder/agent/approval", expect.objectContaining({ body: JSON.stringify({ id: "7", decision: "decline" }) }));
 });
@@ -154,7 +154,7 @@ it("keeps archived Figma routes disabled in the new panel",async()=>{
  expect(mock.mock.calls.some(args=>/figma\/connections/.test(String(args[0])))).toBe(false);
 });
 
-function setMessage(value: string) { const chat=screen.getByRole("button",{name:"Чат"});if(chat.getAttribute("aria-expanded")!=="true")fireEvent.click(chat); const editor=screen.getByRole("textbox",{name:"Запрос Codex"});editor.textContent=value;fireEvent.input(editor); }
+function setMessage(value: string) { const chat=screen.getByRole("button",{name:"Чат"});if(chat.getAttribute("aria-expanded")!=="true")fireEvent.click(chat); const editor=screen.getByRole("textbox",{name:"Запрос Codex"});editor.textContent=value; const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range);fireEvent.input(editor); }
 
 it("inserts a persisted Figma source as an atomic key in the editor",async()=>{
  const source={id:"figma_mock",name:"Card",description:"Main card",url:"https://www.figma.com/design/abc/Test?node-id=1-2",email:"me@example.com",connectionId:"figma_preview",options:{designContext:true,screenshot:true,metadata:false,variables:false}};
@@ -287,4 +287,33 @@ it("sends the exact owner of a selected page block in agent context",async()=>{
  await waitFor(()=>expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(true));
  const call=mock.mock.calls.find(([url])=>url.endsWith("/message")) as unknown as [string,RequestInit];
  expect(JSON.parse(String(call[1].body)).context.owner).toEqual(owner);
+});
+
+
+it("clears the draft when switching components, keeps the same-context draft and sends context separately", async()=>{
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string)=>{
+  if(url.includes("agent-context")){const query=new URL(url,"http://local").searchParams;return Response.json({revision:"r",context:{componentId:query.get("componentId"),version:query.get("version"),prompts:[]}});}
+  if(url.includes("/versions/prepare?"))return Response.json({nextVersion:"v3"});
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);
+ render(<AgentChat/>);
+ const open=(componentId:string,version:string)=>act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId,version}})));
+ open("Footer","v3");
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"}).textContent).toBe("");
+ setMessage("My draft");
+ open("Footer","v3");
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"})).toHaveTextContent("My draft");
+ open("ExocellMaskMain","v2");
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"}).textContent).toBe("");
+ setMessage("Change lighting");
+ const user=userEvent.setup();
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled());
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ const call=mock.mock.calls.find(([url])=>url.endsWith("/message")) as unknown as [string,RequestInit];
+ expect(JSON.parse(String(call[1].body))).toMatchObject({text:"Change lighting",context:{componentId:"ExocellMaskMain",version:"v2",componentPath:"ExocellMaskMain/v2"}});
+ setMessage("Version two draft");
+ open("ExocellMaskMain","v1");
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"}).textContent).toBe("");
 });
