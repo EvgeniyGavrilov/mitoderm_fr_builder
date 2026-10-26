@@ -1,35 +1,36 @@
 [
   {
+    "componentId": "ExocellMaskMain",
+    "dataSource": "product",
     "key": "overview",
-    "componentId": "ProductOverview",
     "label": "Product overview",
     "props": {},
-    "dataSource": "product"
+    "version": "v2"
   },
   {
-    "key": "highlights",
     "componentId": "ProductHighlights",
+    "dataSource": "highlights",
+    "key": "highlights",
     "label": "Product highlights",
-    "props": {},
-    "dataSource": "highlights"
+    "props": {}
   },
   {
-    "key": "related",
     "componentId": "RelatedProducts",
+    "dataSource": "related",
+    "key": "related",
     "label": "Related products",
-    "props": {},
-    "dataSource": "related"
+    "props": {}
   },
   {
-    "key": "technology",
     "componentId": "TechExplainer",
+    "dataSource": "line",
+    "key": "technology",
     "label": "Technology",
-    "props": {},
-    "dataSource": "line"
+    "props": {}
   },
   {
-    "key": "why",
     "componentId": "WhyMitoderm",
+    "key": "why",
     "label": "Why Mitoderm",
     "props": {}
   }

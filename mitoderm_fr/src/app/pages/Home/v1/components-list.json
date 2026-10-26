@@ -17,12 +17,6 @@
     }
   },
   {
-    "componentId": "ExocellMaskMain",
-    "key": "ExocellMaskMain",
-    "label": "Новая секция",
-    "props": {}
-  },
-  {
     "componentId": "MyNewComponent1",
     "key": "MyNewComponent1",
     "label": "Новая секция",
