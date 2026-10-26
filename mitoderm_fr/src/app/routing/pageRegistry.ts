@@ -1,23 +1,10 @@
-import { Page as ProductVTechSystem } from "@pages/ProductVTechSystem";
-import { Page as ProductExocellMask } from "@pages/ProductExocellMask";
-import { Page as ProductExotechGel } from "@pages/ProductExotechGel";
-import { Page as ProductExosignalHair } from "@pages/ProductExosignalHair";
-import { Page as ProductExosignalSpray } from "@pages/ProductExosignalSpray";
-import { Page as ProductExonad } from "@pages/ProductExonad";
-import { Page as ProductMitoscan } from "@pages/ProductMitoscan";
-import { Page as ProductMitopen } from "@pages/ProductMitopen";
-import { Page as ProductBiospiculeSerumRenew } from "@pages/ProductBiospiculeSerumRenew";
-import { Page as ProductBiospiculeSerumDefense } from "@pages/ProductBiospiculeSerumDefense";
-import { Page as ProductSpiculeSerumMicroBoost } from "@pages/ProductSpiculeSerumMicroBoost";
-import { Page as ProductDermaRecoveryCream } from "@pages/ProductDermaRecoveryCream";
-import { Home } from "@pages/Home";
-import { ProductDetail } from "@pages/ProductDetail";
-import { Specialists } from "@pages/Specialists";
-import { SpecialistDetail } from "@pages/SpecialistDetail";
-import { Journal } from "@pages/Journal";
-import { ArticleDetail } from "@pages/ArticleDetail";
-import { Events } from "@pages/Events";
-import { Legal } from "@pages/Legal";
-
-// Общий реестр только страниц из pages/. Его используют роутер и селект.
-export const pageRegistry = { Home, ProductDetail, Specialists, SpecialistDetail, Journal, ArticleDetail, Events, Legal, ProductVTechSystem, ProductExocellMask, ProductExotechGel, ProductExosignalHair, ProductExosignalSpray, ProductExonad, ProductMitoscan, ProductMitopen, ProductBiospiculeSerumRenew, ProductBiospiculeSerumDefense, ProductSpiculeSerumMicroBoost, ProductDermaRecoveryCream };
+import { ComponentModuleStore, type ComponentModule } from "@app/components/moduleStore";
+import type { ComponentType } from "react";
+const identities=import.meta.glob<{id:string}>("../pages/*/identity.json",{eager:true,import:"default"});
+const pages=import.meta.glob<Record<string,unknown>>("../pages/*/index.ts",{eager:true});
+const modules=Object.fromEntries(Object.entries(pages).map(([path,module])=>[path,{get Component(){return module.Page;},getVersions:()=> (module.getVersions as ()=>string[])()}])) as Record<string,ComponentModule>;
+const store:ComponentModuleStore=import.meta.hot?.data?.pageStore??new ComponentModuleStore();
+Object.setPrototypeOf(store,ComponentModuleStore.prototype);
+store.update(Object.fromEntries(Object.entries(identities).map(([path,identity])=>[identity.id,path.replace("identity.json","index.ts")])),modules);
+export const pageRegistry=store.registry as Record<string,ComponentType<any>>;
+if(import.meta.hot?.data){import.meta.hot.data.pageStore=store;import.meta.hot.accept();}

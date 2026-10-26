@@ -87,14 +87,19 @@ func main() {
 	// Регистрирует вход и проверку права редактирования.
 	authorization.Register(mux)
 	contextHandler := agentcontext.NewHandler(workspace)
+	pageContextHandler := agentcontext.NewPageHandler(workspace)
 	// Контекст версии доступен только авторизованному локальному редактору.
 	mux.Handle("/api/components/agent-context", localAgentOnly(authorization.RequireEditor(contextHandler)))
 	// Редактирование карты использует ту же JWT-защиту, что инструменты компонентов.
-	mux.Handle("/api/routes", localAgentOnly(authorization.RequireEditor(routing.NewHandler(workspace))))
+	routingHandler := routing.NewHandler(workspace)
+	mux.Handle("/api/routes", localAgentOnly(authorization.RequireEditor(routingHandler)))
 	builder := componentbuilder.NewHandler(workspace)
 	mux.Handle("/api/component-builder", localAgentOnly(authorization.RequireEditor(builder)))
 	// Тот же экземпляр сериализует создание и переименование из HTTP.
 	mux.Handle("/api/components/placements/version", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.ActivatePlacementHTTP))))
+	mux.Handle("/api/pages/agent-context", localAgentOnly(authorization.RequireEditor(pageContextHandler)))
+	mux.Handle("/api/pages/versions/prepare", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.NextPageVersionHTTP))))
+	mux.Handle("/api/routes/page", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(routingHandler.AssignPageHTTP))))
 	mux.Handle("/api/components/versions/prepare", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.PrepareVersionHTTP))))
 	mux.Handle("/api/components/rename", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.RenameHTTP))))
 	mux.Handle("/api/components/delete", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.DeleteHTTP))))

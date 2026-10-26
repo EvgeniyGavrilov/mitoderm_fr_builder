@@ -168,7 +168,7 @@ it("makes path the parent row and shows its assigned Page separately with its ve
   expect(within(route).getByRole("button",{name:"Добавить subpath к journal"})).toBeDisabled();
 });
 
-it("shows future Page actions in an expanded card without requests or agent events", async () => {
+it("exposes page tools without sending requests until the user chooses an action", async () => {
   const user = userEvent.setup();
   const listener = vi.fn();
   const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
@@ -182,9 +182,9 @@ it("shows future Page actions in an expanded card without requests or agent even
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const card = document.querySelector<HTMLElement>('[data-route-id="events"]')!;
     expect(within(card).getByRole("link", { name: "Events" })).toBeInTheDocument();
-    for (const name of ["Сохранить назначение Page", "Создать Page", "Новая версия Page"]) {
-      expect(within(card).getByRole("button", { name })).toBeDisabled();
-    }
+    expect(within(card).getByRole("combobox",{name:"Версия Page для path events"})).toHaveValue("v1");
+    expect(within(card).getByRole("button",{name:"Открыть чат агента для Events"})).toBeEnabled();
+    expect(within(card).queryByRole("button",{name:"Сохранить назначение Page"})).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
   } finally { window.removeEventListener("mitoderm-agent-open", listener); }
@@ -213,7 +213,7 @@ it("keeps the root path fixed while exposing its assigned Page actions", async (
   const slot = root.querySelector<HTMLElement>(":scope > .routing-map-card-body > .routing-map-page")!;
   expect(slot).not.toBeNull();
   expect(within(slot).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-  expect(within(slot).getByRole("button", { name: "Сохранить назначение Page" })).toBeDisabled();
+  expect(within(slot).getByRole("button", { name: "Открыть чат агента для Home" })).toBeEnabled();
   expect(root).toHaveAttribute("aria-current", "page");
   expect(document.querySelector('[data-route-id="home"]')).not.toBeInTheDocument();
 });

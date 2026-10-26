@@ -20,18 +20,19 @@ export type VersionedProps<C extends ElementType> = ComponentProps<C> extends ob
   : Record<string, never>;
 
 /** Remount only the selected implementation when its version changes. */
-export function VersionedComponent<P extends object>({ id, versions, componentProps, showVersionControl = true, showEditControl = true }: {
+export function VersionedComponent<P extends object>({ id, versions, componentProps, showVersionControl = true, showEditControl = true, assignedVersion }: {
   id: string;
   versions: Record<string, ComponentVersion<P>>;
   componentProps: P;
   showVersionControl?: boolean;
   showEditControl?: boolean;
+  assignedVersion?: string;
 }) {
   const snapshot = useVersionSnapshot();
   const [preview, setPreview] = useState<PlacementPreview | null>(null);
   const placement = useComponentPlacement(id);
   const fallback = selectVersion(id, versions, snapshot);
-  const version = placementSelection(fallback.version, Object.keys(versions), getVersionOverrides()[placementScope(id, placement)] ?? placement?.version);
+  const version = placementSelection(fallback.version, Object.keys(versions), getVersionOverrides()[placementScope(id, placement)] ?? assignedVersion ?? placement?.version);
   const selected = { version, value: versions[version] };
   const previewVersion = preview ? (preview.componentId === id ? versions[preview.version] : getComponentVersion(preview.componentId, preview.version)) : undefined;
   const displayed = previewVersion ?? selected.value;
@@ -71,9 +72,9 @@ export function createVersionedComponent<P extends object>(
     const identity = getVersionIdentity(id);
     return identity ? Object.fromEntries(Object.entries(all).filter(([version]) => identity.versions.includes(version))) : all;
   };
-  function RuntimeComponent(props: P & { __placement?: ComponentPlacement }) {
-    const { __placement, ...implementationProps } = props;
-    const content = <VersionedComponent id={id} versions={publishedVersions()} componentProps={implementationProps as P} {...options} />;
+  function RuntimeComponent(props: P & { __placement?: ComponentPlacement; __version?: string }) {
+    const { __placement, __version, ...implementationProps } = props;
+    const content = <VersionedComponent id={id} versions={publishedVersions()} componentProps={implementationProps as P} assignedVersion={__version} {...options} />;
     return __placement ? <ComponentPlacementProvider value={__placement}>{content}</ComponentPlacementProvider> : content;
   }
   RuntimeComponent.getVersion = (version: string) => publishedVersions()[version];

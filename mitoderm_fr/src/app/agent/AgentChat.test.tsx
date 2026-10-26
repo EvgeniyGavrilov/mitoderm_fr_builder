@@ -317,3 +317,30 @@ it("clears the draft when switching components, keeps the same-context draft and
  open("ExocellMaskMain","v1");
  expect(screen.getByRole("textbox",{name:"Запрос Codex"}).textContent).toBe("");
 });
+
+it("runs a page copy chip with page context and keeps the chat open after publication",async()=>{
+ const state:any={threadId:"thread",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.includes("/pages/versions/prepare?"))return Response.json({nextVersion:"v2"});
+  if(url.includes("/pages/agent-context?"))return Response.json({revision:"r",context:{kind:"page",entityId:"Home",version:new URL(url,"http://local").searchParams.get("version"),prompts:["Keep sections"]}});
+  if(url==="/ui-builder/routes")return Response.json({routes:[],revision:"saved"});
+  if(url.endsWith("/message")) {
+   const body=JSON.parse(String(init?.body));
+   state.publishedVersion={kind:"page",entityId:"Home",version:"v2",routeOwner:{routeId:"home"},operationId:body.versionAction.operationId,context:{kind:"page",entityId:"Home",entityPath:"Home/v2",version:"v2",prompts:[]}};
+   return Response.json({ok:true,context:state.publishedVersion.context});
+  }
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();
+ act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{kind:"page",entityId:"Home",version:"v1",routeOwner:{routeId:"home"}}})));
+ await user.click(await screen.findByRole("button",{name:"v2"}));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled());
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ await waitFor(()=>expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(true));
+ const body=JSON.parse(String(mock.mock.calls.find(([url])=>url.endsWith("/message"))![1]!.body));
+ expect(body.versionAction).toMatchObject({kind:"page",entityId:"Home",sourceVersion:"v1"});
+ expect(body.context).toMatchObject({kind:"page",entityId:"Home",routeOwner:{routeId:"home"},prompts:["Keep sections"]});
+ await waitFor(()=>expect(JSON.parse(screen.getByLabelText("JSON контекста запроса").textContent!)).toMatchObject({entityPath:"Home/v2",version:"v2"}));
+ expect(getVersionOverrides().Home).toBeUndefined();
+ expect(screen.getByRole("textbox",{name:"Запрос Codex"})).toBeVisible();
+});

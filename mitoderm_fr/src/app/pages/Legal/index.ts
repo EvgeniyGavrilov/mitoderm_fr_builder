@@ -12,7 +12,7 @@ const versions = () => ({
 });
 
 export const Legal = createVersionedComponent<VersionedProps<typeof v1.Legal>>(LEGAL_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Legal }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Legal, dictionary: "dictionary" in module ? module.dictionary : undefined }]),
 ));
 
 export function getLegalDictionary() {

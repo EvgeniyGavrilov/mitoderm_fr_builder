@@ -1,31 +1,25 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router";
-import { RoutePageSlot } from "./RoutePageSlot";
-import { pageRegistry } from "./pageRegistry";
+import {render,screen,fireEvent,waitFor} from "@testing-library/react";
+import {it,expect,vi,afterEach} from "vitest";
+import {MemoryRouter} from "react-router";
+import {RoutePageSlot} from "./RoutePageSlot";
 
-const node = {id:"events",label:"Events",path:"events",url:"/events",pageId:"Events",children:[]};
-it("offers the registered pages and selects the current route's Page", () => {
-  render(<MemoryRouter><RoutePageSlot node={node} version="v1" onNavigate={vi.fn()} /></MemoryRouter>);
-  const select=screen.getByRole("combobox",{name:"Page для path events"});
-  expect(select).toHaveValue("Events");
-  expect(screen.getAllByRole("option").map(option => (option as HTMLOptionElement).value)).toEqual(Object.keys(pageRegistry).sort());
-  expect(screen.queryByRole("option",{name:"Footer"})).not.toBeInTheDocument();
+afterEach(()=>vi.unstubAllGlobals());
+it("opens the existing chat with page and route identity",()=>{
+ const listener=vi.fn();window.addEventListener("mitoderm-agent-open",listener);
+ const close=vi.fn();
+ render(<MemoryRouter><RoutePageSlot node={{id:"home",path:"/",url:"/",label:"Home",pageId:"Home",children:[]}} version="v1" onNavigate={close}/></MemoryRouter>);
+ fireEvent.click(screen.getByRole("button",{name:"Открыть чат агента для Home"}));
+ expect(listener.mock.calls[0][0].detail).toEqual({kind:"page",entityId:"Home",version:"v1",routeOwner:{routeId:"home"}});
+ expect(close).toHaveBeenCalled();window.removeEventListener("mitoderm-agent-open",listener);
 });
-
-it("keeps a choice as a draft without changing the route or contacting Go", async () => {
-  const fetch=vi.fn();vi.stubGlobal("fetch",fetch);
-  try {
-    const user=userEvent.setup();
-    render(<MemoryRouter><RoutePageSlot node={node} version="v1" onNavigate={vi.fn()} /></MemoryRouter>);
-    await user.selectOptions(screen.getByRole("combobox"),"Journal");
-    expect(screen.getByRole("combobox")).toHaveValue("Journal");
-    expect(screen.getByRole("status")).toHaveTextContent("Не сохранено");
-    expect(node.pageId).toBe("Events");
-    expect(screen.getByRole("link",{name:"Events"})).toHaveAttribute("href","/events");
-    expect(fetch).not.toHaveBeenCalled();
-    await user.selectOptions(screen.getByRole("combobox"),"Events");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  } finally { vi.unstubAllGlobals(); }
+it("saves a page assignment only on confirm through Go",async()=>{
+ localStorage.setItem("mitoderm-editor-token","test");
+ const fetch=vi.fn(async(_url:string,init?:RequestInit)=>Response.json(init?.method==="PATCH"?{routes:[],revision:"saved"}:{routes:[{id:"home",pageId:"Home",version:"v1"}],revision:"before"}));
+ vi.stubGlobal("fetch",fetch);
+ render(<MemoryRouter><RoutePageSlot node={{id:"home",path:"/",url:"/",label:"Home",pageId:"Home",version:"v1",children:[]}} version="v1" onNavigate={()=>{}}/></MemoryRouter>);
+ fireEvent.change(screen.getByRole("combobox",{name:"Page для path home"}),{target:{value:"ProductExocellMask"}});
+ expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Сохранить назначение Page"}));
+ await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));
+ expect(JSON.parse(fetch.mock.calls[1][1]!.body as string)).toEqual({routeId:"home",pageId:"ProductExocellMask",version:"v1",expectedRevision:"before"});
 });

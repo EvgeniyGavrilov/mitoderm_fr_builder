@@ -8,3 +8,7 @@ it("creates an explicit function action only when its chip is included", () => {
  expect(copyVersionAction("[copy_version] task",context,"operation")).toEqual(copyVersionAction("[copy_version] retry",context,"operation"));
  expect(()=>copyVersionAction("[copy_version]",null,"operation")).toThrow();
 });
+
+it("builds a typed page copy action without a component id",()=>{
+ expect(copyVersionAction("[copy_version] task",{kind:"page",entityId:"Home",version:"v1"},"operation")).toEqual({operationId:"operation",kind:"page",entityId:"Home",sourceVersion:"v1"});
+});

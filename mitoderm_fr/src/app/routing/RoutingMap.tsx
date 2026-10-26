@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useMatches } from "react-router";
 import { FolderTree, X } from "lucide-react";
 import { useEditorAuthenticated } from "@app/auth/useEditorAuthenticated";
-import definitions from "./routes.json";
+import { useRouteDefinitions, acceptRouteAssignments } from "./assignments";
 import { buildRouteTree, type RouteDefinition } from "./model";
 import "./RoutingMap.css";
 import { RouteBranch } from "./RouteBranch";
@@ -13,7 +13,9 @@ export function RoutingMap({ activeRouteId }: { activeRouteId?: string }) {
   const snapshot = useVersionSnapshot();
   const versions = readVersions(snapshot);
   const [open, setOpen] = useState(false);
-  const [routes, setRoutes] = useState<readonly RouteDefinition[]>(definitions);
+  const routes = useRouteDefinitions();
+  const setRoutes = acceptRouteAssignments;
+
   const [editingId, setEditingId] = useState<string | null>(null);
   const tree = useMemo(() => buildRouteTree(routes), [routes]);
   function saved(next: RouteDefinition[]) { setRoutes(next); setEditingId(null); }

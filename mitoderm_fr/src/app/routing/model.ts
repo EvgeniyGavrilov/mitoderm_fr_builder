@@ -8,6 +8,7 @@ export type RouteDefinition = {
   path?: string;
   index?: boolean;
   pageId?: string;
+  version?: string;
   layoutId?: string;
   children?: readonly RouteDefinition[];
 };
@@ -53,22 +54,22 @@ function validateRoutes(nodes: readonly RouteTreeNode[], pages: Registry, layout
 }
 
 // Преобразование заменяемо: UI дерева не зависит от формата объектов React Router.
-export function buildRoutes(definitions: readonly RouteDefinition[], pages: Registry, layouts: Registry): RouteObject[] {
+export function buildRoutes(definitions: readonly RouteDefinition[], pages: Registry, layouts: Registry, renderPage?: (node:RouteDefinition)=>ComponentType): RouteObject[] {
   validateRoutes(buildRouteTree(definitions), pages, layouts);
   function convert(node: RouteDefinition): RouteObject {
-    if (node.index) return { id: node.id, index: true, Component: pages[node.pageId!] };
+    if (node.index) return { id: node.id, index: true, Component: renderPage?.(node) ?? pages[node.pageId!] };
     const children = node.children?.map(convert);
     if (node.pageId && children?.length) {
       // Страница списка и detail — соседи в layout. Странице списка не нужен Outlet.
       return {
         id: `${node.id}:branch`, path: node.path,
-        children: [{ id: node.id, index: true, Component: pages[node.pageId] }, ...children],
+        children: [{ id: node.id, index: true, Component: renderPage?.(node) ?? pages[node.pageId] }, ...children],
       };
     }
     return {
       id: node.id,
       path: node.path,
-      Component: node.pageId ? pages[node.pageId] : node.layoutId ? layouts[node.layoutId] : undefined,
+      Component: node.pageId ? (renderPage?.(node) ?? pages[node.pageId]) : node.layoutId ? layouts[node.layoutId] : undefined,
       children,
     };
   }

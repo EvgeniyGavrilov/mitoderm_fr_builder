@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const SpecialistDetail = createVersionedComponent<VersionedProps<typeof v1.SpecialistDetail>>(SPECIALIST_DETAIL_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.SpecialistDetail }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.SpecialistDetail, dictionary: "dictionary" in module ? module.dictionary : undefined }]),
 ));
 
 export function getSpecialistDetailDictionary() {

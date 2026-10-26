@@ -3,6 +3,7 @@ package agent
 // Начинает список импортов. Импорты дают доступ к пакетам, но не запускают Codex.
 import (
 	"mitoderm.local/service/internal/componentbuilder"
+	"mitoderm.local/service/internal/projectconfig"
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
 	"mitoderm.local/service/internal/figma"
@@ -73,6 +74,7 @@ type State struct {
 type Service struct {
 	pendingVersion *versionPublication
 	publishVersion func(string, string) error
+	publishPage    func(string, string, string) error
 	sources        *figma.Sources
 	images         *images.Store
 	preparing      bool
@@ -101,8 +103,11 @@ func New(workspace, binary string) *Service {
 	// Создаёт сервис и пустые массивы, чтобы JSON возвращал [], а не null. Процесс Codex пока не запущен.
 	return &Service{
 		publishVersion: func(id, version string) error { return componentbuilder.RegisterVersion(workspace, id, version) },
-		workspace:      workspace,
-		binary:         binary,
+		publishPage: func(id, source, version string) error {
+			return componentbuilder.RegisterPageVersion(workspace, id, source, version)
+		},
+		workspace: workspace,
+		binary:    binary,
 		state: State{
 			Messages:   []Message{},
 			Activities: []string{},
@@ -454,7 +459,38 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); s.preparing = false; s.mu.Unlock() }()
 	preparationCtx, stopPreparation := context.WithTimeout(r.Context(), 90*time.Second)
+	// Производные пути страницы берём из карты сервера, а не из JSON браузера.
+	if req.VersionAction != nil {
+		config, err := projectconfig.Load(s.workspace)
+		if err != nil {
+			stopPreparation()
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		kind, id := projectconfig.ComponentKind, req.VersionAction.ComponentID
+		if req.VersionAction.Kind == "page" {
+			kind, id = projectconfig.PageKind, req.VersionAction.EntityID
+		}
+		loc, err := config.LocateVersion(kind, id, req.VersionAction.SourceVersion)
+		if err != nil {
+			stopPreparation()
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(req.Context, &fields) != nil || fields == nil {
+			stopPreparation()
+			http.Error(w, "Page context required", 400)
+			return
+		}
+		req.VersionAction.root, _ = config.EntityRoot(kind)
+		fields["guidelinePath"], _ = json.Marshal(loc.GuidelinePath)
+		req.Context, _ = json.Marshal(fields)
+	}
 	prepared, updatedContext, prepareErr := prepareWithVersionAction(preparationCtx, req.Text, req.Context, req.VersionAction, func(id, source, operation string) (string, error) {
+		if req.VersionAction != nil && req.VersionAction.Kind == "page" {
+			return componentbuilder.PrepareEntityVersion(s.workspace, projectconfig.PageKind, id, source, operation)
+		}
 		version, err := componentbuilder.PrepareVersionOnce(s.workspace, id, source, operation)
 		if err != nil {
 			return "", err
@@ -486,13 +522,19 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	s.pendingVersion = nil
 	if req.VersionAction != nil {
 		var target struct {
-			Version string                            `json:"version"`
-			Owner   *componentbuilder.PlacementTarget `json:"owner"`
+			Version    string                            `json:"version"`
+			Owner      *componentbuilder.PlacementTarget `json:"owner"`
+			RouteOwner *routeOwner                       `json:"routeOwner"`
 		}
 		_ = json.Unmarshal(updatedContext, &target)
 		s.pendingVersion = &versionPublication{OperationID: req.VersionAction.OperationID, ComponentID: req.VersionAction.ComponentID, Version: target.Version, Context: updatedContext}
 		s.pendingVersion.SourceVersion = req.VersionAction.SourceVersion
-		s.pendingVersion.Placement = target.Owner
+		s.pendingVersion.Kind = req.VersionAction.Kind
+		s.pendingVersion.EntityID = req.VersionAction.EntityID
+		s.pendingVersion.RouteOwner = target.RouteOwner
+		if req.VersionAction.Kind != "page" {
+			s.pendingVersion.Placement = target.Owner
+		}
 	}
 	// Очищает предыдущую отображаемую ошибку.
 	s.state.Error = ""

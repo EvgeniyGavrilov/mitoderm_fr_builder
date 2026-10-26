@@ -17,6 +17,10 @@ var numberedVersion = regexp.MustCompile(`^v[1-9][0-9]*$`)
 
 // NextVersion возвращает следующий номер по всем существующим версиям, без создания копии.
 func NextVersion(frontend, id string) (string, error) {
+	return NextEntityVersion(frontend, projectconfig.ComponentKind, id)
+}
+
+func NextEntityVersion(frontend string, kind projectconfig.EntityKind, id string) (string, error) {
 	renameMu.Lock()
 	defer renameMu.Unlock()
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(id) {
@@ -31,7 +35,11 @@ func NextVersion(frontend, id string) (string, error) {
 		return "", err
 	}
 	defer root.Close()
-	folder := path.Join(config.Paths.ComponentsRoot, id)
+	base, err := config.EntityRoot(kind)
+	if err != nil {
+		return "", err
+	}
+	folder := path.Join(base, id)
 	if err := checkNoSymlinks(root, folder); err != nil {
 		return "", err
 	}
@@ -43,7 +51,7 @@ func NextVersion(frontend, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	passport, err := entityversion.New(frontend).Read(projectconfig.ComponentKind, id)
+	passport, err := entityversion.New(frontend).Read(kind, id)
 	if err != nil && !errors.Is(err, entityversion.ErrUnmigrated) {
 		return "", err
 	}

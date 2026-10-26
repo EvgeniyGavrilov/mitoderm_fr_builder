@@ -11,7 +11,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
+
+var routeMu sync.Mutex
 
 var errConflict = errors.New("Routes changed. Close the form and open it again")
 
@@ -123,6 +126,10 @@ func save(root *os.Root, configPath string, current snapshot, request update) (s
 	if err = validate(data); err != nil {
 		return snapshot{}, err
 	}
+	return commit(root, configPath, current, data)
+}
+
+func commit(root *os.Root, configPath string, current snapshot, data []byte) (snapshot, error) {
 	// Временный файл готовится рядом с JSON и публикуется одним rename.
 	temporary := filepath.ToSlash(filepath.Dir(configPath)) + "/.routes-tmp"
 	file, err := root.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)

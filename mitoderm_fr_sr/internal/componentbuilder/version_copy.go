@@ -38,6 +38,9 @@ const versionReceiptFile = ".prepare-operation.json"
 
 // PrepareEntityVersion копирует версию заданного типа; корень определяется картой проекта.
 func PrepareEntityVersion(frontend string, kind projectconfig.EntityKind, id, source, operation string) (string, error) {
+	if operation != "" && !regexp.MustCompile(`^[a-fA-F0-9-]{36}$`).MatchString(operation) {
+		return "", fmt.Errorf("invalid operation id")
+	}
 	renameMu.Lock()
 	defer renameMu.Unlock()
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(id) || !regexp.MustCompile(`^v[1-9][0-9]*$`).MatchString(source) {
@@ -61,7 +64,7 @@ func PrepareEntityVersion(frontend string, kind projectconfig.EntityKind, id, so
 	if err := checkNoSymlinks(root, sourcePath); err != nil {
 		return "", err
 	}
-	identity, err := readList(frontend, path.Join(folder, "identity.json"))
+	identity, err := readList(frontend, path.Join(folder, config.EntityFiles.Identity))
 	if err != nil {
 		return "", err
 	}
@@ -101,7 +104,14 @@ func PrepareEntityVersion(frontend string, kind projectconfig.EntityKind, id, so
 		return "", err
 	}
 	store := entityversion.New(frontend)
-	if _, passportErr := store.Read(kind, id); passportErr == nil {
+	if passport, passportErr := store.Read(kind, id); passportErr == nil {
+		found := false
+		for _, version := range passport.Versions {
+			found = found || version == source
+		}
+		if !found {
+			return "", fmt.Errorf("source version is not published")
+		}
 		target, err = store.Reserve(kind, id)
 		if err != nil {
 			return "", err

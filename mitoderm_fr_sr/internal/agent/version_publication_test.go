@@ -95,3 +95,41 @@ func TestPublicationActivatesOwnerAndUpdatesItsNextExpectation(t *testing.T) {
 		t.Fatal(string(s.state.PublishedVersion.Context))
 	}
 }
+
+func TestPagePublicationActivatesOnlyItsRouteAfterSuccess(t *testing.T) {
+	for _, status := range []string{"completed", "failed", "interrupted"} {
+		t.Run(status, func(t *testing.T) {
+			root := t.TempDir()
+			put := func(name, data string) {
+				t.Helper()
+				filename := filepath.Join(root, name)
+				_ = os.MkdirAll(filepath.Dir(filename), 0755)
+				if err := os.WriteFile(filename, []byte(data), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			config, err := os.ReadFile("../../../mitoderm_fr/src/app/config/project.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			put("src/app/config/project.json", string(config))
+			put("src/app/routing/routes.json", `[{"id":"home","label":"Home","path":"/","pageId":"Home","version":"v1"},{"id":"other","label":"Other","path":"other","pageId":"Home","version":"v1"}]`)
+			put("src/app/pages/Home/identity.json", `{"schemaVersion":1,"id":"Home","kind":"page","recommendedVersion":"v1","nextVersionNumber":3,"versions":["v1"]}`)
+			put("src/app/pages/Home/index.ts", `import { Page as V1 } from "./v1/Page";
+const versions = () => ({v1: {Component: V1}});`)
+			put("src/app/pages/Home/v2/version.json", `{"schemaVersion":1,"version":"v2","entry":"Page.tsx"}`)
+			put("src/app/pages/Home/v2/Page.tsx", "export const Page = () => null;")
+			s := New(root, "codex")
+			s.pendingVersion = &versionPublication{Kind: "page", EntityID: "Home", SourceVersion: "v1", Version: "v2", RouteOwner: &routeOwner{RouteID: "home"}, Context: json.RawMessage(`{"kind":"page","entityId":"Home","version":"v2"}`)}
+			s.completeVersion(status, false)
+			data, _ := os.ReadFile(filepath.Join(root, "src/app/routing/routes.json"))
+			if status == "completed" {
+				if s.state.PublishedVersion == nil || strings.Count(string(data), `"version": "v2"`) != 1 {
+					t.Fatal(s.state.Error, string(data))
+				}
+			} else if s.state.PublishedVersion != nil || strings.Contains(string(data), "v2") {
+				t.Fatal("failed version activated")
+			}
+		})
+	}
+}

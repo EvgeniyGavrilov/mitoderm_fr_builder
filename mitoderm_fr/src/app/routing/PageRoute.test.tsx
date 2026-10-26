@@ -1,0 +1,21 @@
+import {act,render,screen} from "@testing-library/react";
+import {afterEach,expect,it,vi} from "vitest";
+import {pageRoute} from "./PageRoute";
+import {acceptRouteAssignments,previewRoute} from "./assignments";
+import definitions from "./routes.json";
+vi.mock("./pageRegistry",()=>({pageRegistry:{Test:({__version}:{__version:string})=><p>{__version}</p>}}));
+afterEach(()=>act(()=>acceptRouteAssignments(definitions)));
+it("updates one route's page version without replacing its neighbouring route",()=>{
+ const first={id:"one",label:"One",path:"/",pageId:"Test",version:"v1"};
+ const second={id:"two",label:"Two",path:"two",pageId:"Test",version:"v1"};
+ acceptRouteAssignments([first,second]);const First=pageRoute(first);const Second=pageRoute(second);
+ render(<><First/><Second/><textarea aria-label="draft" defaultValue="keep"/></>);
+ const draft=screen.getByRole("textbox");
+ act(()=>previewRoute("one",{pageId:"Test",version:"v3"}));
+ expect(screen.getByText("v3")).toBeInTheDocument();
+ act(()=>previewRoute("one",null));
+ expect(screen.queryByText("v3")).not.toBeInTheDocument();
+ act(()=>acceptRouteAssignments([{...first,version:"v2"},second]));
+ expect(screen.getByText("v2")).toBeInTheDocument();expect(screen.getByText("v1")).toBeInTheDocument();
+ expect(screen.getByRole("textbox")).toBe(draft);
+});

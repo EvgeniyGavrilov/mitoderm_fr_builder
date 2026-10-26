@@ -1,11 +1,12 @@
 {
   "id": "ProductExocellMask",
   "kind": "page",
-  "nextVersionNumber": 2,
+  "nextVersionNumber": 3,
   "productId": "exocell-mask",
   "recommendedVersion": "v1",
   "schemaVersion": 1,
   "versions": [
-    "v1"
+    "v1",
+    "v2"
   ]
 }

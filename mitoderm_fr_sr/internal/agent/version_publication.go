@@ -3,10 +3,18 @@ package agent
 import (
 	"encoding/json"
 	"mitoderm.local/service/internal/componentbuilder"
+	"mitoderm.local/service/internal/routing"
 )
 
 // versionPublication связывает готовящуюся версию с запросом, а не с глобальным default.
+type routeOwner struct {
+	RouteID string `json:"routeId"`
+}
+
 type versionPublication struct {
+	Kind          string                            `json:"kind,omitempty"`
+	EntityID      string                            `json:"entityId,omitempty"`
+	RouteOwner    *routeOwner                       `json:"routeOwner,omitempty"`
 	SourceVersion string                            `json:"-"`
 	Placement     *componentbuilder.PlacementTarget `json:"placement,omitempty"`
 	OperationID   string                            `json:"operationId"`
@@ -23,9 +31,21 @@ func (s *Service) completeVersion(status string, failed bool) {
 	if pending == nil || status != "completed" || failed {
 		return
 	}
-	if err := s.publishVersion(pending.ComponentID, pending.Version); err != nil {
+	publish := func() error {
+		if pending.Kind == "page" {
+			return s.publishPage(pending.EntityID, pending.SourceVersion, pending.Version)
+		}
+		return s.publishVersion(pending.ComponentID, pending.Version)
+	}
+	if err := publish(); err != nil {
 		s.state.Error = "Не удалось опубликовать версию: " + err.Error()
 		return
+	}
+	if pending.Kind == "page" && pending.RouteOwner != nil {
+		if err := routing.ActivatePageVersion(s.workspace, pending.RouteOwner.RouteID, pending.EntityID, pending.SourceVersion, pending.Version); err != nil {
+			s.state.Error = "Страница готова, но маршрут не переключён: " + err.Error()
+			return
+		}
 	}
 	if pending.Placement != nil {
 		if err := componentbuilder.ActivatePlacement(s.workspace, *pending.Placement, pending.ComponentID, pending.SourceVersion, pending.Version); err != nil {

@@ -37,7 +37,8 @@
             "id": "product-exocell-mask",
             "label": "ProductExocellMask",
             "pageId": "ProductExocellMask",
-            "path": "exocell-mask"
+            "path": "exocell-mask",
+            "version": "v2"
           },
           {
             "id": "product-exonad",

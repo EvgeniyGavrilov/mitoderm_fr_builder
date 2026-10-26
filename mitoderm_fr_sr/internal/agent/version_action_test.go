@@ -53,3 +53,19 @@ func TestActionRequiresMatchingComponentContext(t *testing.T) {
 		t.Fatal(err, called)
 	}
 }
+
+func TestPageActionUsesPageContextAndConfiguredDestination(t *testing.T) {
+	action := &versionAction{Kind: "page", EntityID: "Home", SourceVersion: "v1", OperationID: "operation"}
+	raw := json.RawMessage(`{"kind":"page","entityId":"Home","entityPath":"Home/v1","version":"v1","guidelinePath":"custom/screens/GUIDELINES.md","prompts":[]}`)
+	prepared, updated, err := prepareWithVersionAction(context.Background(), "[copy_version] task", raw, action, func(id, source, operation string) (string, error) { return "v2", nil }, func(_ context.Context, text string) (promptcontext.Prepared, error) {
+		return promptcontext.Prepared{Prompt: text}, nil
+	})
+	if err != nil || !strings.Contains(string(updated), `"entityPath":"Home/v2"`) || !strings.Contains(prepared.Prompt, "custom/screens/Home/v2") || strings.Contains(prepared.Prompt, "src/app/components") {
+		t.Fatal(prepared, string(updated), err)
+	}
+	action.Kind = "component"
+	_, _, err = prepareWithVersionAction(context.Background(), "[copy_version]", raw, action, nil, nil)
+	if err == nil {
+		t.Fatal("wrong entity kind accepted")
+	}
+}

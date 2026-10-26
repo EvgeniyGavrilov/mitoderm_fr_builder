@@ -11,9 +11,12 @@ import (
 
 // Context — JSON на диске. Пути и идентификаторы формирует сервер, prompts вводит редактор.
 type Context struct {
-	ComponentID   string   `json:"componentId"`
+	Kind          string   `json:"kind,omitempty"`
+	EntityID      string   `json:"entityId,omitempty"`
+	EntityPath    string   `json:"entityPath,omitempty"`
+	ComponentID   string   `json:"componentId,omitempty"`
 	Version       string   `json:"version"`
-	ComponentPath string   `json:"componentPath"`
+	ComponentPath string   `json:"componentPath,omitempty"`
 	GuidelinePath string   `json:"guidelinePath"`
 	Prompts       []string `json:"prompts"`
 }
@@ -25,7 +28,7 @@ type Response struct {
 }
 
 func defaultContext(id, version string) Context {
-	return Context{id, version, id + "/" + version, "src/app/components/GUIDELINES.md", []string{}}
+	return Context{ComponentID: id, Version: version, ComponentPath: id + "/" + version, GuidelinePath: "src/app/components/GUIDELINES.md", Prompts: []string{}}
 }
 func revision(data []byte) string {
 	hash := sha256.Sum256(data)

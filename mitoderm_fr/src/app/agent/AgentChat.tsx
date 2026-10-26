@@ -1,3 +1,4 @@
+import { reloadRouteAssignments } from "@app/routing/assignments";
 import { placementScope } from "@app/versioning/ComponentPlacement";
 import { setComponentVersion } from "@app/versioning/versions";
 import { copyVersionAction } from "./versionAction";
@@ -18,7 +19,7 @@ import "./AgentChat.css";
 
 type Approval = { id: string; method: string; details: unknown };
 export type AgentState = {
-  publishedVersion?: { placement?: { sourceFile: string; blockKey: string }; operationId: string; componentId: string; version: string; context: RequestContextData };
+  publishedVersion?: { kind?: "page" | "component"; entityId?: string; routeOwner?: {routeId:string}; placement?: { sourceFile: string; blockKey: string }; operationId: string; componentId: string; version: string; context: RequestContextData };
   accounts?: SavedCodexAccount[];
   activeAccountId?: string;
   pendingLogin?: CodexLogin | null;
@@ -70,7 +71,9 @@ export function AgentChat() {
     if (!published || published.operationId !== awaitingPublication.current) return;
     awaitingPublication.current = null;
     setContext(published.context);
-    setComponentVersion(placementScope(published.componentId, published.placement), published.placement ? null : published.version);
+    if(published.kind==="page") {
+      void reloadRouteAssignments().catch(cause=>setError(cause instanceof Error?cause.message:String(cause)));
+    } else setComponentVersion(placementScope(published.componentId, published.placement), published.placement ? null : published.version);
   }, [state.publishedVersion]);
 
   useEffect(() => {
@@ -146,14 +149,14 @@ export function AgentChat() {
 
   useEffect(() => {
     setNextVersion(null);
-    if (!open || !context?.componentId || pending) return;
+    if (!open || !(context?.entityId || context?.componentId) || pending) return;
     const controller = new AbortController();
-    void editorFetch(`/ui-builder/components/versions/prepare?componentId=${encodeURIComponent(context.componentId)}`, {signal:controller.signal})
+    void editorFetch(context.kind === "page" ? `/ui-builder/pages/versions/prepare?entityId=${encodeURIComponent(context.entityId!)}` : `/ui-builder/components/versions/prepare?componentId=${encodeURIComponent(context.componentId!)}`, {signal:controller.signal})
       .then(async response => { if (!response.ok) throw new Error("Version lookup failed"); return response.json(); })
       .then(result => { if (!controller.signal.aborted && /^v[1-9][0-9]*$/.test(result.nextVersion)) setNextVersion(result.nextVersion); })
       .catch(() => {});
     return () => controller.abort();
-  }, [open, context?.componentId, pending]);
+  }, [open, context?.componentId, context?.entityId, context?.kind, pending]);
 
   // Тот же текст сохраняет ID при переупорядочивании и добавлении prompts.
   const promptIds = useRef(new Map<string, string>());
@@ -165,7 +168,7 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo(()=>[...textSuggestions,...(context?.componentId && context.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
+  const suggestions=useMemo(()=>[...textSuggestions,...((context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();

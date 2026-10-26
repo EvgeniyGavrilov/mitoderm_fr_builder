@@ -57,6 +57,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 func (h *Handler) handle(w http.ResponseWriter, r *http.Request) (Response, error) {
 	id, version := r.URL.Query().Get("componentId"), r.URL.Query().Get("version")
+	if id == "" {
+		id = r.URL.Query().Get("entityId")
+	}
 	current, err := h.store.Read(id, version)
 	if err != nil {
 		return Response{}, err

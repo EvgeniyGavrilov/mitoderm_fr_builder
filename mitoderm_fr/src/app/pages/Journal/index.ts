@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const Journal = createVersionedComponent<VersionedProps<typeof v1.Journal>>(JOURNAL_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Journal }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Journal, dictionary: "dictionary" in module ? module.dictionary : undefined }]),
 ));
 
 export function getJournalDictionary() {

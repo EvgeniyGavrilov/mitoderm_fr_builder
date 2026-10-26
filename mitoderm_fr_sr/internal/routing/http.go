@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"sync"
 
 	"mitoderm.local/service/internal/projectconfig"
 )
@@ -14,7 +13,6 @@ import (
 // При регистрации обязательны JWT RequireEditor и проверка локального доступа.
 type Handler struct {
 	root string
-	mu   sync.Mutex
 }
 
 func NewHandler(frontendRoot string) *Handler { return &Handler{root: frontendRoot} }
@@ -24,8 +22,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", 405)
 		return
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	routeMu.Lock()
+	defer routeMu.Unlock()
 	// Карта читается для каждой операции; некорректная конфигурация не включает fallback.
 	config, err := projectconfig.Load(h.root)
 	if err != nil {

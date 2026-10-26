@@ -3,8 +3,10 @@ package agentcontext
 import (
 	"encoding/json"
 	"mitoderm.local/service/internal/projectconfig"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -58,5 +60,43 @@ func TestPageContextRebindAndEnsurePreserveIdentityAndPrompts(t *testing.T) {
 	count, err = EnsureMissingFor(root, projectconfig.PageKind)
 	if err != nil || count != 0 {
 		t.Fatal("not idempotent", count, err)
+	}
+}
+
+func TestPageHTTPContextRoundTrip(t *testing.T) {
+	root := t.TempDir()
+	config, err := os.ReadFile("../../../mitoderm_fr/src/app/config/project.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put := func(name, data string) {
+		t.Helper()
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("src/app/config/project.json", string(config))
+	put("src/app/pages/Home/identity.json", `{"id":"Home","kind":"page"}`)
+	put("src/app/pages/Home/v1/agent-context.json", `{"kind":"page","entityId":"Home","version":"v1","prompts":[],"extra":"keep"}`)
+	handler := NewPageHandler(root)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest("GET", "/?entityId=Home&version=v1", nil))
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	var current Response
+	_ = json.Unmarshal(w.Body.Bytes(), &current)
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest("PUT", "/?entityId=Home&version=v1", strings.NewReader(`{"expectedRevision":"`+current.Revision+`","prompts":["test"]}`)))
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	data, _ := os.ReadFile(filepath.Join(root, "src/app/pages/Home/v1/agent-context.json"))
+	if !strings.Contains(string(data), "keep") || !strings.Contains(string(data), "test") {
+		t.Fatal(string(data))
 	}
 }

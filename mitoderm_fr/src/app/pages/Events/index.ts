@@ -13,7 +13,7 @@ const versions = () => ({
 });
 
 export const Events = createVersionedComponent<VersionedProps<typeof v1.Events>>(EVENTS_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Events }]),
+  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Events, dictionary: "dictionary" in module ? module.dictionary : undefined }]),
 ));
 
 export function getEventsDictionary() {

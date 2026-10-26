@@ -6,9 +6,9 @@ export interface ContextRepository {
  load(id: string, version: string, signal?: AbortSignal): Promise<ContextSnapshot>;
  save(id: string, version: string, revision: string, prompts: string[], signal?: AbortSignal): Promise<ContextSnapshot>;
 }
-async function request(id: string, version: string, signal?: AbortSignal, body?: unknown): Promise<ContextSnapshot> {
- const query = new URLSearchParams({ componentId: id, version });
- const response = await editorFetch(`/ui-builder/components/agent-context?${query}`, {
+async function request(id: string, version: string, signal?: AbortSignal, body?: unknown, kind: "component" | "page" = "component"): Promise<ContextSnapshot> {
+ const query = new URLSearchParams({ [kind === "page" ? "entityId" : "componentId"]: id, version });
+ const response = await editorFetch(`/ui-builder/${kind === "page" ? "pages" : "components"}/agent-context?${query}`, {
   method: body === undefined ? "GET" : "PUT", signal,
   ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
  });
@@ -16,7 +16,7 @@ async function request(id: string, version: string, signal?: AbortSignal, body?:
   ? "Контекст изменён другим редактором. Загрузите актуальную версию перед сохранением."
   : (await response.text()) || "Не удалось загрузить или сохранить промпты");
  const data = await response.json();
- if (typeof data.revision !== "string" || data.context?.componentId !== id || data.context?.version !== version
+ if (typeof data.revision !== "string" || (kind === "page" ? data.context?.entityId : data.context?.componentId) !== id || data.context?.version !== version
   || !Array.isArray(data.context?.prompts) || !data.context.prompts.every((prompt: unknown) => typeof prompt === "string")) {
   throw new Error("Сервис вернул некорректный контекст");
  }
@@ -25,4 +25,9 @@ async function request(id: string, version: string, signal?: AbortSignal, body?:
 export const contextRepository: ContextRepository = {
  load: (id,version,signal) => request(id,version,signal),
  save: (id,version,revision,prompts,signal) => request(id,version,signal,{ expectedRevision: revision, prompts }),
+};
+
+export const pageContextRepository: ContextRepository = {
+ load: (id,version,signal) => request(id,version,signal,undefined,"page"),
+ save: (id,version,revision,prompts,signal) => request(id,version,signal,{expectedRevision:revision,prompts},"page"),
 };

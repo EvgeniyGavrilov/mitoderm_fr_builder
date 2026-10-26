@@ -1,0 +1,8 @@
+{
+  "entityId": "ProductExocellMask",
+  "entityPath": "ProductExocellMask/v2",
+  "guidelinePath": "src/app/pages/GUIDELINES.md",
+  "kind": "page",
+  "prompts": [],
+  "version": "v2"
+}
