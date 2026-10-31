@@ -1,0 +1,18 @@
+import { expect, it } from "vitest";
+import { createRequestContext } from "./RequestContext";
+import { resumePreparedContext } from "./preparedContext";
+it("restores the stopped target for the same source placement, not a neighbouring one",()=>{
+ const owner={sourceFile:"page.json",blockKey:"first"};
+ const source=createRequestContext({componentId:"Example",version:"v2",owner});
+ const target={...source,version:"v3",componentPath:"Example/v3",preparedVersion:{operationId:"op",sourceVersion:"v2"}};
+ expect(resumePreparedContext(source,target)).toBe(target);
+ const other=createRequestContext({componentId:"Example",version:"v2",owner:{...owner,blockKey:"second"}});
+ expect(resumePreparedContext(other,target)).toBe(other);
+});
+it("restores a page draft only for the same route",()=>{
+ const source=createRequestContext({kind:"page",entityId:"Home",version:"v1",routeOwner:{routeId:"home"}});
+ const target={...source,version:"v2",entityPath:"Home/v2",preparedVersion:{operationId:"op",sourceVersion:"v1"}};
+ expect(resumePreparedContext(source,target)).toBe(target);
+ const other={...source,routeOwner:{routeId:"other"}};
+ expect(resumePreparedContext(other,target)).toBe(other);
+});

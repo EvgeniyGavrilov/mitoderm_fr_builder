@@ -4,6 +4,7 @@ package agent
 import (
 	"mitoderm.local/service/internal/componentbuilder"
 	"mitoderm.local/service/internal/projectconfig"
+	"mitoderm.local/service/internal/promptcontext"
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
 	"mitoderm.local/service/internal/figma"
@@ -46,6 +47,7 @@ type Approval struct {
 
 // State — снимок беседы для интерфейса. Поля читаются и изменяются под Service.mu.
 type State struct {
+	PreparedVersion  *versionPublication  `json:"preparedVersion,omitempty"`
 	PublishedVersion *versionPublication  `json:"publishedVersion,omitempty"`
 	Accounts         []accountProfileView `json:"accounts"`
 	ActiveAccountID  string               `json:"activeAccountId"`
@@ -73,6 +75,7 @@ type State struct {
 // Service — одна беседа Codex и не более одной активной задачи в этой беседе.
 type Service struct {
 	pendingVersion *versionPublication
+	draftVersion   *versionPublication
 	publishVersion func(string, string) error
 	publishPage    func(string, string, string) error
 	sources        *figma.Sources
@@ -455,6 +458,19 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Connect first and wait for the current turn", 409)
 		return
 	}
+	var resume *versionPublication
+	if req.VersionAction == nil && matchesDraft(req.Context, s.draftVersion) {
+		copy := *s.draftVersion
+		resume = &copy
+	}
+	if req.VersionAction == nil && resume == nil {
+		var target draftContext
+		if json.Unmarshal(req.Context, &target) == nil && target.PreparedVersion != nil {
+			s.mu.Unlock()
+			http.Error(w, "Черновик не найден в этой сессии. Повторно откройте нужную задачу.", 409)
+			return
+		}
+	}
 	s.preparing = true
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); s.preparing = false; s.mu.Unlock() }()
@@ -487,16 +503,24 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		fields["guidelinePath"], _ = json.Marshal(loc.GuidelinePath)
 		req.Context, _ = json.Marshal(fields)
 	}
-	prepared, updatedContext, prepareErr := prepareWithVersionAction(preparationCtx, req.Text, req.Context, req.VersionAction, func(id, source, operation string) (string, error) {
-		if req.VersionAction != nil && req.VersionAction.Kind == "page" {
-			return componentbuilder.PrepareEntityVersion(s.workspace, projectconfig.PageKind, id, source, operation)
-		}
-		version, err := componentbuilder.PrepareVersionOnce(s.workspace, id, source, operation)
-		if err != nil {
-			return "", err
-		}
-		return version, nil
-	}, s.prepareFigma)
+	var prepared promptcontext.Prepared
+	var updatedContext json.RawMessage
+	var prepareErr error
+	if resume != nil {
+		prepared, updatedContext, prepareErr = prepareDraftContinuation(preparationCtx, req.Text, req.Context, resume, s.prepareFigma)
+	} else {
+		prepared, updatedContext, prepareErr = prepareWithVersionAction(preparationCtx, req.Text, req.Context, req.VersionAction, func(id, source, operation string) (string, error) {
+			if req.VersionAction != nil && req.VersionAction.Kind == "page" {
+				return componentbuilder.PrepareEntityVersion(s.workspace, projectconfig.PageKind, id, source, operation)
+			}
+			version, err := componentbuilder.PrepareVersionOnce(s.workspace, id, source, operation)
+			if err != nil {
+				return "", err
+			}
+			return version, nil
+		}, s.prepareFigma)
+
+	}
 	stopPreparation()
 	if prepareErr != nil {
 		http.Error(w, "Не удалось подготовить контекст: "+prepareErr.Error(), 502)
@@ -519,7 +543,7 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	// Помечает сервис занятым, запрещая второй параллельный запрос к тому же workspace.
 	s.state.Busy = true
 	// Запоминаем цель до turn/start: уведомления могут прийти раньше HTTP-ответа.
-	s.pendingVersion = nil
+	s.pendingVersion = resume
 	if req.VersionAction != nil {
 		var target struct {
 			Version    string                            `json:"version"`
@@ -535,6 +559,13 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		if req.VersionAction.Kind != "page" {
 			s.pendingVersion.Placement = target.Owner
 		}
+	}
+	if s.pendingVersion != nil {
+		s.pendingVersion.Context = updatedContext
+		s.pendingVersion.Prompt = prepared.Prompt
+		s.pendingVersion.Files = prepared.Files
+		s.draftVersion = s.pendingVersion
+		s.state.PreparedVersion = s.pendingVersion
 	}
 	// Очищает предыдущую отображаемую ошибку.
 	s.state.Error = ""
@@ -579,7 +610,7 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Возвращает {"ok":true}; подробное состояние UI получает отдельным GET state.
-	if req.VersionAction != nil {
+	if req.VersionAction != nil || resume != nil {
 		respond(w, map[string]any{"ok": true, "context": updatedContext})
 	} else {
 		respond(w, map[string]bool{"ok": true})

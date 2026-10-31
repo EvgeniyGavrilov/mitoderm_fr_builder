@@ -19,6 +19,7 @@ export type AgentOpenContext = {
 };
 
 export type RequestContextData = {
+  preparedVersion?: {operationId:string;sourceVersion:string;status?:string};
  kind?: "page" | "component";
  entityId?: string;
  entityPath?: string | null;
@@ -71,7 +72,7 @@ export function RequestContext({ context, repository: suppliedRepository, onChan
     setSnapshot(null);setPrompts(context.prompts);setError("");setSaving(false);
     setLoading(available);
     if(available) void repository.load(entityId!,context.version!,controller.signal).then(result=>{
-      if(!controller.signal.aborted){setSnapshot(result);setPrompts(result.context.prompts);}
+      if(!controller.signal.aborted){setSnapshot(result);setPrompts(context.preparedVersion ? [...new Set([...result.context.prompts,...context.prompts])] : result.context.prompts);}
     }).catch(err=>{if(!controller.signal.aborted)setError(err instanceof Error ? err.message : String(err));})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
@@ -87,7 +88,7 @@ export function RequestContext({ context, repository: suppliedRepository, onChan
     setSaving(true);setError("");
     try {
       const result=await repository.save(entityId!,context.version!,snapshot.revision,prompts,controller.signal);
-      if(!controller.signal.aborted){setSnapshot(result);setPrompts(result.context.prompts);}
+      if(!controller.signal.aborted){setSnapshot(result);setPrompts(context.preparedVersion ? [...new Set([...result.context.prompts,...context.prompts])] : result.context.prompts);}
     }catch(err){if(!controller.signal.aborted)setError(err instanceof Error ? err.message : String(err));}
     finally{if(!controller.signal.aborted)setSaving(false);}
   }

@@ -3,6 +3,7 @@ package agent
 import (
 	"encoding/json"
 	"mitoderm.local/service/internal/componentbuilder"
+	"mitoderm.local/service/internal/promptcontext"
 	"mitoderm.local/service/internal/routing"
 )
 
@@ -12,6 +13,8 @@ type routeOwner struct {
 }
 
 type versionPublication struct {
+	Prompt        string                            `json:"-"`
+	Files         []promptcontext.File              `json:"-"`
 	Kind          string                            `json:"kind,omitempty"`
 	EntityID      string                            `json:"entityId,omitempty"`
 	RouteOwner    *routeOwner                       `json:"routeOwner,omitempty"`
@@ -28,7 +31,13 @@ type versionPublication struct {
 func (s *Service) completeVersion(status string, failed bool) {
 	pending := s.pendingVersion
 	s.pendingVersion = nil
-	if pending == nil || status != "completed" || failed {
+	if pending == nil {
+		return
+	}
+	// Остановка не отменяет подготовленную копию и накопленную задачу.
+	s.draftVersion = pending
+	s.state.PreparedVersion = pending
+	if status != "completed" || failed {
 		return
 	}
 	publish := func() error {
@@ -61,5 +70,12 @@ func (s *Service) completeVersion(status string, failed bool) {
 			pending.Context, _ = json.Marshal(context)
 		}
 	}
+	var context map[string]json.RawMessage
+	if json.Unmarshal(pending.Context, &context) == nil && context != nil {
+		delete(context, "preparedVersion")
+		pending.Context, _ = json.Marshal(context)
+	}
+	s.draftVersion = nil
+	s.state.PreparedVersion = nil
 	s.state.PublishedVersion = pending
 }

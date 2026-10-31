@@ -1,3 +1,4 @@
+import { resumePreparedContext } from "./preparedContext";
 import { useNextVersion } from "./useNextVersion";
 import { reloadRouteAssignments } from "@app/routing/assignments";
 import { placementScope } from "@app/versioning/ComponentPlacement";
@@ -20,6 +21,7 @@ import "./AgentChat.css";
 
 type Approval = { id: string; method: string; details: unknown };
 export type AgentState = {
+  preparedVersion?: AgentState["publishedVersion"];
   publishedVersion?: { kind?: "page" | "component"; entityId?: string; routeOwner?: {routeId:string}; placement?: { sourceFile: string; blockKey: string }; operationId: string; componentId: string; version: string; context: RequestContextData };
   accounts?: SavedCodexAccount[];
   activeAccountId?: string;
@@ -49,6 +51,8 @@ export function AgentChat() {
   const copyVersionLabel = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
+  const latestPrepared = useRef<RequestContextData | null>(null);
+  latestPrepared.current = state.preparedVersion?.context ?? null;
   const imageCatalogRevision=useRef(0);
   const [imageSources,setImageSources]=useState<ImageSource[]>([]);
   const [figmaSources,setFigmaSources]=useState<FigmaSource[]>([]);
@@ -78,6 +82,14 @@ export function AgentChat() {
   }, [state.publishedVersion]);
 
   useEffect(() => {
+    const resumed = resumePreparedContext(context, state.preparedVersion?.context);
+    if (resumed !== context && resumed?.preparedVersion?.operationId !== context?.preparedVersion?.operationId) {
+      awaitingPublication.current = resumed?.preparedVersion?.operationId ?? null;
+      setContext(resumed);
+    }
+  }, [context, state.preparedVersion]);
+
+  useEffect(() => {
     const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setImageSources([]); setDraft(""); setContext(null); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
     return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
@@ -89,7 +101,8 @@ export function AgentChat() {
       copyOperation.current = null;
       copyVersionLabel.current = null;
       setOpen(true);
-      const nextContext = detail ? createRequestContext(detail) : null;
+      const nextContext = resumePreparedContext(detail ? createRequestContext(detail) : null, latestPrepared.current);
+      awaitingPublication.current = nextContext?.preparedVersion?.operationId ?? null;
       const contextKey = JSON.stringify(nextContext);
       setContext(nextContext);
       // Базовые сведения отправляются в JSON. Черновик относится только к выбранному контексту.
@@ -135,7 +148,11 @@ export function AgentChat() {
       const result = await agentRequest(path, body);
       if (operation !== revision.current) return false;
       if (path === "message") {
-        if (result.context) awaitingPublication.current = copyOperation.current;
+        if (result.context) {
+          awaitingPublication.current = result.context.preparedVersion?.operationId ?? copyOperation.current ?? awaitingPublication.current;
+          // Меняем цель чата сразу, но сцену/назначение — только после публикации.
+          setContext(result.context);
+        }
         copyOperation.current = null;
       copyVersionLabel.current = null;
       }
@@ -158,7 +175,7 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo(()=>[...textSuggestions,...((context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
+  const suggestions=useMemo(()=>[...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
@@ -192,6 +209,7 @@ export function AgentChat() {
   return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
     <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
+    {context?.preparedVersion && <p role="status" className="agent-note">Черновик {context.version}: следующие сообщения дополняют эту версию.</p>}
     {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
     {nextVersionError && !nextVersion && <p role="status">Не удалось загрузить chip новой версии: {nextVersionError}</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}

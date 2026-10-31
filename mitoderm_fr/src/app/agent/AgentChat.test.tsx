@@ -365,3 +365,35 @@ it("keeps the new-version chip from the passport when lookup fails",async()=>{
   expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="copy_version"]')).toBeInTheDocument();
  } finally {view.unmount();identity.mockRestore();}
 });
+
+it("continues an interrupted copy in the prepared version without another copy chip",async()=>{
+ const state:any={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const prepared={componentId:"Example",version:"v3",componentPath:"Example/v3",guidelinePath:"src/app/components/GUIDELINES.md",prompts:["Three.js"],preparedVersion:{operationId:"",sourceVersion:"v2",status:"prepared"}};
+ const mock=vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.includes("agent-context"))return Response.json({revision:"r",context:{componentId:"Example",version:new URL(url,"http://local").searchParams.get("version"),prompts:[]}});
+  if(url.includes("/versions/prepare?"))return Response.json({nextVersion:"v3"});
+  if(url.endsWith("/message")){
+   const body=JSON.parse(String(init?.body));
+   if(body.versionAction)prepared.preparedVersion.operationId=body.versionAction.operationId;
+   state.busy=true;state.preparedVersion={componentId:"Example",version:"v3",operationId:prepared.preparedVersion.operationId,context:prepared};
+   return Response.json({ok:true,context:prepared});
+  }
+  if(url.endsWith("/interrupt")){state.busy=false;return Response.json({ok:true});}
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();
+ act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId:"Example",version:"v2"}})));
+ setMessage("Create menu ");await user.click(await screen.findByRole("button",{name:"v3"}));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled());
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ await user.click(await screen.findByRole("button",{name:"Остановить"}));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeInTheDocument());
+ setMessage("Add search");
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled());
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ const messages=mock.mock.calls.filter(([url])=>url.endsWith("/message")).map(([,init])=>JSON.parse(String(init?.body)));
+ expect(messages).toHaveLength(2);
+ expect(messages[1].context).toMatchObject({componentId:"Example",version:"v3",prompts:["Three.js"]});
+ expect(messages[1].versionAction).toBeUndefined();
+ expect(getVersionOverrides().Example).toBeUndefined();
+});
