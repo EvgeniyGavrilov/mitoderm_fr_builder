@@ -3,6 +3,7 @@ export interface VersionIdentity {
   kind: "page" | "component";
   recommendedVersion: string;
   versions: string[];
+  nextVersionNumber?: number;
 }
 const modules = import.meta.glob<VersionIdentity>([
   "../components/*/identity.json", "../pages/*/identity.json",

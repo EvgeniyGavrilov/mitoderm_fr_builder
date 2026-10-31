@@ -1,0 +1,26 @@
+import * as THREE from "three";
+
+/** Flat opaque paper layers, ordered from the back towards the viewer. */
+export function createEnvelopeGeometry(outside: THREE.MeshStandardMaterial, inside: THREE.MeshStandardMaterial) {
+  const envelope = new THREE.Group();
+  function polygon(name: string, points: number[][], material: THREE.Material, z: number, parent: THREE.Object3D = envelope) {
+    const shape = new THREE.Shape();
+    points.forEach(([x, y], index) => index ? shape.lineTo(x, y) : shape.moveTo(x, y)); shape.closePath();
+    const geometry = new THREE.ShapeGeometry(shape);
+    const positions = geometry.getAttribute("position"), uv = geometry.getAttribute("uv");
+    for (let i = 0; i < positions.count; i++) uv.setXY(i, (positions.getX(i) + 2.25) / 4.5, (positions.getY(i) + 1.4) / 2.8);
+    const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.z = z; parent.add(mesh); return mesh;
+  }
+  polygon("back", [[-2.25,-1.4],[2.25,-1.4],[2.25,1.4],[-2.25,1.4]], outside, -0.09);
+  polygon("lining", [[-2.22,-1.37],[2.22,-1.37],[2.22,1.37],[-2.22,1.37]], inside, -0.075);
+  polygon("left", [[-2.25,-1.4],[-2.25,1.4],[0.25,-0.35]], outside, 0.13);
+  polygon("right", [[2.25,-1.4],[2.25,1.4],[-0.25,-0.35]], outside, 0.14);
+  polygon("bottom", [[-2.25,-1.4],[2.25,-1.4],[2.25,-1.28],[0,0.18],[-2.25,-1.28]], outside, 0.17);
+  const hinge = new THREE.Group(); hinge.position.set(0, 1.4, 0.20); envelope.add(hinge);
+  // One plane, two culled faces: no intersecting planes or transparent blending.
+  const outerFace = outside.clone(); outerFace.side = THREE.FrontSide;
+  const innerFace = inside.clone(); innerFace.side = THREE.BackSide;
+  polygon("flapOutside", [[-2.25,0],[0,-1.73],[2.25,0]], outerFace, 0, hinge);
+  polygon("flapInside", [[-2.25,0],[0,-1.73],[2.25,0]], innerFace, 0, hinge);
+  return { envelope, hinge };
+}

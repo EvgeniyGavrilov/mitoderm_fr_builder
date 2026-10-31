@@ -1,3 +1,4 @@
+import * as identityCatalog from "@app/config/identityCatalog";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getVersionOverrides } from "@app/versioning/versions";
 import userEvent from "@testing-library/user-event";
@@ -343,4 +344,24 @@ it("runs a page copy chip with page context and keeps the chat open after public
  await waitFor(()=>expect(JSON.parse(screen.getByLabelText("JSON контекста запроса").textContent!)).toMatchObject({entityPath:"Home/v2",version:"v2"}));
  expect(getVersionOverrides().Home).toBeUndefined();
  expect(screen.getByRole("textbox",{name:"Запрос Codex"})).toBeVisible();
+});
+
+it("keeps the new-version chip from the passport when lookup fails",async()=>{
+ const identity=vi.spyOn(identityCatalog,"getVersionIdentity").mockReturnValue({id:"SavedComponent",kind:"component",recommendedVersion:"v1",versions:["v1","v21"],nextVersionNumber:22});
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string)=>{
+  if(url.includes("/versions/prepare?"))return new Response("temporarily unavailable",{status:503});
+  if(url.includes("agent-context"))return Response.json({revision:"r",context:{componentId:"SavedComponent",version:"v21",prompts:[]}});
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);
+ const view=render(<AgentChat/>);
+ try {
+  act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId:"SavedComponent",version:"v21"}})));
+  expect(await screen.findByRole("button",{name:"v22"})).toBeVisible();
+  await waitFor(()=>expect(mock.mock.calls.some(([url])=>url.includes("/versions/prepare?"))).toBe(true));
+  expect(screen.getByRole("button",{name:"v22"})).toBeVisible();
+  await userEvent.setup().click(screen.getByRole("button",{name:"v22"}));
+  expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="copy_version"]')).toBeInTheDocument();
+ } finally {view.unmount();identity.mockRestore();}
 });

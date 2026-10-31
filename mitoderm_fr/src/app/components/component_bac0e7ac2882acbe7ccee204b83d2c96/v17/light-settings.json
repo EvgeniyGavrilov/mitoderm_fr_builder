@@ -1,0 +1,12 @@
+{
+  "azimuth": -27,
+  "elevation": 10,
+  "distance": 11.7,
+  "targetX": -1,
+  "targetY": -0.5,
+  "targetZ": -5,
+  "intensity": 333,
+  "color": "#ffe6b2",
+  "beam": 49,
+  "softness": 0.71
+}

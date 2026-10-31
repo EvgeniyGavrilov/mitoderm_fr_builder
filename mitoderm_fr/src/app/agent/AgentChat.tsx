@@ -1,3 +1,4 @@
+import { useNextVersion } from "./useNextVersion";
 import { reloadRouteAssignments } from "@app/routing/assignments";
 import { placementScope } from "@app/versioning/ComponentPlacement";
 import { setComponentVersion } from "@app/versioning/versions";
@@ -46,7 +47,6 @@ export function AgentChat() {
   const openedContext = useRef<string | null>(null);
   const awaitingPublication = useRef<string | null>(null);
   const copyVersionLabel = useRef<string | null>(null);
-  const [nextVersion, setNextVersion] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AgentState>(initial);
   const imageCatalogRevision=useRef(0);
@@ -57,6 +57,7 @@ export function AgentChat() {
   const [context, setContext] = useState<RequestContextData | null>(null);
   const [preparingMessage,setPreparingMessage]=useState(false);
   const [pending, setPending] = useState(false);
+  const { version: nextVersion, error: nextVersionError } = useNextVersion(context, open, pending);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
   const busyRequest = useRef(false);
@@ -147,17 +148,6 @@ export function AgentChat() {
     finally { busyRequest.current = false; setPending(false); setPreparingMessage(false); }
   };
 
-  useEffect(() => {
-    setNextVersion(null);
-    if (!open || !(context?.entityId || context?.componentId) || pending) return;
-    const controller = new AbortController();
-    void editorFetch(context.kind === "page" ? `/ui-builder/pages/versions/prepare?entityId=${encodeURIComponent(context.entityId!)}` : `/ui-builder/components/versions/prepare?componentId=${encodeURIComponent(context.componentId!)}`, {signal:controller.signal})
-      .then(async response => { if (!response.ok) throw new Error("Version lookup failed"); return response.json(); })
-      .then(result => { if (!controller.signal.aborted && /^v[1-9][0-9]*$/.test(result.nextVersion)) setNextVersion(result.nextVersion); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [open, context?.componentId, context?.entityId, context?.kind, pending]);
-
   // Тот же текст сохраняет ID при переупорядочивании и добавлении prompts.
   const promptIds = useRef(new Map<string, string>());
   const textSuggestions = useMemo<Suggestion[]>(() => {
@@ -203,6 +193,7 @@ export function AgentChat() {
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
     <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
     {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
+    {nextVersionError && !nextVersion && <p role="status">Не удалось загрузить chip новой версии: {nextVersionError}</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
     <div className="agent-chat-sections" role="region" aria-label="Разделы чата">
       <FigmaPanel key={state.activeAccountId ?? "default"} sources={figmaSources} onUpdate={source=>setFigmaSources(previous=>previous.map(item=>item.id===source.id?source:item))} onDelete={id=>setFigmaSources(previous=>previous.filter(item=>item.id!==id))} onSource={addFigmaSource} request={agentRequest} disabled={pending || offline || state.busy || state.addingAccount || !state.connected} />

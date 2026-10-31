@@ -1,0 +1,111 @@
+# v9: карточка внутри плоского конверта
+
+Бумажные детали в закрытом положении лежат в одной плоскости Z=0.
+Общий контур корпуса: X=-2.25…2.25, Y=-1.4…1.4. Задник и подкладка
+не выступают над верхними углами. Ось клапана зафиксирована в (0,1.4,0).
+Разнесения деталей по глубине, торцевых вставок и превышения задника нет.
+
+Порядок наложения непрозрачных поверхностей: задник → чёрная подкладка → левая
+стенка → правая стенка → нижняя стенка → клапан. Для копланарных поверхностей
+используются renderOrder и polygonOffsetUnits, depthTest/depthWrite включены.
+Они меняют порядок растеризации, а не координаты геометрии, поэтому перспектива
+не раздвигает края. Стороны клапана имеют FrontSide/BackSide.
+
+Все детали наследуют перемещение envelope. Клапан только вращается вокруг
+общей верхней линии. Карточка начинается за плоскостью бумаги (Z=-0.02),
+выходит выше всего открытого клапана, затем перемещается вперёд и опускается.
+Её передняя поверхность совмещается с измеренным border box формы.
+Форма проявляется opacity 0→1 после onSettled, без перемещения.
+
+Свет, тени, пол до края секции, адаптивность, reduced motion и очистка ресурсов
+сохранены. Контракт: createEnvelopeScene(host, stage, formCard),
+open(reduced,onSettled), dispose(). Поля локальные, без отправки данных.
+
+Тесты проверяют реальные габариты/плоскость всех деталей, неподвижность концов
+сгиба при анимации, порядок копланарных слоёв, заполнение верхнего края чёрной
+подкладкой, путь карточки и совмещение с формой. Визуальная проверка в браузере
+выполняется отдельно. index.ts/default и назначения версий не меняются.
+
+
+В v9 меняется только перекрытие карточки. Пока она внутри конверта, она рисуется
+после подкладки (renderOrder=1.5) и перед всеми передними стенками. На этом этапе
+её depthTest/depthWrite выключены, чтобы копланарный задник не скрывал карточку.
+Передние стенки рисуются позже и закрывают нижнюю часть карточки. После полного
+выхода (progress>=0.60) включаются обычные depthTest/depthWrite и renderOrder=6.
+Путь движения, размеры, свет, геометрия конверта и проявление формы сохранены.
+`cardOcclusion.test.ts` проверяет положение слоя между подкладкой и стенками
+и восстановление физического перекрытия после извлечения.
+
+Открытый клапан рисуется между подкладкой и карточкой (renderOrder=1.25),
+без записи глубины, чтобы не перекрывать карточку и передние стенки. До конца
+открытия клапан остаётся верхним слоем. Карточка по-прежнему под передним карманом.
+
+v10: opaque body panels and lining now receive the opening flap's shadow from
+the existing spotlight. The flap casts shadows but does not receive its own,
+avoiding seam artifacts. Transparent logo planes neither cast nor receive shadows.
+Geometry, animation, and card compositing are unchanged. Lighting tests trace
+rays from the key light through the opening flap onto the front pocket panels.
+Visual shadow quality still requires a browser check.
+
+v11: MITODERM uses a locally bundled Rubik SemiBold font (SIL OFL license in assets).
+The canvas wordmark is repainted after document.fonts.load resolves; disposal
+prevents a late font response from updating released textures or restarting RAF.
+The envelope wordmark uses a metallic MeshPhysicalMaterial with a gold highlight
+texture, low roughness, clearcoat and a subtle emissive layer for legibility.
+The DOM card and WebGL fallback wordmarks use Rubik with a gold gradient.
+Styles are scoped to mito-envelope--v11; earlier versions are unchanged.
+
+v12: inset gold foil borders follow the body rectangle and both sides of the
+rotating triangular flap. Color 0xc49b42 matches the Rubik wordmark's gold tone;
+metalness, low roughness and clearcoat produce highlights from the scene lights.
+A warm point light sweeps across the foil only during flap opening. It switches
+off once opened, including the reduced-motion final state. Border geometry stays
+inside the existing silhouette on Z=0 and inherits the body/hinge transforms.
+Card compositing also keeps the opened flap trim behind the card. Resources are
+released by the existing scene traversal. Tests cover outline attachment, the
+open border interior, highlight motion and its final disabled state.
+
+v13: gold foil is an open V along only the two sloped flap edges, inset by 0.014.
+The body rectangle and horizontal fold have no gold border. FrontSide culling
+restricts the foil to the exterior of the flap; its black interior stays bare.
+The moving highlight and attachment to the rotating hinge are unchanged.
+Ray tests cover both sloped strips and verify the bare fold and invisible reverse.
+
+The fixed left, right and bottom panels also have exterior gold strips on their
+two sloped edges. Each strip is attached to its own panel and sits between that
+panel and the next paper layer in renderOrder and polygonOffsetUnits. This keeps
+underlying gold seams hidden beneath overlapping paper. Outer rectangular bases
+remain unbordered; the flap's exterior-only V and moving highlight are preserved.
+
+All four foil V outlines now use parallel edge offsets of exactly 0.014 rather
+than centroid-scaled triangles. Their geometry therefore has constant normal
+width from base to tip. Vertex colors fade the gold from 8% linear brightness
+at each base to its full tone at the tip. Uniform emissive fill is disabled so
+it cannot wash out the dark base; metallic clearcoat and moving highlights remain.
+Tests raycast both sides of each edge at 10/50/90% of its length to verify width,
+and check that base vertices are darker than the tip.
+
+v14: both upper flap faces and its foil now receive the card's shadow, like the
+other opaque paper panels. The former flap-name exclusion is removed. Existing
+shadow bias, light settings, geometry and compositing remain unchanged. Transparent
+logo quads remain excluded. A regression test traces a key-light ray through the
+extracted card onto the opened flap and checks shadow reception on both faces.
+
+v15: the rear lining and inner upper flap share a periodic dark diamond-grid
+texture with subdued gold lines. interiorPattern.ts creates a 128px DataTexture
+with RepeatWrapping and mipmaps. The UV contract uses one physical grid spacing
+(0.28) and a shared phase at the fold; the flap's Y is reversed so the fully
+opened interior forms one continuous pattern. Exterior paper UVs are untouched.
+The pattern factory can later return an image texture without changing the
+geometry or animation. No external images or network requests are needed now.
+The shared texture is disposed through the existing scene texture collection.
+Tests verify repetition, opaque pixels and continuous, evenly scaled fold UVs.
+
+v16: the shadow-casting spotlight is centred at X=0 and raised to Y=10, Z=7.
+The previous Y=5.5 was below the card's highest animated corner, making its floor
+projection unbounded near that height; X=-1.8 also shifted the footprint right.
+Intensity is distance-compensated to preserve the earlier envelope-centre light
+level. Pattern, geometry, card trajectory and shadow softness are unchanged.
+The regression test samples 101 poses and all card corners, checking overhead
+clearance, finite floor intersections, bounded lateral extent and left/right
+balance. Existing tests still cover card-to-flap and flap-to-body shadows.

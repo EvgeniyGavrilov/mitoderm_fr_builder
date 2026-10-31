@@ -1,0 +1,58 @@
+import { Component as RegisteredV25Component } from "./v25/Component";
+import { dictionary as RegisteredV25Dictionary } from "./v25/Component.dict";
+import { Component as RegisteredV24Component } from "./v24/Component";
+import { dictionary as RegisteredV24Dictionary } from "./v24/Component.dict";
+import { Component as RegisteredV23Component } from "./v23/Component";
+import { dictionary as RegisteredV23Dictionary } from "./v23/Component.dict";
+import { Component as RegisteredV22Component } from "./v22/Component";
+import { dictionary as RegisteredV22Dictionary } from "./v22/Component.dict";
+import { Component as RegisteredV21Component } from "./v21/Component";
+import { dictionary as RegisteredV21Dictionary } from "./v21/Component.dict";
+import { Component as RegisteredV20Component } from "./v20/Component";
+import { dictionary as RegisteredV20Dictionary } from "./v20/Component.dict";
+import { Component as RegisteredV19Component } from "./v19/Component";
+import { dictionary as RegisteredV19Dictionary } from "./v19/Component.dict";
+import { Component as RegisteredV18Component } from "./v18/Component";
+import { dictionary as RegisteredV18Dictionary } from "./v18/Component.dict";
+import { Component as RegisteredV17Component } from "./v17/Component";
+import { dictionary as RegisteredV17Dictionary } from "./v17/Component.dict";
+import { Component as RegisteredV16Component } from "./v16/Component";
+import { dictionary as RegisteredV16Dictionary } from "./v16/Component.dict";
+import { Component as RegisteredV15Component } from "./v15/Component";
+import { dictionary as RegisteredV15Dictionary } from "./v15/Component.dict";
+import { Component as RegisteredV14Component } from "./v14/Component";
+import { dictionary as RegisteredV14Dictionary } from "./v14/Component.dict";
+import { Component as RegisteredV13Component } from "./v13/Component";
+import { dictionary as RegisteredV13Dictionary } from "./v13/Component.dict";
+import { Component as RegisteredV12Component } from "./v12/Component";
+import { dictionary as RegisteredV12Dictionary } from "./v12/Component.dict";
+import { Component as RegisteredV11Component } from "./v11/Component";
+import { dictionary as RegisteredV11Dictionary } from "./v11/Component.dict";
+import { Component as RegisteredV10Component } from "./v10/Component";
+import { dictionary as RegisteredV10Dictionary } from "./v10/Component.dict";
+import { Component as RegisteredV9Component } from "./v9/Component";
+import { dictionary as RegisteredV9Dictionary } from "./v9/Component.dict";
+import { Component as RegisteredV7Component } from "./v7/Component";
+import { dictionary as RegisteredV7Dictionary } from "./v7/Component.dict";
+import { Component as RegisteredV6Component } from "./v6/Component";
+import { dictionary as RegisteredV6Dictionary } from "./v6/Component.dict";
+import { Component as RegisteredV5Component } from "./v5/Component";
+import { dictionary as RegisteredV5Dictionary } from "./v5/Component.dict";
+import { Component as RegisteredV4Component } from "./v4/Component";
+import { dictionary as RegisteredV4Dictionary } from "./v4/Component.dict";
+import { Component as RegisteredV3Component } from "./v3/Component";
+import { dictionary as RegisteredV3Dictionary } from "./v3/Component.dict";
+import { Component as RegisteredV2Component } from "./v2/Component";
+import { dictionary as RegisteredV2Dictionary } from "./v2/Component.dict";
+import { createVersionedComponent } from "@app/versioning/VersionedComponent";
+import { selectVersion } from "@app/versioning/versions";
+import identity from "./identity.json";
+import { Component as V1 } from "./v1/Component";
+import { dictionary } from "./v1/Component.dict";
+
+// ID берётся из метаданных экземпляра, исходники шаблона копируются без замены строк.
+export const COMPONENT_ID = identity.id;
+const versions = () => ({ v1: { Component: V1, dictionary }, v2: { Component: RegisteredV2Component, dictionary: RegisteredV2Dictionary }, v3: { Component: RegisteredV3Component, dictionary: RegisteredV3Dictionary }, v4: { Component: RegisteredV4Component, dictionary: RegisteredV4Dictionary }, v5: { Component: RegisteredV5Component, dictionary: RegisteredV5Dictionary }, v6: { Component: RegisteredV6Component, dictionary: RegisteredV6Dictionary }, v7: { Component: RegisteredV7Component, dictionary: RegisteredV7Dictionary }, v9: { Component: RegisteredV9Component, dictionary: RegisteredV9Dictionary }, v10: { Component: RegisteredV10Component, dictionary: RegisteredV10Dictionary }, v11: { Component: RegisteredV11Component, dictionary: RegisteredV11Dictionary }, v12: { Component: RegisteredV12Component, dictionary: RegisteredV12Dictionary }, v13: { Component: RegisteredV13Component, dictionary: RegisteredV13Dictionary }, v14: { Component: RegisteredV14Component, dictionary: RegisteredV14Dictionary }, v15: { Component: RegisteredV15Component, dictionary: RegisteredV15Dictionary }, v16: { Component: RegisteredV16Component, dictionary: RegisteredV16Dictionary }, v17: { Component: RegisteredV17Component, dictionary: RegisteredV17Dictionary }, v18: { Component: RegisteredV18Component, dictionary: RegisteredV18Dictionary }, v19: { Component: RegisteredV19Component, dictionary: RegisteredV19Dictionary }, v20: { Component: RegisteredV20Component, dictionary: RegisteredV20Dictionary }, v21: { Component: RegisteredV21Component, dictionary: RegisteredV21Dictionary }, v22: { Component: RegisteredV22Component, dictionary: RegisteredV22Dictionary }, v23: { Component: RegisteredV23Component, dictionary: RegisteredV23Dictionary }, v24: { Component: RegisteredV24Component, dictionary: RegisteredV24Dictionary }, v25: { Component: RegisteredV25Component, dictionary: RegisteredV25Dictionary } });
+export const Component = createVersionedComponent<Record<string, never>>(COMPONENT_ID, versions);
+export function getDictionary() { return selectVersion(COMPONENT_ID, versions()).value.dictionary; }
+export function getVersions() { return Object.keys(versions()); }

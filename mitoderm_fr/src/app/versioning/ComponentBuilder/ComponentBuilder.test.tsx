@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { VersionControlOverlay } from "../VersionControlOverlay";
 import { ComponentBuilder } from "../ComponentBuilder";
 import { buildComponentPrompt } from "./context";
 
@@ -74,4 +75,28 @@ it("places the insertion control above body overlays outside isolated page layer
   expect(layer.parentElement).toBe(document.body);
   expect(Number((layer as HTMLElement).style.zIndex)).toBeGreaterThan(70);
   expect(view.container.querySelector("[data-component-builder-anchor]")).toHaveStyle({ height: "0px" });
+});
+
+it.each([false,true])("does not create below an empty component when the builder retains hover (late overlay: %s)", async late => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("MODE", "versions");
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const bounds = vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockReturnValue({x:0,y:0,left:0,top:0,right:600,bottom:120,width:600,height:120,toJSON(){}});
+  const empty = <VersionControlOverlay control={<select aria-label="Empty component version"><option>v1</option></select>}><section aria-label="Empty component" /></VersionControlOverlay>;
+  const view = render(<>{!late && empty}<ComponentBuilder {...placement}/></>);
+  try {
+    fireEvent.keyDown(window,{key:"Control"});
+    const add=screen.getByRole("button",{name:/Add block/});
+    fireEvent.mouseEnter(add);
+    // HMR/layout changes can leave the builder's hover state behind the pointer.
+    if(late)view.rerender(<>{empty}<ComponentBuilder {...placement}/></>);
+    fireEvent.pointerMove(screen.getByRole("region",{name:"Empty component"}),{ctrlKey:true});
+    await act(async()=>{fireEvent.keyDown(window,{key:"e",code:"KeyE",ctrlKey:true});});
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox",{name:"Empty component version"})).toBeInTheDocument();
+    await act(async()=>{fireEvent.keyDown(window,{key:"e",code:"KeyE",ctrlKey:true});});
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox",{name:"Empty component version"})).toBeInTheDocument();
+  } finally {view.unmount();bounds.mockRestore();vi.unstubAllGlobals();}
 });

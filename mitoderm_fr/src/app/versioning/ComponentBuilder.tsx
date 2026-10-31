@@ -3,6 +3,7 @@ import { requestEditAccess } from "../auth/access";
 import { useEditorAuthenticated } from "../auth/useEditorAuthenticated";
 import { type BuilderContext } from "./ComponentBuilder/context";
 import { editorFetch } from "../auth/api";
+import { isPointerOverVersionTarget } from "./versionInteraction";
 import { useRef, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 
 export type ComponentBuilderPlacement = {
@@ -131,6 +132,9 @@ export function ComponentBuilder({
         return;
       }
       if (isEditShortcut(event) && visible && hovered && !open) {
+        // Hover can survive layout/HMR changes. A component under the pointer
+        // owns this shortcut regardless of window listener registration order.
+        if (event.defaultPrevented || isPointerOverVersionTarget()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         void createSection();

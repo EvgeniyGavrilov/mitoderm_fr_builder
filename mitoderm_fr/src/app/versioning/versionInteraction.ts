@@ -27,6 +27,11 @@ function find(node: Node | null) {
   }
   return match;
 }
+
+/** Selection owns Ctrl+E over a component, even if an insertion button retained hover/focus. */
+export function isPointerOverVersionTarget() {
+  return find(pointer) !== null;
+}
 function move(event: PointerEvent) {
   if (event.type === "pointerdown" && event.button !== 0) return;
   pointer = event.target instanceof Node ? event.target : null;
@@ -45,11 +50,12 @@ function refreshPointer() {
 }
 function key(event: KeyboardEvent) {
   if (event.type === "keydown" && event.ctrlKey && (event.code === "KeyE" || event.key.toLowerCase() === "e")) {
-    if (event.repeat || event.isComposing || event.altKey || event.metaKey) return;
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.metaKey) return;
     const target = find(pointer);
     if (!target) return;
     event.preventDefault();
-    event.stopPropagation();
+    // Other window listeners must not turn the same shortcut into an insertion.
+    event.stopImmediatePropagation();
     resetSelection();
     requestEditAccess(() => {
       // Компонент мог исчезнуть, пока пользователь вводил пароль.
