@@ -1,7 +1,7 @@
 {
   "id": "component_bac0e7ac2882acbe7ccee204b83d2c96",
   "kind": "component",
-  "nextVersionNumber": 26,
+  "nextVersionNumber": 32,
   "recommendedVersion": "v1",
   "schemaVersion": 1,
   "versions": [
@@ -28,6 +28,11 @@
     "v22",
     "v23",
     "v24",
-    "v25"
+    "v25",
+    "v26",
+    "v27",
+    "v28",
+    "v29",
+    "v30"
   ]
 }

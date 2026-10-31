@@ -46,3 +46,20 @@ it("clears an unconfirmed preview when the menu closes",()=>{
  expect(preview).toHaveBeenLastCalledWith({componentId:"Replacement",version:"v4"});
  view.unmount();expect(preview).toHaveBeenLastCalledWith(null);
 });
+
+it("accepts an externally published placement and uses it for the next confirmation",async()=>{
+ const preview=vi.fn();const saved=vi.fn();
+ const mock=vi.fn(async()=>Response.json({component:"Replacement",version:"v4"}));vi.stubGlobal("fetch",mock);
+ const view=render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={saved} onPreview={preview}/>);
+ components[0].versions.push("v3");
+ try {
+  view.rerender(<PlacementPicker componentId="Current" versions={["v1","v2","v3"]} placement={{...placement,version:"v3"}} onSaved={saved} onPreview={preview}/>);
+  expect(screen.getByRole("combobox",{name:"Component version"})).toHaveValue("v3");
+  expect(screen.queryByRole("button",{name:"Confirm"})).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox",{name:"Component"}),{target:{value:"Replacement"}});
+  fireEvent.click(screen.getByRole("button",{name:"Confirm"}));
+  await waitFor(()=>expect(saved).toHaveBeenCalledWith("Replacement","v4"));
+  const body=JSON.parse(String((mock.mock.calls[0] as unknown as [string,RequestInit])[1].body));
+  expect(body.sourceVersion).toBe("v3");expect(body.placement.expectedVersion).toBe("v3");
+ } finally {components[0].versions.pop();view.unmount();}
+});

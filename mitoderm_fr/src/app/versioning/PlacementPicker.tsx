@@ -17,9 +17,24 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
   const pending = useRef(false);
   const committed = useRef(false);
   useEffect(() => () => { if (!committed.current) onPreview?.(null); }, [onPreview]);
-  const [saved, setSaved] = useState({ id: componentId, version: placement.version && versions.includes(placement.version) ? placement.version : currentVersion ?? versions[0], expectedVersion: placement.version ?? "" });
+  const externalVersion = placement.version && versions.includes(placement.version) ? placement.version : currentVersion ?? versions[0];
+  const persistedKey = JSON.stringify([componentId, placement.sourceFile, placement.blockKey, placement.version, externalVersion]);
+  const observedPlacement = useRef(persistedKey);
+  const [saved, setSaved] = useState({ id: componentId, version: externalVersion, expectedVersion: placement.version ?? "" });
   const [choice, setChoice] = useState({ id: saved.id, version: saved.version });
 
+  useEffect(() => {
+    if (observedPlacement.current === persistedKey) return;
+    observedPlacement.current = persistedKey;
+    // Go may publish/activate a version while this menu remains open. The next
+    // confirmation must compare against that new saved placement, not its mount-time value.
+    const next = { id: componentId, version: externalVersion };
+    setSaved({ ...next, expectedVersion: placement.version ?? "" });
+    setChoice(next);
+    setError("");
+    committed.current = false;
+    onPreview?.(null);
+  }, [persistedKey, componentId, externalVersion, placement.version, onPreview]);
 
   const components = catalog.some(item => item.id === saved.id) ? catalog : [{ id: saved.id, versions: [...versions], defaultVersion: saved.version }, ...catalog];
   const available = components.find(item => item.id === choice.id)?.versions ?? [];

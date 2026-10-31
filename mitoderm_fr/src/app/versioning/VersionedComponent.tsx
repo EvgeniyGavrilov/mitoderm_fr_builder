@@ -73,6 +73,9 @@ export function createVersionedComponent<P extends object>(
     return identity ? Object.fromEntries(Object.entries(all).filter(([version]) => identity.versions.includes(version))) : all;
   };
   function RuntimeComponent(props: P & { __placement?: ComponentPlacement; __version?: string }) {
+    // The facade can arrive before identity.json during publication. Recompute
+    // the filtered implementations when the passport publishes the new version.
+    useVersionSnapshot();
     const { __placement, __version, ...implementationProps } = props;
     const content = <VersionedComponent id={id} versions={publishedVersions()} componentProps={implementationProps as P} assignedVersion={__version} {...options} />;
     return __placement ? <ComponentPlacementProvider value={__placement}>{content}</ComponentPlacementProvider> : content;

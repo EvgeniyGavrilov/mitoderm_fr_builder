@@ -1,3 +1,4 @@
+import * as identityCatalog from "@app/config/identityCatalog";
 import { applyVersionConfig } from "./versions";
 import configuredVersions from "./component-versions.json";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -121,4 +122,19 @@ it("uses each placement's own version dictionary", () => {
     <Local __placement={{sourceFile:"a",blockKey:"b",componentId:"Example",version:"v2"}}/>
   </></LanguageProvider>);
   expect(screen.getByText("one")).toBeVisible();expect(screen.getByText("two")).toBeVisible();
+});
+
+it("refreshes available implementations when the passport publishes a version after its facade", () => {
+  const identity = {id:"Example",kind:"component" as const,recommendedVersion:"v1",versions:["v1"],nextVersionNumber:3};
+  const original = identityCatalog.getVersionIdentity;
+  vi.spyOn(identityCatalog,"getVersionIdentity").mockImplementation(id => id === "Example" ? identity : original(id));
+  // Go has already updated the facade and placement; identity.json arrives in a later HMR event.
+  render(<Example label="published" __placement={{sourceFile:"page.json",blockKey:"first",componentId:"Example",version:"v2"}}/>);
+  expect(screen.getByText("published:v1:0")).toBeInTheDocument();
+  act(() => {
+    identity.versions = ["v1","v2"];
+    // Trigger the same external-store notification used by identity metadata updates.
+    applyVersionConfig({...configuredVersions,Example:"v1",Other:"v1",PublicationSignal:"v1"});
+  });
+  expect(screen.getByText("published:v2")).toBeInTheDocument();
 });
