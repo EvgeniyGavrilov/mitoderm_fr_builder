@@ -100,9 +100,16 @@ func TestStartTurnResumesStoppedDraftAndPublishesSameVersion(t *testing.T) {
 		return nil
 	}
 	s.mu.Unlock()
-	send := func(text string) {
+	send := func(text, mode string) {
 		t.Helper()
-		body, _ := json.Marshal(map[string]any{"text": text, "context": map[string]any{"componentId": "Example", "version": "v2", "prompts": []string{"Radix"}}})
+		request := map[string]any{"text": text}
+		if mode == "selected" {
+			request["context"] = map[string]any{"componentId": "Example", "version": "v2", "prompts": []string{"Radix"}}
+		}
+		if mode == "null" {
+			request["context"] = nil
+		}
+		body, _ := json.Marshal(request)
 		w := httptest.NewRecorder()
 		s.startTurn(w, httptest.NewRequest("POST", "/api/agent/message", bytes.NewReader(body)))
 		if w.Code != 200 {
@@ -113,14 +120,16 @@ func TestStartTurnResumesStoppedDraftAndPublishesSameVersion(t *testing.T) {
 			t.Fatal(w.Body, err)
 		}
 	}
-	send("Add search")
+	send("Add search", "selected")
 	s.event(packet{Method: "turn/completed", Params: json.RawMessage(`{"turn":{"id":"fake-turn","status":"interrupted"}}`)})
-	send("Make search compact")
+	send("Make search compact", "absent")
+	s.event(packet{Method: "turn/completed", Params: json.RawMessage(`{"turn":{"id":"fake-turn","status":"interrupted"}}`)})
+	send("Use gold", "null")
 	input, err := os.ReadFile(filepath.Join(s.home, "test-last-turn.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"Original menu request", "Add search", "Make search compact", "Example/v3", "Three.js", "Radix"} {
+	for _, part := range []string{"Original menu request", "Add search", "Make search compact", "Use gold", "Example/v3", "Three.js", "Radix"} {
 		if !strings.Contains(string(input), part) {
 			t.Fatal("missing accumulated context", part, string(input))
 		}

@@ -1,7 +1,7 @@
 {
   "id": "SpecialistsInvitation",
   "kind": "component",
-  "nextVersionNumber": 33,
+  "nextVersionNumber": 37,
   "recommendedVersion": "v1",
   "schemaVersion": 1,
   "versions": [
@@ -34,6 +34,10 @@
     "v28",
     "v29",
     "v30",
-    "v32"
+    "v32",
+    "v33",
+    "v34",
+    "v35",
+    "v36"
   ]
 }

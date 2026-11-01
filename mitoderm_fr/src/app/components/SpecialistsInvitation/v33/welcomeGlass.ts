@@ -1,0 +1,63 @@
+import * as THREE from "three";
+import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
+import rubik from "./assets/welcome-rubik.json";
+
+const font = new FontLoader().parse(rubik);
+
+/** Shallow font-shaped glass, refracting the real stage through a local cube map. */
+export function createWelcomeGlass() {
+  const group = new THREE.Group(); group.name = "welcome-glass";
+  group.position.set(0, -1.5, -1.2);
+  const target = new THREE.WebGLCubeRenderTarget(128);
+  target.texture.mapping = THREE.CubeRefractionMapping;
+  const cubeCamera = new THREE.CubeCamera(.05, 45, target);
+  // Same refraction technique as webgl_effects_stereo; Phong preserves scene shadows.
+  const glass = new THREE.MeshPhongMaterial({
+    color: 0xffffff, envMap: target.texture, refractionRatio: .95,
+    combine: THREE.MixOperation, reflectivity: .8,
+    transparent: true, opacity: .72, depthWrite: false,
+    specular: 0x504838, shininess: 60,
+  });
+  const geometries: THREE.ExtrudeGeometry[] = [];
+  let advance = 0;
+  for (const character of "WELCOME") {
+    const shapes = font.generateShapes(character, 1);
+    const geometry = new THREE.ExtrudeGeometry(shapes, {
+      depth: .045, bevelEnabled: true, bevelThickness: .012,
+      bevelSize: .006, bevelSegments: 3, curveSegments: 24, steps: 1,
+    });
+    // Normalize visible cap height with a uniform scale, preserving glyph proportions.
+    geometry.computeBoundingBox();
+    const bounds = geometry.boundingBox!;
+    const factor = 1.75 / (bounds.max.y - bounds.min.y);
+    geometry.translate(-bounds.min.x, -bounds.min.y, -bounds.min.z);
+    geometry.scale(factor, factor, 1);
+    geometries.push(geometry);
+    const letter = new THREE.Mesh(geometry, glass);
+    letter.name = character; letter.position.x = advance;
+    letter.receiveShadow = true;
+    group.add(letter);
+    geometry.computeBoundingBox();
+    advance += geometry.boundingBox!.max.x + .18;
+  }
+  const wordWidth = advance - .18;
+  for (const letter of group.children) letter.position.x -= wordWidth / 2;
+  return {
+    group,
+    capture(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+      const visible = group.visible;
+      group.visible = false;
+      cubeCamera.position.copy(group.position).add(new THREE.Vector3(0, .875 * group.scale.y, .1));
+      try { cubeCamera.update(renderer, scene); } finally { group.visible = visible; }
+    },
+    resize(camera: THREE.PerspectiveCamera) {
+      const aspect = camera.view?.enabled ? camera.view.fullWidth / camera.view.fullHeight : camera.aspect;
+      const width = 2 * (camera.position.z - group.position.z) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
+      group.scale.setScalar(Math.min(9.5 / wordWidth, width * .88 / wordWidth));
+    },
+    dispose() {
+      group.removeFromParent(); geometries.forEach(geometry => geometry.dispose());
+      glass.dispose(); target.dispose();
+    },
+  };
+}

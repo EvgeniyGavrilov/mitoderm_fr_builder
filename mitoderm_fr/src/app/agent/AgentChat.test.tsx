@@ -397,3 +397,23 @@ it("continues an interrupted copy in the prepared version without another copy c
  expect(messages[1].versionAction).toBeUndefined();
  expect(getVersionOverrides().Example).toBeUndefined();
 });
+
+it("restores the stopped version when the general chat opens without a selected component",async()=>{
+ const context={componentId:"Example",version:"v3",componentPath:"Example/v3",guidelinePath:"src/app/components/GUIDELINES.md",prompts:["Three.js"],preparedVersion:{operationId:"paused",sourceVersion:"v2",status:"prepared"}};
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[],preparedVersion:{operationId:"paused",componentId:"Example",version:"v3",context}};
+ const mock=vi.fn(async(url:string)=>{
+  if(url.includes("agent-context"))return Response.json({revision:"r",context:{componentId:"Example",version:"v3",prompts:[]}});
+  if(url.includes("/versions/prepare?"))return Response.json({nextVersion:"v4"});
+  if(url.endsWith("/message"))return Response.json({ok:true,context});
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();
+ await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ setMessage("Continue with gold light");
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Отправить"})).toBeEnabled());
+ await user.click(screen.getByRole("button",{name:"Отправить"}));
+ await waitFor(()=>expect(mock.mock.calls.some(([url])=>url.endsWith("/message"))).toBe(true));
+ const body=JSON.parse(String((mock.mock.calls.find(([url])=>url.endsWith("/message")) as unknown as [string,RequestInit])[1].body));
+ expect(body.context).toMatchObject({componentId:"Example",version:"v3",preparedVersion:{operationId:"paused"},prompts:["Three.js"]});
+ expect(body.versionAction).toBeUndefined();
+});

@@ -459,6 +459,11 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var resume *versionPublication
+	// Общий чат может отправить сообщение без JSON-контекста после Stop или
+	// повторного открытия. Продолжаем активный черновик, не теряя публикацию.
+	if req.VersionAction == nil && s.draftVersion != nil && (len(req.Context) == 0 || strings.TrimSpace(string(req.Context)) == "null") {
+		req.Context = append(json.RawMessage(nil), s.draftVersion.Context...)
+	}
 	if req.VersionAction == nil && matchesDraft(req.Context, s.draftVersion) {
 		copy := *s.draftVersion
 		resume = &copy

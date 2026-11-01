@@ -16,3 +16,10 @@ it("restores a page draft only for the same route",()=>{
  const other={...source,routeOwner:{routeId:"other"}};
  expect(resumePreparedContext(other,target)).toBe(other);
 });
+
+it("restores an active draft when opening the general chat without an explicit selection",()=>{
+ const source=createRequestContext({componentId:"Example",version:"v2"});
+ const target={...source,version:"v3",componentPath:"Example/v3",preparedVersion:{operationId:"op",sourceVersion:"v2"}};
+ expect(resumePreparedContext(null,target)).toBe(target);
+ expect(resumePreparedContext(null,source)).toBeNull();
+});
