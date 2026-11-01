@@ -1,9 +1,9 @@
 {
   "intensity": 1,
   "glow": 0.45,
-  "diffusion": 0.037,
+  "diffusion": 0.103,
   "color": "#d8bd7e",
-  "distortion": 0.6,
+  "distortion": 4,
   "letterCase": "lower",
   "fontSize": 100,
   "positionX": 0,
