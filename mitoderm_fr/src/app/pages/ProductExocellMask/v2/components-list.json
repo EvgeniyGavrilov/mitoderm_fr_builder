@@ -8,23 +8,11 @@
     "version": "v2"
   },
   {
-    "componentId": "component_9f2fd3f412149d72aa5d4237da94d158",
-    "key": "component_9f2fd3f412149d72aa5d4237da94d158",
-    "label": "Новая секция",
-    "props": {}
-  },
-  {
-    "componentId": "component_bac0e7ac2882acbe7ccee204b83d2c96",
-    "key": "component_bac0e7ac2882acbe7ccee204b83d2c96",
+    "componentId": "SpecialistsInvitation",
+    "key": "SpecialistsInvitation",
     "label": "Новая секция",
     "props": {},
     "version": "v32"
-  },
-  {
-    "componentId": "component_5db4e0bcd0a241e87f2fbcc075d4e47c",
-    "key": "component_5db4e0bcd0a241e87f2fbcc075d4e47c",
-    "label": "Новая секция",
-    "props": {}
   },
   {
     "componentId": "ProductHighlights",
