@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { renderWithLanguage } from "@test/renderWithLanguage";
+import { ComponentDictionaryContext } from "@i18n/componentDictionary";
+import { useTextEditingEnabled } from "@app/versioning/EditingContext";
+import { useEditorAuthenticated } from "@app/auth/useEditorAuthenticated";
+import { TextLightControls } from "./TextLightControls";
+import { DEFAULT_TEXT_LIGHT, type TextLightSettings } from "./textLightSettings";
+import { dictionary } from "./Component.dict";
+import { Component } from "./Component";
+import { createEnvelopeScene } from "./envelopeScene";
+vi.mock("@app/versioning/EditingContext", async original => ({ ...await original<typeof import("@app/versioning/EditingContext")>(), useTextEditingEnabled: vi.fn(() => true) }));
+vi.mock("@app/auth/useEditorAuthenticated", () => ({ useEditorAuthenticated: vi.fn(() => true) }));
+vi.mock("./envelopeScene", () => ({ createEnvelopeScene: vi.fn(() => null) }));
+beforeEach(() => { vi.clearAllMocks(); vi.mocked(useTextEditingEnabled).mockReturnValue(true); vi.mocked(useEditorAuthenticated).mockReturnValue(true); });
+afterEach(cleanup);
+function Harness({ enabled = true }: { enabled?: boolean }) {
+  const [settings, setSettings] = useState<TextLightSettings>({ ...DEFAULT_TEXT_LIGHT });
+  return <ComponentDictionaryContext.Provider value={dictionary}><TextLightControls settings={settings} onChange={setSettings} enabled={enabled} /></ComponentDictionaryContext.Provider>;
+}
+it.each(["public", "signed-out"])("hides text tools for %s viewers", mode => {
+  if (mode === "public") vi.mocked(useTextEditingEnabled).mockReturnValue(false);
+  else vi.mocked(useEditorAuthenticated).mockReturnValue(false);
+  const view = renderWithLanguage(<Harness />);
+  expect(view.component.queryByText("Text lighting")).not.toBeInTheDocument();
+});
+it("edits text presets, preserves settings through languages and resets text alone", async () => {
+  const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).toHaveAttribute("open");
+  fireEvent.click(view.component.getByRole("button", { name: "Diffuse light" }));
+  expect(view.component.getByRole("slider", { name: "Glow spread" })).toHaveValue("0.09");
+  fireEvent.click(view.component.getByRole("button", { name: "Cool · 9000 K" }));
+  expect(view.component.getByLabelText("Filament color")).toHaveValue("#d6e4ff");
+  await view.switchLanguage("ru");
+  expect(view.component.getByRole("slider", { name: "Рассеивание свечения" })).toHaveValue("0.09");
+  await view.switchLanguage("he");
+  expect(view.component.getByRole("slider", { name: "פיזור הזוהר" })).toHaveValue("0.09");
+  fireEvent.click(view.component.getByRole("button", { name: "איפוס תאורת הטקסט" }));
+  expect(view.component.getByRole("slider", { name: "פיזור הזוהר" })).toHaveValue(String(DEFAULT_TEXT_LIGHT.diffusion));
+});
+it("disables text controls without WebGL", () => {
+  const view = renderWithLanguage(<Harness enabled={false} />);
+  for (const slider of view.component.getAllByRole("slider")) expect(slider).toBeDisabled();
+});
+it("keeps scene and text lighting independent in the actual component", async () => {
+  const scene = { setLight: vi.fn(), setTextLight: vi.fn(), open: vi.fn(), dispose: vi.fn() };
+  vi.mocked(createEnvelopeScene).mockReturnValueOnce(scene);
+  const view = renderWithLanguage(<ComponentDictionaryContext.Provider value={dictionary}><Component /></ComponentDictionaryContext.Provider>);
+  await waitFor(() => expect(scene.setTextLight).toHaveBeenCalled());
+  scene.setLight.mockClear(); scene.setTextLight.mockClear();
+  fireEvent.change(view.component.getByRole("slider", { name: "Filament brightness" }), { target: { value: "1.7" } });
+  await waitFor(() => expect(scene.setTextLight).toHaveBeenCalledWith(expect.objectContaining({ intensity: 1.7 })));
+  expect(scene.setLight).not.toHaveBeenCalled();
+  scene.setTextLight.mockClear();
+  fireEvent.click(view.component.getByText("Scene lighting"));
+  fireEvent.change(view.component.getByRole("slider", { name: "Intensity" }), { target: { value: "350" } });
+  await waitFor(() => expect(scene.setLight).toHaveBeenCalledWith(expect.objectContaining({ intensity: 350 })));
+  expect(scene.setTextLight).not.toHaveBeenCalled();
+});
+
+it("adjusts distortion independently and resets it with text settings", () => {
+  const view = renderWithLanguage(<Harness />);
+  const slider = view.component.getByRole("slider", { name: "Distortion (px)" });
+  expect(slider).toHaveValue("0.6");
+  fireEvent.change(slider, { target: { value: "0" } });
+  expect(slider).toHaveValue("0");
+  fireEvent.click(view.component.getByRole("button", { name: "Reset text lighting" }));
+  expect(slider).toHaveValue("0.6");
+});
