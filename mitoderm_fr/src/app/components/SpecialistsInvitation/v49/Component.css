@@ -1,0 +1,113 @@
+@font-face {
+  font-family: "SpecialistsInvitation-v49-Rubik";
+  src: url("./assets/Rubik-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+.mito-invitation-v49 { position: relative; isolation: isolate; overflow: hidden; background: #000; color: var(--mito-cream); padding: 64px 20px 40px; text-align: center; font-family: var(--font-body); }
+.mito-invitation-v49__eyebrow { position: relative; z-index: 1; margin: 0; color: var(--mito-gold-soft); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; }
+.mito-invitation-v49__stage { position: relative; display: grid; place-items: center; height: clamp(540px, 52vw, 700px); max-width: 1100px; margin: 0 auto; }
+.mito-invitation-v49__stage::before { content: ''; position: absolute; width: 75%; height: 65%; pointer-events: none; background: radial-gradient(ellipse, color-mix(in srgb, var(--mito-gold) 10%, transparent), transparent 65%); filter: blur(25px); }
+.mito-invitation-v49__canvas { position: absolute; inset: 0; pointer-events: none; }
+.mito-invitation-v49__canvas canvas { display: block; width: 100%; height: 100%; }
+.mito-invitation-v49__trigger { z-index: 2; width: min(100%, 500px); height: 270px; background: transparent; border: 0; color: transparent; cursor: pointer; border-radius: 8px; }
+.mito-invitation-v49__trigger:focus-visible { outline: 1px solid var(--mito-gold-soft); outline-offset: 12px; }
+.mito-invitation-v49__hint { margin: 0; color: var(--mito-gold-soft); font-size: 12px; letter-spacing: .14em; }
+.mito-invitation-v49__fallback { position: absolute; width: min(80%, 470px); aspect-ratio: 1.6; border: 1px solid var(--mito-gold-deep); background: linear-gradient(145deg, var(--mito-ink), var(--mito-black) 52%, var(--mito-gold-deep) 170%); transform: none; box-shadow: 0 0 100px color-mix(in srgb, var(--mito-gold) 12%, transparent); }
+.mito-invitation-v49__fallback::before { content: ''; position: absolute; inset: 0; background: var(--mito-charcoal); clip-path: polygon(0 0, 100% 0, 50% 60%); }
+.mito-invitation-v49__fallback span { position: absolute; left: 7%; bottom: 12%; font-family: Georgia, serif; font-size: 19px; color: var(--mito-gold-soft); }
+.mito-invitation-v49__card { z-index: 3; position: relative; width: min(100%, 380px); box-sizing: border-box; padding: 34px 32px 28px; background: var(--mito-paper); color: var(--mito-ink); text-align: start; border: 1px solid var(--mito-gold-soft); box-shadow: 0 20px 80px #0009; animation: mito-invitation-v49-arrive .35s ease-out both; }
+.mito-invitation-v49__brand { display: block; color: var(--mito-gold-deep); font-family: Georgia, serif; font-size: 15px; letter-spacing: .2em; text-align: center; }
+.mito-invitation-v49__card h2 { margin: 22px 0; font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1.1; text-align: center; }
+.mito-invitation-v49__card form { display: grid; gap: 17px; }
+.mito-invitation-v49__card label { display: grid; gap: 5px; font-size: 12px; }
+.mito-invitation-v49__card input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; border: 0; border-bottom: 1px solid var(--mito-gold-soft); background: transparent; color: var(--mito-ink); border-radius: 0; font: inherit; font-size: 16px; }
+.mito-invitation-v49__card input:focus-visible { outline: 2px solid var(--mito-gold-deep); outline-offset: 3px; }
+.mito-invitation-v49__note { margin: 22px 0 0; font-size: 11px; line-height: 1.6; color: var(--mito-smoke); }
+@keyframes mito-invitation-v49-arrive { from { opacity: .6; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 480px) { .mito-invitation-v49 { padding: 44px 16px 30px; } .mito-invitation-v49__card { padding: 28px 24px; } .mito-invitation-v49__eyebrow { letter-spacing: .16em; } }
+@media (prefers-reduced-motion: reduce) { .mito-invitation-v49__card { animation: none; } }
+
+/* The stage canvas reaches the section edges, including beneath the hint. */
+.mito-invitation-v49--v17 > .mito-invitation-v49__canvas { z-index: 0; }
+.mito-invitation-v49--v17 > .mito-invitation-v49__stage { z-index: 1; }
+.mito-invitation-v49--v17 > .mito-invitation-v49__hint { position: relative; z-index: 1; }
+
+/* One layout cell: measure the final form without changing its position on reveal. */
+.mito-invitation-v49--v17 .mito-invitation-v49__stage > .mito-invitation-v49__card,
+.mito-invitation-v49--v17 .mito-invitation-v49__stage > .mito-invitation-v49__trigger,
+.mito-invitation-v49--v17 .mito-invitation-v49__stage > .mito-invitation-v49__fallback { grid-area: 1 / 1; }
+.mito-invitation-v49--v17 .mito-invitation-v49__card { animation: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 600ms ease; }
+.mito-invitation-v49--v17 .mito-invitation-v49__card[data-visible="true"] { opacity: .5; visibility: visible; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .mito-invitation-v49--v17 .mito-invitation-v49__card { transition: none; } }
+
+.mito-invitation-v49--v17 .mito-invitation-v49__brand,
+.mito-invitation-v49--v17 .mito-invitation-v49__fallback span {
+  font-family: "SpecialistsInvitation-v49-Rubik", sans-serif;
+  font-weight: 600;
+  color: var(--mito-gold);
+  background: linear-gradient(115deg, #ab7b22 5%, #e6b94f 30%, #fff1b8 47%, #c7952d 62%, #eac96c 85%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mito-invitation-v49--v17 .mito-light-controls { position: absolute; z-index: 40; inset-inline-end: 12px; top: 12px; display: block; width: 290px; max-width: calc(100% - 24px); max-height: min(75vh, 620px); overflow: auto; padding: 14px; border: 1px solid var(--mito-gold-deep); border-radius: 12px; background: var(--mito-ink); color: var(--mito-cream); text-align: start; font: 13px var(--font-body); box-sizing: border-box; }
+.mito-invitation-v49--v17 .mito-light-controls summary { cursor: pointer; color: var(--mito-gold-soft); }
+.mito-invitation-v49--v17 .mito-light-controls fieldset { border: 0; padding: 16px 0 0; margin: 0; display: grid; gap: 12px; }
+.mito-invitation-v49--v17 .mito-light-controls label { display: grid; gap: 5px; }
+.mito-invitation-v49--v17 .mito-light-controls label > span { display: flex; justify-content: space-between; gap: 10px; }
+.mito-invitation-v49--v17 .mito-light-controls input { width: 100%; accent-color: var(--mito-gold); min-height: 28px; }
+.mito-invitation-v49--v17 .mito-light-controls button { border: 1px solid var(--mito-gold-deep); border-radius: 6px; padding: 8px; color: var(--mito-gold-soft); background: var(--mito-charcoal); cursor: pointer; }
+.mito-invitation-v49--v17 .mito-light-controls :focus-visible { outline: 2px solid var(--mito-gold-soft); outline-offset: 3px; }
+.mito-invitation-v49--v17 .mito-light-controls p { margin: 12px 0 0; font-size: 11px; line-height: 1.5; }
+
+.mito-invitation-v49--v17 .mito-light-controls { opacity: 1; touch-action: pan-y; }
+.mito-invitation-v49--v17 .mito-light-controls input[type="range"] { touch-action: none; }
+
+.mito-invitation-v49--v17 .mito-light-controls button:disabled { opacity: .5; cursor: default; }
+
+/* Include section padding in the viewport height and give the scene the remaining space. */
+.mito-invitation-v49--v18 { height: 100vh; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.mito-invitation-v49--v18 > .mito-invitation-v49__stage { height: 100%; min-height: 0; width: 100%; }
+.mito-invitation-v49--v18 .mito-invitation-v49__card { max-height: 100%; overflow-y: auto; }
+
+/* Soften the central highlight of the form wordmark. */
+.mito-invitation-v49--v19 .mito-invitation-v49__brand {
+  background-image: linear-gradient(115deg, #ab7b22 5%, #e6b94f 30%, #e3cd8e 47%, #c7952d 62%, #eac96c 85%);
+}
+
+.mito-invitation-v49--v23 .mito-invitation-v49__brand {
+  background-image: linear-gradient(115deg, #ab7b22 5%, #e6b94f 30%, #ceb577 47%, #c7952d 62%, #eac96c 85%);
+}
+
+/* Version-local editor placement and compact lighting adjustments. */
+.mito-invitation-v49--v36 .mito-light-controls { inset-inline-end: auto; inset-inline-start: auto; left: 12px; right: auto; width: 310px; }
+.mito-invitation-v49--v36 .mito-light-controls__presets,
+.mito-invitation-v49--v36 .mito-light-controls__spectrum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mito-invitation-v49--v36 .mito-light-controls__spectrum button { display: flex; align-items: center; gap: 6px; font-size: 11px; text-align: start; }
+.mito-invitation-v49--v36 .mito-light-controls__spectrum i { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; }
+.mito-invitation-v49--v36 .mito-light-controls [aria-pressed="true"] { border-color: var(--mito-gold-soft); background: var(--mito-smoke); }
+.mito-invitation-v49--v36 .mito-light-controls__position > div { display: grid; gap: 12px; padding-top: 12px; }
+.mito-invitation-v49--v36 .mito-light-controls .mito-light-controls__caption { margin: 0; color: var(--mito-gold-soft); }
+
+/* Two independent editor panels: text on the left, scene on the right. */
+.mito-invitation-v49--v36 .mito-invitation-v49__light-editors { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 40; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; direction: ltr; }
+.mito-invitation-v49--v36 .mito-invitation-v49__light-editors > .mito-light-controls { position: relative; inset: auto; width: 310px; max-width: 100%; pointer-events: auto; flex-shrink: 1; }
+.mito-invitation-v49--v36:dir(rtl) .mito-light-controls { direction: rtl; }
+@media (max-width: 680px) {
+  .mito-invitation-v49--v36 .mito-invitation-v49__light-editors { flex-direction: column; gap: 8px; }
+  .mito-invitation-v49--v36 .mito-invitation-v49__light-editors > .mito-light-controls { max-height: 38vh; }
+  .mito-invitation-v49--v36 .mito-invitation-v49__light-editors > .mito-light-controls:not(.mito-text-light-controls) { align-self: flex-end; }
+}
+
+.mito-invitation-v49--v36 .mito-light-controls .mito-text-light-controls__checkbox { display: flex; align-items: center; gap: 8px; }
+.mito-invitation-v49--v36 .mito-light-controls .mito-text-light-controls__checkbox input { width: 18px; min-height: 18px; flex: 0 0 18px; }
+
+/* Higher specificity than shared legacy version rules, regardless of CSS import order. */
+.mito-invitation-v49.mito-invitation-v49--v49 .mito-invitation-v49__card {
+  animation: none;
+  transition: none;
+  transform: none;
+}

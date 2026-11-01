@@ -12,7 +12,7 @@
     "key": "SpecialistsInvitation",
     "label": "Новая секция",
     "props": {},
-    "version": "v46"
+    "version": "v50"
   },
   {
     "componentId": "ProductHighlights",

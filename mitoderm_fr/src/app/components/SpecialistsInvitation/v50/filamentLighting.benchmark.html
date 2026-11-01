@@ -1,0 +1,22 @@
+<!-- Development-only WebGL A/B benchmark. Serve with Vite; not imported by the component. -->
+<!doctype html><html><body style="margin:0;background:#111;color:white"><pre id="result">RUNNING</pre><script type="module">
+import * as T from '/node_modules/three/build/three.module.js';
+import {createWelcomeGlass} from './welcomeGlass.ts';
+import {createFilamentLighting} from './filamentLighting.ts';
+import {createStageLighting} from './envelopeLighting.ts';
+import {createEnvelopeGeometry} from './envelopeGeometry.ts';
+try {
+const renderer=new T.WebGLRenderer({preserveDrawingBuffer:true});renderer.setSize(640,420);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.4;document.body.append(renderer.domElement);let errors=0;renderer.debug.onShaderError=(...args)=>{errors++;console.error(...args)};
+const scene=new T.Scene(), art=createWelcomeGlass();scene.add(art.group);art.update(2);
+const camera=new T.PerspectiveCamera(36,640/420,.1,60);camera.position.set(0,.25,10.5);camera.lookAt(0,.15,0);art.resize(camera);
+const {envelope}=createEnvelopeGeometry(new T.MeshStandardMaterial({color:0x302b24,roughness:.5,metalness:.2}),new T.MeshStandardMaterial({color:0x111111}));scene.add(envelope);const lighting=createStageLighting(scene,envelope,new T.Mesh());lighting.key.intensity=20;
+const illumination=createFilamentLighting(scene);const settings={intensity:1,glow:.45,diffusion:.038,color:'#ffbf70'};
+const legacy=[];const emission=art.getEmission();for(let i=0;i<56;i++){const s=emission.segments[Math.floor(i*emission.segments.length/56)];const light=new T.PointLight(settings.color,1,0,2);light.position.copy(s.a).lerp(s.b,.5);light.visible=false;scene.add(light);legacy.push(light)}
+const gl=renderer.getContext();const pixels=new Uint8Array(640*420*4);const syncPixel=new Uint8Array(4);
+function render(mode){art.setTextLight({...settings,filamentLighting:mode==='lines'});legacy.forEach(light=>light.visible=mode==='points');illumination.update(art.getEmission(),camera);art.captureBackground(renderer,scene,camera);renderer.render(scene,camera);gl.readPixels(320,210,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel);}
+function measure(mode){render(mode);render(mode);const times=[];for(let i=0;i<5;i++){const start=performance.now();render(mode);times.push(performance.now()-start)}times.sort((a,b)=>a-b);gl.readPixels(0,0,640,420,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return {medianMs:times[2],pixelEnergy:pixels.reduce((sum,v,i)=>sum+(i%4===3?0:v),0)}}
+const off=measure('off'),lines=measure('lines'),points=measure('points');
+if(errors||lines.pixelEnergy<=off.pixelEnergy)throw Error(JSON.stringify({errors,off,lines,points}));
+render('lines');document.getElementById('result').textContent='PASS '+JSON.stringify({segments:emission.segments.length,errors,off,lines,points});
+}catch(e){document.getElementById('result').textContent='FAIL '+e.stack;}
+</script></body></html>

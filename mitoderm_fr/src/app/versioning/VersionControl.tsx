@@ -7,7 +7,7 @@ import { ComponentDelete } from "./ComponentDelete";
 import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { L, useLang } from "@i18n/i18n";
 import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 
@@ -24,6 +24,14 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   const selected = placementSelection(fallback, versions, getVersionOverrides()[scope] ?? placement?.version);
   const savedVersion = placement?.version ?? getDefaultVersion(componentId, snapshot);
   const differsFromDefault = selected !== savedVersion;
+  const [placementPreview, setPlacementPreview] = useState<PlacementPreview | null>(null);
+  const previewPlacement = useCallback((choice: PlacementPreview | null) => {
+    setPlacementPreview(choice);
+    onPreview?.(choice);
+  }, [onPreview]);
+  // The source of a new version is the visible preview; its owner stays the saved block.
+  const agentVersion = placementPreview?.version ?? selected;
+  const replacementPending = placementPreview !== null && placementPreview.componentId !== componentId;
   const [saving, setSaving] = useState(false);
   const [saveAccepted, setSaveAccepted] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -153,7 +161,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
           onRenamed={() => { onClose?.(); window.location.reload(); }} />}
       {Object.values(componentIdentities).some(identity => identity.id === componentId) &&
         <ComponentDelete key={componentId + "-delete"} componentId={componentId} onDeleted={() => { onClose?.(); window.location.reload(); }} />}
-      {placement ? <PlacementPicker componentId={componentId} versions={versions} placement={placement} currentVersion={selected} onPreview={onPreview}
+      {placement ? <PlacementPicker componentId={componentId} versions={versions} placement={placement} currentVersion={selected} onPreview={previewPlacement}
         onSaved={() => { setComponentVersion(scope, null); onClose?.(); }} /> : <>
       <select
         id={id}
@@ -191,7 +199,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       </span>}
       </div>}
       </>}
-      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: selected, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
+      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} disabled={replacementPending} title={replacementPending ? tr(L("Confirm the component replacement first", "Сначала подтвердите замену компонента", "יש לאשר קודם את החלפת הרכיב")) : undefined} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: agentVersion, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
       {onClose && <button type="button" className="focus-ring version-control-close"
         aria-label={`${tr(L("Close version selection", "Закрыть выбор версии", "סגירת בחירת גרסה"))}: ${componentId}`}
         onClick={onClose}><X size={18} aria-hidden="true" /></button>}
