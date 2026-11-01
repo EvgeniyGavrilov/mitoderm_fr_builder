@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from "react";
+import { EditableText } from "@app/versioning/EditableText";
+import { EditableInput } from "@app/versioning/EditableInput";
+import type { EnvelopeScene } from "./envelopeScene";
+import { TextLightControls } from "./TextLightControls";
+import { saveTextLighting } from "./saveTextLighting";
+import { normalizeTextLight, DEFAULT_TEXT_LIGHT, type TextLightSettings } from "./textLightSettings";
+import { LightControls } from "./LightControls";
+import { saveLighting, type SaveState } from "./saveLighting";
+import { DEFAULT_LIGHT_SETTINGS } from "./lightSettings";
+import "./Component.css";
+
+export function Component() {
+  const host = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<EnvelopeScene | null>(null);
+  const formCard = useRef<HTMLDivElement>(null);
+  const firstField = useRef<HTMLInputElement>(null);
+  const saveRequest = useRef<AbortController | null>(null);
+  const [savedLight, setSavedLight] = useState({ ...DEFAULT_LIGHT_SETTINGS });
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const textSaveRequest = useRef<AbortController | null>(null);
+  const [savedText, setSavedText] = useState({ ...DEFAULT_TEXT_LIGHT });
+  const [textSaveState, setTextSaveState] = useState<SaveState>("idle");
+  const [textLight, setTextLight] = useState<TextLightSettings>({ ...DEFAULT_TEXT_LIGHT });
+  const [lightSettings, setLightSettings] = useState({ ...DEFAULT_LIGHT_SETTINGS });
+  const [opened, setOpened] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [webgl, setWebgl] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    import("./envelopeScene").then(({ createEnvelopeScene }) => {
+      if (disposed || !host.current || !stage.current || !formCard.current) return;
+      scene.current = createEnvelopeScene(host.current, stage.current, formCard.current);
+      setWebgl(Boolean(scene.current));
+    }).catch(() => { /* The DOM envelope remains usable without WebGL. */ });
+    return () => { disposed = true; scene.current?.dispose(); scene.current = null; };
+  }, []);
+  useEffect(() => {
+    if (!opened) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (scene.current) {
+      scene.current.open(reduced, () => setReady(true));
+      return;
+    }
+    const timer = window.setTimeout(() => setReady(true), reduced ? 0 : 3400);
+    return () => window.clearTimeout(timer);
+  }, [opened, webgl]);
+  useEffect(() => { scene.current?.setLight(lightSettings); }, [lightSettings, webgl]);
+  useEffect(() => { scene.current?.setTextLight?.(textLight); }, [textLight, webgl]);
+  useEffect(() => () => { saveRequest.current?.abort(); textSaveRequest.current?.abort(); }, []);
+  async function fixLighting() {
+    if (saveRequest.current) return;
+    const controller = new AbortController(); saveRequest.current = controller;
+    const snapshot = { ...lightSettings }; setSaveState("saving");
+    try {
+      await saveLighting(snapshot, savedLight, controller.signal);
+      if (!controller.signal.aborted) { setSavedLight(snapshot); setSaveState("saved"); }
+    } catch (error) {
+      if (!controller.signal.aborted) setSaveState(error instanceof Error && error.message === "conflict" ? "conflict" : "error");
+    } finally { if (saveRequest.current === controller) saveRequest.current = null; }
+  }
+
+  async function fixTextSettings() {
+    if (textSaveRequest.current) return;
+    const controller = new AbortController(); textSaveRequest.current = controller;
+    const snapshot = normalizeTextLight(textLight); setTextSaveState("saving");
+    try {
+      await saveTextLighting(snapshot, normalizeTextLight(savedText), controller.signal);
+      if (!controller.signal.aborted) { setSavedText(snapshot); setTextSaveState("saved"); }
+    } catch (error) {
+      if (!controller.signal.aborted) setTextSaveState(error instanceof Error && error.message === "conflict" ? "conflict" : "error");
+    } finally { if (textSaveRequest.current === controller) textSaveRequest.current = null; }
+  }
+  const normalizedText = normalizeTextLight(textLight);
+  const textDirty = (Object.keys(savedText) as (keyof typeof savedText)[]).some(key => normalizedText[key] !== savedText[key]);
+
+  useEffect(() => { if (ready) firstField.current?.focus({ preventScroll: true }); }, [ready]);
+  return (
+    <section className="mito-invitation-v51 mito-invitation-v51--v51 mito-invitation-v51--v36 mito-invitation-v51--v17 mito-invitation-v51--v18 mito-invitation-v51--v19 mito-invitation-v51--v23" data-open={opened} aria-label="MITODERM">
+      <div className="mito-invitation-v51__light-editors">
+        <TextLightControls settings={textLight} onChange={settings => { setTextLight(settings); if (textSaveState !== "saving") setTextSaveState("idle"); }} enabled={webgl}
+          onSave={fixTextSettings} saveState={textSaveState} dirty={textDirty} savedSettings={savedText} />
+      <LightControls settings={lightSettings} onChange={(settings) => { setLightSettings(settings); if (saveState !== "saving") setSaveState("idle"); }} enabled={webgl} onSave={fixLighting} saveState={saveState} savedSettings={savedLight} dirty={(Object.keys(savedLight) as (keyof typeof savedLight)[]).some((key) => lightSettings[key] !== savedLight[key])} />
+      </div>
+      <EditableText as="p" className="mito-invitation-v51__eyebrow" translationKey="SpecialistsInvitation.kicker" />
+      <div className="mito-invitation-v51__canvas" ref={host} aria-hidden="true" />
+      <div className="mito-invitation-v51__stage" ref={stage}>
+        {!webgl && !ready && <div className="mito-invitation-v51__fallback" aria-hidden="true"><span>MITODERM</span></div>}
+        {!opened && <EditableText as="button" type="button" className="mito-invitation-v51__trigger" onClick={() => setOpened(true)} translationKey="SpecialistsInvitation.open" />}
+        <div className="mito-invitation-v51__card" style={{ animation: "none", transition: "none", transform: "none" }} ref={formCard} data-visible={ready} aria-hidden={!ready}>
+          <span className="mito-invitation-v51__brand">MITODERM</span>
+          <EditableText as="h2" translationKey="SpecialistsInvitation.title" />
+          <form onSubmit={(event) => event.preventDefault()}>
+            <label><EditableText as="span" translationKey="SpecialistsInvitation.name" /><EditableInput disabled={!ready} ref={firstField} name="name" autoComplete="name" /></label>
+            <label><EditableText as="span" translationKey="SpecialistsInvitation.email" /><EditableInput disabled={!ready} name="email" type="email" autoComplete="email" dir="ltr" /></label>
+            <label><EditableText as="span" translationKey="SpecialistsInvitation.phone" /><EditableInput disabled={!ready} name="phone" type="tel" autoComplete="tel" dir="ltr" /></label>
+          </form>
+          <EditableText as="p" className="mito-invitation-v51__note" translationKey="SpecialistsInvitation.note" />
+        </div>
+      </div>
+      <EditableText as="p" className="mito-invitation-v51__hint" aria-live="polite" translationKey={ready ? "SpecialistsInvitation.hint" : "SpecialistsInvitation.open"} />
+    </section>
+  );
+}

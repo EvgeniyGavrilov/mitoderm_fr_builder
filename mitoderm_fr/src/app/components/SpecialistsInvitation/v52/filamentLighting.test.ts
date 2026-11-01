@@ -1,0 +1,24 @@
+import * as THREE from "three";
+import { expect, it, vi } from "vitest";
+import { createFilamentLighting } from "./filamentLighting";
+it("adds finite line emission to physical materials without creating lights and restores hooks", () => {
+  const scene = new THREE.Scene();
+  const material = new THREE.MeshStandardMaterial();
+  const hook = material.onBeforeCompile;
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(), material));
+  const illumination = createFilamentLighting(scene);
+  const camera = new THREE.PerspectiveCamera(); camera.updateMatrixWorld();
+  illumination.update({ segments: [{ a: new THREE.Vector3(-1, 1, 0), b: new THREE.Vector3(1, 1, 0) }], intensity: 1, color: "#ffbf70", diffusion: .04, enabled: true }, camera);
+  const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
+  material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+  expect(shader.uniforms.uFilamentCount.value).toBe(1);
+  expect(shader.uniforms.uFilamentPower.value).toBeGreaterThan(0);
+  expect(shader.fragmentShader).toContain("atan(");
+  expect(shader.fragmentShader).toContain("RE_Direct( filamentIncident");
+  expect(scene.children.some(object => object instanceof THREE.Light)).toBe(false);
+  illumination.update({ segments: [], intensity: 0, color: "#ffbf70", diffusion: .04, enabled: false }, camera);
+  expect(shader.uniforms.uFilamentPower.value).toBe(0);
+  const release = vi.spyOn(shader.uniforms.uFilamentSegments.value, "dispose");
+  illumination.dispose(); expect(release).toHaveBeenCalled();
+  expect(material.onBeforeCompile).toBe(hook);
+});
