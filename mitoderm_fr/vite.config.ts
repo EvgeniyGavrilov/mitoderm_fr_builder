@@ -17,7 +17,7 @@ function figmaAssetResolver() {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     figmaAssetResolver(),
     // The React and Tailwind plugins are both required for Make, even if
@@ -38,12 +38,12 @@ export default defineConfig({
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
   server: {
-    proxy: {
+    proxy: mode === "versions" ? {
       "/ui-builder": {
         target: "http://localhost:8080",
         changeOrigin: true,
         rewrite: (requestPath) => requestPath.replace(/^\/ui-builder(?=\/|$)/, '/api'),
       },
-    },
+    } : undefined,
   },
-})
+}))
