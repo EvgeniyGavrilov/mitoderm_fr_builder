@@ -78,7 +78,7 @@ export class SpatialDetector implements Detector {
     // Реальный event.target учитывает перекрытия и pointer-events. Для запроса только
     // с координатами браузер определяет верхний доступный элемент через hit testing.
     const hit = node === undefined ? document.elementFromPoint(x,y) : node;
-    if (!hit || (hit instanceof Element && hit.closest(".version-tools-row, [data-component-builder]"))) return null;
+    if (!hit || (hit instanceof Element && hit.closest(".version-tools-row, [data-editor-tools], [data-component-builder]"))) return null;
     const byRoot = new Map<Node,DetectionTarget>();
     for (const candidate of candidates) byRoot.set(candidate.root,candidate.target);
     // Идём вверх от элемента, а не перебираем всех его потомков: ближайший корень побеждает.

@@ -3,18 +3,21 @@ import { Link } from "react-router";
 import type { Product } from "@data/products";
 import "./Component.css";
 
-export type Props = { products: readonly Product[] };
+export type Props = { id?: string; products: readonly Product[] };
 
-export function Component({ products }: Props) {
+export function Component({ id, products }: Props) {
   if (!products.length) return null;
   return (
-    <section className="pt-20 pb-16 lg:pb-24">
+    <section id={id} className="pt-20 pb-16 lg:pb-24">
       <div className="mx-auto max-w-[1200px] px-6 lg:px-10">
         <EditableText as="h2" translationKey="RelatedProducts.title"  className="mb-8 text-[1.4rem]" style={{ color: "var(--mito-cream)", fontWeight: 500 }}/>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((p) => (
+          {products.map((p, index) => (
             <Link
               key={p.id}
+              id={id ? `${id}-${index}` : undefined}
+              data-scene-item={`product:${p.id}`}
+              data-scene-label={p.name}
               to={`/product/${p.id}`}
               className="group focus-ring flex flex-col overflow-hidden rounded-2xl"
               style={{ backgroundColor: "var(--mito-charcoal)", border: "1px solid var(--mito-gold-wash)" }}

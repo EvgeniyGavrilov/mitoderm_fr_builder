@@ -491,6 +491,8 @@ function BiospiculeShelf({
         {items.map((s) => (
           <button
             key={`t-${s.id}`}
+            data-scene-item={`product:${s.id}`}
+            data-scene-label={s.product.name}
             type="button"
             aria-label={s.product.name}
             onClick={() => {

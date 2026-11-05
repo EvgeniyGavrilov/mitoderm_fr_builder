@@ -9,11 +9,11 @@ const reasons: { n: string; title: WhyMitodermKey; body: WhyMitodermKey }[] = [
   { n: "03", title: "why.3.title", body: "why.3.body" },
 ];
 
-export function WhyMitoderm() {
+export function WhyMitoderm({ id = "why" }: { id?: string } = {}) {
 
   return (
     <section
-      id="why"
+      id={id}
       className="scroll-mt-[76px] px-6 py-20 lg:px-10 lg:py-28"
       style={{ backgroundColor: "var(--mito-black)" }}
     >
@@ -44,6 +44,8 @@ export function WhyMitoderm() {
           {reasons.map((r, i) => (
             <motion.div
               key={r.n}
+              id={`${id}-${i}`}
+              data-scene-item={r.title}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}

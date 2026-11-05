@@ -74,6 +74,7 @@ export function Trust() {
             return (
               <motion.div
                 key={tst.specialistId}
+                data-scene-item={`testimonial:${tst.specialistId}`}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -111,6 +112,7 @@ export function Trust() {
           {certs.map((c) => (
             <div
               key={c.label.en}
+              data-scene-item={c.label.translationKey}
               className="flex flex-col items-center gap-3 rounded-2xl px-6 py-8 text-center"
               style={{ border: "1px solid var(--mito-gold-wash)" }}
             >

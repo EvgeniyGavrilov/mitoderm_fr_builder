@@ -38,6 +38,7 @@ export function Science() {
           {pillars.map((p, i) => (
             <motion.div
               key={p.title}
+              data-scene-item={p.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}

@@ -26,7 +26,7 @@ export function TextLightControls({ settings, onChange, enabled, onSave, saveSta
   const editing = useTextEditingEnabled();
   const authenticated = useEditorAuthenticated();
   if (!editing || !authenticated) return null;
-  return <EditingAvailabilityProvider value={false}><details open className="version-tools-row mito-light-controls mito-text-light-controls" aria-labelledby={`${id}-title`}>
+  return <EditingAvailabilityProvider value={false}><details className="version-tools-row mito-light-controls mito-text-light-controls" aria-labelledby={`${id}-title`}>
     <EditableText as="summary" id={`${id}-title`} translationKey="SpecialistsInvitation.textLight.title" />
     <fieldset disabled={!enabled}>
       <label className="mito-text-light-controls__checkbox">

@@ -24,6 +24,8 @@ export function Root() {
   return (
     <div className="mito-site min-h-screen w-full" style={{ backgroundColor: "var(--mito-black)" }}>
       <div className="mito-site__light" aria-hidden="true" />
+      {/* A normal-flow marker preserves the header's origin while Navbar is fixed. */}
+      <div data-scene-anchor="site-header" aria-hidden="true" />
       <Navbar />
       <main>
         <Outlet />

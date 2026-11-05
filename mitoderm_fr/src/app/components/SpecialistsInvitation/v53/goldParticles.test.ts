@@ -117,3 +117,17 @@ it("uses reflective gold, changes the glints, and releases GPU resources", () =>
   expect(materialDispose).toHaveBeenCalledOnce();
   expect(instanceDispose).toHaveBeenCalledOnce();
 });
+
+it("edits particle density and size without replacing the simulation or its trajectory", () => {
+  const camera = new THREE.PerspectiveCamera(36, 1, .1, 60); camera.position.z = 10.5;
+  const particles = createGoldParticles(camera);
+  const before = new THREE.Matrix4(), after = new THREE.Matrix4();
+  particles.update(10, 10); particles.mesh.getMatrixAt(10, before);
+  particles.update(10, 10, { density: 50, particleSize: 2 }); particles.mesh.getMatrixAt(10, after);
+  expect(particles.mesh.count).toBe(210);
+  expect(new THREE.Vector3().setFromMatrixPosition(after).toArray()).toEqual(new THREE.Vector3().setFromMatrixPosition(before).toArray());
+  expect(new THREE.Vector3().setFromMatrixScale(after).x).toBeCloseTo(new THREE.Vector3().setFromMatrixScale(before).x * 2);
+  particles.update(10, 10, { density: 0, particleSize: 1 }); expect(particles.mesh.count).toBe(0);
+  particles.update(10); expect(particles.mesh.count).toBe(420);
+  particles.dispose();
+});

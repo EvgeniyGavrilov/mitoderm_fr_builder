@@ -1,0 +1,74 @@
+{
+  "id": "invitation-to-footer-circle-v1",
+  "name": "Header → Footer · полный круг конверта",
+  "description": "Exocell Mask: 0% — начало страницы у Header; 100% — Footer появляется снизу. Один круг в XY, конверт остаётся видимым при прокрутке.",
+  "targetId": "envelope",
+  "project": {
+    "version": 1,
+    "objects": {},
+    "clips": [
+      {
+        "id": "invitation-footer-circle",
+        "name": "Конверт · круг до Footer",
+        "duration": 3000,
+        "easing": "linear",
+        "frames": [
+          {
+            "at": 0,
+            "values": {}
+          },
+          {
+            "at": 1,
+            "values": {}
+          }
+        ],
+        "path": {
+          "type": "orbit",
+          "plane": "xy",
+          "center": [
+            0,
+            -0.5,
+            0
+          ],
+          "radii": [
+            0.5,
+            0.5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "startAngle": 90,
+          "turns": 1,
+          "rise": 0,
+          "constantSpeed": true
+        }
+      }
+    ],
+    "anchors": [
+      {
+        "id": "exocell-invitation-to-footer",
+        "name": "Header → Footer",
+        "selector": ".mito-site:has([data-scene-page=\"product/exocell-mask\"]) > [data-scene-anchor=\"site-header\"]",
+        "endSelector": "footer[data-version]",
+        "startViewport": 0,
+        "endViewport": 1,
+        "pin": true
+      }
+    ],
+    "bindings": [
+      {
+        "id": "exocell-envelope-orbit",
+        "clipId": "invitation-footer-circle",
+        "targetId": "envelope",
+        "driver": "scroll",
+        "source": "exocell-invitation-to-footer",
+        "start": 0,
+        "end": 1,
+        "enabled": true,
+        "fromCurrent": false
+      }
+    ]
+  }
+}

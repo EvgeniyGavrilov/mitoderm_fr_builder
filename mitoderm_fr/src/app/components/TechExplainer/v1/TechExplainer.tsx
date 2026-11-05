@@ -16,7 +16,7 @@ function groupFor(line: LineId): "biospicules" | "face" | "hair" | "devices" {
   return "face";
 }
 
-export function TechExplainer({ line }: { line: LineId }) {
+export function TechExplainer({ id, line }: { id?: string; line: LineId }) {
   const g = groupFor(line);
   const k = (suffix: string) => `tech.${g}.${suffix}` as TechExplainerKey;
 
@@ -27,6 +27,7 @@ export function TechExplainer({ line }: { line: LineId }) {
 
   return (
     <section
+      id={id}
       className="px-6 py-20 lg:px-10 lg:py-28"
       style={{ backgroundColor: "var(--mito-ink)" }}
     >
@@ -57,6 +58,8 @@ export function TechExplainer({ line }: { line: LineId }) {
           {steps.map((s, i) => (
             <motion.div
               key={s.title}
+              id={id ? `${id}-${i}` : undefined}
+              data-scene-item={s.title}
               initial={{ opacity: 0, y: 22 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}

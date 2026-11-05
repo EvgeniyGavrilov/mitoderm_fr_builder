@@ -44,7 +44,7 @@ export function Page() {
   };
 
   return (
-    <div style={{ backgroundColor: "var(--mito-ink)" }}>
+    <div data-scene-page="product/exocell-mask" style={{ backgroundColor: "var(--mito-ink)" }}>
       <div className="exocell-tabs-wrap">
         <div className="exocell-tabs" role="tablist" aria-label={tr(navigationLabel)} dir={dir}>
           {tabs.map((tab, index) => (

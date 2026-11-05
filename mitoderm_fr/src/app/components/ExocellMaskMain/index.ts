@@ -9,6 +9,6 @@ import { dictionary } from "./v1/Component.dict";
 // ID берётся из метаданных экземпляра, исходники шаблона копируются без замены строк.
 export const COMPONENT_ID = identity.id;
 const versions = () => ({ v1: { Component: V1, dictionary }, v2: { Component: V2, dictionary: dictionaryV2 } });
-export const Component = createVersionedComponent<Record<string, never>>(COMPONENT_ID, versions);
+export const Component = createVersionedComponent<{ id?: string }>(COMPONENT_ID, versions);
 export function getDictionary() { return selectVersion(COMPONENT_ID, versions()).value.dictionary; }
 export function getVersions() { return Object.keys(versions()); }

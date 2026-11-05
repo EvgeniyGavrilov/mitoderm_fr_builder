@@ -3,6 +3,39 @@ import { expect, it } from "vitest";
 import { matchCardToForm } from "./cardAlignment";
 import { frameStageCamera } from "./envelopeViewport";
 import { applyEnvelopePose, envelopePose } from "./envelopeMotion";
+import { createSceneBridge } from "@app/scene-animation/sceneBridge";
+import { emptyProject } from "@app/scene-animation/model";
+
+it.each(['card', 'camera'])("opening clears the %s preview and keeps the card aligned through editor highlighting", targetId => {
+  const scene = new THREE.Scene(), envelope = new THREE.Group(), hinge = new THREE.Group(), frame = new THREE.Group();
+  const camera = new THREE.PerspectiveCamera(36, 1200 / 900, .1, 60);
+  camera.position.set(0, .25, 10.5); camera.lookAt(0, .15, 0);
+  const card = new THREE.Mesh(new THREE.BoxGeometry(3.45, 4.3, .025)); frame.add(card);
+  scene.add(envelope, frame, camera); envelope.add(hinge);
+  const bridge = createSceneBridge(scene, [{ id: 'card', name: 'Card', object: frame }, { id: 'camera', name: 'Camera', object: camera }], () => {}, { speed: 1, density: 100, particleSize: 1 });
+  bridge.api.configure({ ...emptyProject(), clips: [{ id: 'move', name: 'Move', duration: 1000, easing: 'linear', frames: [{ at: 0, values: { x: 0, y: 0, rz: 0 } }, { at: 1, values: { x: 3, y: -2, rz: 45 } }] }] });
+  bridge.api.preview('move', targetId, 1); bridge.prepare(0); bridge.apply();
+  expect((targetId === 'card' ? frame : camera).position.x).toBe(3);
+  bridge.api.emit('invitation:open');
+  const viewport = { left: 20, top: 100, width: 1200, height: 900 };
+  const form = { left: 430, top: 295, width: 380, height: 510 };
+  for (let step = 0; step <= 100; step++) {
+    bridge.api.highlight(step % 2 ? 'card' : 'camera');
+    bridge.prepare(step * 34);
+    const pose = envelopePose(step / 100);
+    applyEnvelopePose(envelope, hinge, frame, card, pose);
+    matchCardToForm(card, camera, viewport, form, pose.settle);
+    bridge.apply(); scene.updateMatrixWorld(true);
+    expect(camera.position.toArray()).toEqual([0, .25, 10.5]);
+    expect(frame.position.x).toBe(0);
+  }
+  for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const point = card.localToWorld(new THREE.Vector3(x * 1.725, y * 2.15, .0125)).project(camera);
+    expect(viewport.left + (point.x + 1) * viewport.width / 2).toBeCloseTo(form.left + (x + 1) * form.width / 2, 5);
+    expect(viewport.top + (1 - point.y) * viewport.height / 2).toBeCloseTo(form.top + (1 - y) * form.height / 2, 5);
+  }
+  bridge.dispose(); card.geometry.dispose(); (card.material as THREE.Material).dispose();
+});
 
 it.each([320, 390, 768, 1024, 1440])("preserves the measured form proportions throughout extraction and scaling at %spx", (width) => {
   for (const height of [410, 510, 620]) {

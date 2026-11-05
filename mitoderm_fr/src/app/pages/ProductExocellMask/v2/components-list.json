@@ -4,14 +4,18 @@
     "dataSource": "product",
     "key": "overview",
     "label": "Product overview",
-    "props": {},
+    "props": {
+      "id": "exocell-mask-overview"
+    },
     "version": "v2"
   },
   {
     "componentId": "SpecialistsInvitation",
     "key": "SpecialistsInvitation",
     "label": "Новая секция",
-    "props": {},
+    "props": {
+      "id": "exocell-mask-invitation"
+    },
     "version": "v53"
   },
   {
@@ -19,26 +23,34 @@
     "dataSource": "highlights",
     "key": "highlights",
     "label": "Product highlights",
-    "props": {}
+    "props": {
+      "id": "exocell-mask-highlights"
+    }
   },
   {
     "componentId": "RelatedProducts",
     "dataSource": "related",
     "key": "related",
     "label": "Related products",
-    "props": {}
+    "props": {
+      "id": "exocell-mask-related"
+    }
   },
   {
     "componentId": "TechExplainer",
     "dataSource": "line",
     "key": "technology",
     "label": "Technology",
-    "props": {}
+    "props": {
+      "id": "exocell-mask-technology"
+    }
   },
   {
     "componentId": "WhyMitoderm",
     "key": "why",
     "label": "Why Mitoderm",
-    "props": {}
+    "props": {
+      "id": "exocell-mask-why"
+    }
   }
 ]

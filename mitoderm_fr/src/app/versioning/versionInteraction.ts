@@ -20,7 +20,7 @@ function notify() {
   targets.forEach((target) => target.update(selected === null && target === hovered, target === selected));
 }
 function find(node: Node | null) {
-  if (!node || (node instanceof Element && node.closest(".version-tools-row"))) return null;
+  if (!node || (node instanceof Element && node.closest(".version-tools-row, [data-editor-tools]"))) return null;
   let match: Target | null = null;
   for (const target of targets) {
     if (target.contains(node) && (!match || match.start.compareDocumentPosition(target.start) & Node.DOCUMENT_POSITION_FOLLOWING)) match = target;
@@ -82,7 +82,7 @@ function leave(event?: PointerEvent) {
 // Stop application actions before React handlers while keeping editor tools usable.
 function guard(event: Event) {
   const node = event.target;
-  if (!(node instanceof Element) || node.closest(".version-tools-row")) return;
+  if (!(node instanceof Element) || node.closest(".version-tools-row, [data-editor-tools]")) return;
   const inspecting = selected?.contains(node) || node.closest('[data-version-inspection="true"]')
     || (event.type === "submit" && node.querySelector('[data-version-inspection="true"]'));
   if (!inspecting) return;

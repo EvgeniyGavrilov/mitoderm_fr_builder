@@ -4,6 +4,13 @@ const detectors: SpatialDetector[] = [];
 const elements: HTMLElement[] = [];
 afterEach(() => { detectors.splice(0).forEach(detector => detector.dispose()); elements.splice(0).forEach(element => element.remove()); delete (document as any).elementFromPoint; });
 function setup() { const detector = new SpatialDetector(); detectors.push(detector); return detector; }
+it('excludes standalone editor tools without requiring the styled version-tools-row class', () => {
+  const detector = setup(), a = root(0, 0);
+  const controls = document.createElement('div'), button = document.createElement('button');
+  controls.dataset.editorTools = ''; controls.append(button); a.element.append(controls);
+  detector.register({ id: 'scene', roots: () => [a.element] });
+  expect(detector.find({ x: 5, y: 5, node: button })).toBeNull();
+});
 function root(left: number, top: number, width = 100, height = 100) {
   const element = document.createElement("section");
   document.body.append(element); elements.push(element);

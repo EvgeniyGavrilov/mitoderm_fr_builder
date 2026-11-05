@@ -127,6 +127,7 @@ function CategoryCard({
 
   return (
     <motion.div
+      data-scene-item={`category:${category.line}`}
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
@@ -193,6 +194,8 @@ function CategoryCard({
           {items.map((product) => (
             <div
               key={product.id}
+              data-scene-item={`thumbnail:${product.id}`}
+              data-scene-label={product.name}
               className="flex items-end justify-center"
               style={{ height: "clamp(120px, 12vw, 150px)" }}
             >
@@ -278,6 +281,8 @@ function UseGroup({
         {list.map((p, i) => (
           <motion.li
             key={p.id}
+            data-scene-item={`product:${p.id}`}
+            data-scene-label={p.name}
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.35, delay: i * 0.06 }}

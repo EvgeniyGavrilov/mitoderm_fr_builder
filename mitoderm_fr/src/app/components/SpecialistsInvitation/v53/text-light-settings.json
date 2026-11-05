@@ -4,7 +4,7 @@
   "diffusion": 0.103,
   "color": "#d8bd7e",
   "distortion": 4,
-  "letterCase": "lower",
+  "letterCase": "title",
   "fontSize": 100,
   "positionX": 0,
   "positionY": 0,

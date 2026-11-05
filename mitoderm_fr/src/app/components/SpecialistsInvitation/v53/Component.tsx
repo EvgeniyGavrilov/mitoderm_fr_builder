@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { migrateHeaderStart } from "@app/scene-animation/presets";
+import { SceneEditor } from "@app/scene-animation/SceneEditor";
+import type { SceneEditorAPI } from "@app/scene-animation/sceneBridge";
+import type { SceneProject } from "@app/scene-animation/model";
+import sceneProject from "./scene-animations.json";
 import { EditableText } from "@app/versioning/EditableText";
 import { EditableInput } from "@app/versioning/EditableInput";
 import type { EnvelopeScene } from "./envelopeScene";
@@ -10,7 +15,7 @@ import { saveLighting, type SaveState } from "./saveLighting";
 import { DEFAULT_LIGHT_SETTINGS } from "./lightSettings";
 import "./Component.css";
 
-export function Component() {
+export function Component({ id }: { id?: string } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<EnvelopeScene | null>(null);
@@ -24,6 +29,7 @@ export function Component() {
   const [textSaveState, setTextSaveState] = useState<SaveState>("idle");
   const [textLight, setTextLight] = useState<TextLightSettings>({ ...DEFAULT_TEXT_LIGHT });
   const [lightSettings, setLightSettings] = useState({ ...DEFAULT_LIGHT_SETTINGS });
+  const [editorApi, setEditorApi] = useState<SceneEditorAPI>();
   const [opened, setOpened] = useState(false);
   const [ready, setReady] = useState(false);
   const [webgl, setWebgl] = useState(false);
@@ -33,6 +39,7 @@ export function Component() {
       if (disposed || !host.current || !stage.current || !formCard.current) return;
       scene.current = createEnvelopeScene(host.current, stage.current, formCard.current);
       setWebgl(Boolean(scene.current));
+      setEditorApi(scene.current?.editor);
     }).catch(() => { /* The DOM envelope remains usable without WebGL. */ });
     return () => { disposed = true; scene.current?.dispose(); scene.current = null; };
   }, []);
@@ -77,7 +84,8 @@ export function Component() {
 
   useEffect(() => { if (ready) firstField.current?.focus({ preventScroll: true }); }, [ready]);
   return (
-    <section className="mito-invitation-v51 mito-invitation-v51--v51 mito-invitation-v51--v36 mito-invitation-v51--v17 mito-invitation-v51--v18 mito-invitation-v51--v19 mito-invitation-v51--v23" data-open={opened} aria-label="MITODERM">
+    <section id={id} className="mito-invitation-v51 mito-invitation-v51--v51 mito-invitation-v51--v36 mito-invitation-v51--v17 mito-invitation-v51--v18 mito-invitation-v51--v19 mito-invitation-v51--v23" data-open={opened} data-scene-anchor="specialists-invitation" aria-label="MITODERM">
+      <SceneEditor api={editorApi} storageKey="mitoderm:SpecialistsInvitation:v53:animations" initialProjectRevision="header-to-footer-circle-v2" migrateInitialProject={migrateHeaderStart} initialProject={sceneProject as SceneProject} />
       <div className="mito-invitation-v51__light-editors">
         <TextLightControls settings={textLight} onChange={settings => { setTextLight(settings); if (textSaveState !== "saving") setTextSaveState("idle"); }} enabled={webgl}
           onSave={fixTextSettings} saveState={textSaveState} dirty={textDirty} savedSettings={savedText} />

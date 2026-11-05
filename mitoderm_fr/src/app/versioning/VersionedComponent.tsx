@@ -10,6 +10,7 @@ import { placementSelection } from "./placementSelection";
 import { VersionControl } from "./VersionControl";
 import { VersionControlOverlay } from "./VersionControlOverlay";
 import { EditingAvailabilityProvider } from "./EditingContext";
+import { ComponentAnchors, componentEntity } from "@app/scene-animation/anchors/ComponentAnchors";
 
 export type ComponentVersion<P extends object> = { Component: ComponentType<P>; dictionary?: Dictionary };
 export type VersionedOptions = { showVersionControl?: boolean; showEditControl?: boolean };
@@ -20,13 +21,14 @@ export type VersionedProps<C extends ElementType> = ComponentProps<C> extends ob
   : Record<string, never>;
 
 /** Remount only the selected implementation when its version changes. */
-export function VersionedComponent<P extends object>({ id, versions, componentProps, showVersionControl = true, showEditControl = true, assignedVersion }: {
+export function VersionedComponent<P extends object>({ id, versions, componentProps, showVersionControl = true, showEditControl = true, assignedVersion, sceneKey }: {
   id: string;
   versions: Record<string, ComponentVersion<P>>;
   componentProps: P;
   showVersionControl?: boolean;
   showEditControl?: boolean;
   assignedVersion?: string;
+  sceneKey?: string;
 }) {
   const snapshot = useVersionSnapshot();
   const [preview, setPreview] = useState<PlacementPreview | null>(null);
@@ -54,11 +56,13 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
       </ComponentDictionaryContext.Provider>
     </EditingAvailabilityProvider>
   );
-  return showControl ? (
+  const content = showControl ? (
     <VersionControlOverlay version={displayKey} control={(onClose) => <VersionControl componentId={id} versions={availableVersions} onPreview={setPreview} onClose={onClose} />}>
       {implementation}
     </VersionControlOverlay>
   ) : implementation;
+  const anchorIdentity = placement ? `${placement.sourceFile}#${placement.blockKey}` : sceneKey ?? componentEntity(componentProps);
+  return <ComponentAnchors componentId={id} identity={anchorIdentity}>{content}</ComponentAnchors>;
 }
 
 /** Lazy definitions avoid initialization cycles between components and i18n. */
@@ -72,12 +76,12 @@ export function createVersionedComponent<P extends object>(
     const identity = getVersionIdentity(id);
     return identity ? Object.fromEntries(Object.entries(all).filter(([version]) => identity.versions.includes(version))) : all;
   };
-  function RuntimeComponent(props: P & { __placement?: ComponentPlacement; __version?: string }) {
+  function RuntimeComponent(props: P & { __placement?: ComponentPlacement; __version?: string; __sceneKey?: string }) {
     // The facade can arrive before identity.json during publication. Recompute
     // the filtered implementations when the passport publishes the new version.
     useVersionSnapshot();
-    const { __placement, __version, ...implementationProps } = props;
-    const content = <VersionedComponent id={id} versions={publishedVersions()} componentProps={implementationProps as P} assignedVersion={__version} {...options} />;
+    const { __placement, __version, __sceneKey, ...implementationProps } = props;
+    const content = <VersionedComponent id={id} versions={publishedVersions()} componentProps={implementationProps as P} assignedVersion={__version} sceneKey={__sceneKey} {...options} />;
     return __placement ? <ComponentPlacementProvider value={__placement}>{content}</ComponentPlacementProvider> : content;
   }
   RuntimeComponent.getVersion = (version: string) => publishedVersions()[version];

@@ -55,7 +55,7 @@ function ProductPanel({
       transition={{ duration: 0.7, delay: (index % 3) * 0.08 }}
       className="h-full"
     >
-      <Link to={`/product/${product.id}`} className="focus-ring group flex h-full flex-col text-start">
+      <Link to={`/product/${product.id}`} data-scene-item={`product:${product.id}`} data-scene-label={product.name} className="focus-ring group flex h-full flex-col text-start">
         <ProductName product={product} />
 
         {/* Short gold rule, exactly as on the posters */}
@@ -225,6 +225,7 @@ function LineSection({ line, items }: { line: ProductLine; items: Product[] }) {
     // `id` is the anchor the footer links to; `scroll-mt` clears the fixed navbar.
     <section
       id={`line-${line.id}`}
+      data-scene-item={`line:${line.id}`}
       className="relative scroll-mt-[76px] overflow-hidden px-6 py-20 lg:px-10 lg:py-28"
     >
       {/* Gold aura behind the title and a reflective floor, as on the posters */}
@@ -303,6 +304,7 @@ function ComingSoonLine({ line }: { line: ProductLine }) {
   return (
     <section
       id={`line-${line.id}`}
+      data-scene-item={`line:${line.id}`}
       className="relative scroll-mt-[76px] overflow-hidden px-6 py-20 lg:px-10 lg:py-28"
     >
       <div

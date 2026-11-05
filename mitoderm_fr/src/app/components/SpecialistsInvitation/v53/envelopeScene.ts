@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { createScrollSceneOverlay } from "@app/scene-animation/scrollSceneOverlay";
+import { createSceneBridge, type SceneEditorAPI } from "@app/scene-animation/sceneBridge";
 import { createCardPaperMaterial } from "./cardLighting";
 import { createGoldParticles } from "./goldParticles";
 import { createFloorGold } from "./floorGold";
@@ -17,9 +19,12 @@ import { createStageLighting } from "./envelopeLighting";
 import { createEnvelopeGeometry } from "./envelopeGeometry";
 import { applyEnvelopePose, envelopePose, getCardExtractionHeight, updateCardOcclusion } from "./envelopeMotion";
 
+import sceneProject from "./scene-animations.json";
+import { parseProject } from "@app/scene-animation/model";
+
 import type { TextLightSettings } from "./textLightSettings";
 
-export interface EnvelopeScene { setTextLight?(settings: TextLightSettings): void; setLight(settings: LightSettings): void; open(reduced: boolean, onSettled: () => void): void; dispose(): void }
+export interface EnvelopeScene { editor?: SceneEditorAPI; setTextLight?(settings: TextLightSettings): void; setLight(settings: LightSettings): void; open(reduced: boolean, onSettled: () => void): void; dispose(): void }
 
 /** Procedural paper geometry and grain. Owns all WebGL resources and observers. */
 export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formCard: HTMLElement): EnvelopeScene | null {
@@ -111,14 +116,19 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     particles.resize();
   };
   resize();
+  const scrollOverlay = createScrollSceneOverlay(renderer.domElement, host);
   const particlesStarted = performance.now();
+  const particleSettings = { speed: 1, density: 100, particleSize: 1 };
+  let bridge: ReturnType<typeof createSceneBridge>;
   const render = (now: number) => {
+    frame = 0;
     if (disposed || document.hidden || contextLost) return;
+    bridge.prepare(now, motionPreference.matches);
+    scrollOverlay.update(bridge.getPin()?.viewport ?? null);
     const delta = previousFrame === null ? 0 : Math.min((now - previousFrame) / 1000, 0.1);
-    if (!motionPreference.matches) particleTime += delta;
+    if (!motionPreference.matches) particleTime += delta * particleSettings.speed;
     previousFrame = now;
-    particles.update(particleTime, (now - particlesStarted) / 1000);
-    floorGold.update(particleTime, lighting.key);
+    particles.update(particleTime, (now - particlesStarted) / 1000, particleSettings);
     welcome.update((now - particlesStarted) / 1000, motionPreference.matches);
     if (opening !== null) progress = reduced ? 1 : Math.min((now - opening) / 3400, 1);
     // Set the camera before measuring the six-pixel card clearance in its projection.
@@ -144,21 +154,41 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     // React commits ready after onSettled: preserve the final mesh until that commit.
     const formVisible = formCard.dataset.visible === "true";
     updateCardHandoff(card, opening !== null, progress, formVisible);
+    bridge.apply();
+    floorGold.update(particleTime, lighting.key);
+    welcome.setSceneLight(lighting.key);
     filamentLighting.update(welcome.getEmission(), camera);
-    welcome.captureBackground(renderer, scene, camera);
-    renderer.render(scene, camera);
+    bridge.renderPinned(() => {
+      welcome.captureBackground(renderer, scene, camera);
+      renderer.render(scene, camera);
+    });
     if (opening !== null && progress >= 1 && onSettled) {
-      const reveal = onSettled; onSettled = null; reveal();
+      const reveal = onSettled; onSettled = null; bridge.api.emit("invitation:ready"); reveal();
     }
-    if (!motionPreference.matches || (now - particlesStarted >= 1000 && now - particlesStarted < 5000) || (opening !== null && (progress < 1 || !formVisible))) frame = requestAnimationFrame(render);
+    if (!frame && (bridge.isRunning(now) || !motionPreference.matches || (now - particlesStarted >= 1000 && now - particlesStarted < 5000) || (opening !== null && (progress < 1 || !formVisible)))) frame = requestAnimationFrame(render);
   };
-  const wake = () => { cancelAnimationFrame(frame); previousFrame = null; if (!disposed && !document.hidden && !contextLost) frame = requestAnimationFrame(render); };
+  const wake = () => {
+    if (disposed || document.hidden || contextLost) { cancelAnimationFrame(frame); frame = 0; previousFrame = null; return; }
+    if (!frame) frame = requestAnimationFrame(render);
+  };
+  bridge = createSceneBridge(scene, [
+    { id: "envelope", name: "Конверт", object: envelope },
+    { id: "card", name: "Карточка", object: cardFrame },
+    { id: "welcome", name: "WELCOME", object: welcome.group },
+    { id: "floor", name: "Пол и золотая россыпь", object: lighting.floor },
+    { id: "particles", name: "Падающие частицы", object: particles.mesh },
+    { id: "light", name: "Прожектор", object: lighting.key },
+    { id: "light-target", name: "Цель прожектора", object: lighting.key.target },
+    { id: "camera", name: "Камера", object: camera },
+  ], wake, particleSettings, false);
+  bridge.api.configure(parseProject(JSON.stringify(sceneProject)));
+  hinge.name = "Клапан"; logo.name = "Логотип";
   // Also reveal static particles when reduced motion stops the continuous RAF.
   const particleRevealTimer = window.setTimeout(wake, 1000);
-  const onResize = () => { resize(); wake(); };
+  const onResize = () => { bridge.restoreBase(); resize(); wake(); };
   const resizeObserver = new ResizeObserver(onResize); resizeObserver.observe(host); resizeObserver.observe(stage); resizeObserver.observe(formCard);
   document.addEventListener("visibilitychange", wake);
-  const onContextLost = (event: Event) => { event.preventDefault(); contextLost = true; cancelAnimationFrame(frame); previousFrame = null; };
+  const onContextLost = (event: Event) => { event.preventDefault(); contextLost = true; cancelAnimationFrame(frame); frame = 0; previousFrame = null; };
   const onContextRestored = () => { contextLost = false; wake(); };
   renderer.domElement.addEventListener("webglcontextlost", onContextLost);
   renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
@@ -169,9 +199,10 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     paintGoldLogo(logoContext); logoTexture.needsUpdate = true; wake();
   }).catch(() => { /* Keep the initial readable wordmark if font loading fails. */ });
   return {
-    setTextLight(settings) { if (disposed) return; welcome.setTextLight(settings); wake(); },
-    setLight(settings) { if (disposed) return; applyLightSettings(lighting.key, settings); welcome.setSceneLight(lighting.key); wake(); },
-    open(skip, reveal) { if (opening !== null) return; onSettled = reveal; reduced = skip; opening = performance.now(); resize(); wake(); },
+    editor: bridge.api,
+    setTextLight(settings) { if (disposed) return; bridge.restoreBase(); welcome.setTextLight(settings); wake(); },
+    setLight(settings) { if (disposed) return; bridge.restoreBase(); applyLightSettings(lighting.key, settings); welcome.setSceneLight(lighting.key); wake(); },
+    open(skip, reveal) { if (opening !== null) return; bridge.restoreBase(); bridge.api.emit("invitation:open"); onSettled = reveal; reduced = skip; opening = performance.now(); resize(); wake(); },
     dispose() {
       disposed = true; onSettled = null; cancelAnimationFrame(frame); resizeObserver.disconnect();
       window.clearTimeout(particleRevealTimer);
@@ -179,6 +210,8 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
       motionPreference.removeEventListener("change", wake);
+      scrollOverlay.dispose();
+      bridge.dispose();
       particles.dispose();
       floorGold.dispose();
       filamentLighting.dispose();

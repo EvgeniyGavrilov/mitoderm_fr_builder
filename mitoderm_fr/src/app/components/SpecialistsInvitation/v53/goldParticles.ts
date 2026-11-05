@@ -54,8 +54,9 @@ export function createGoldParticles(camera: THREE.PerspectiveCamera, seed = Math
     });
   }
   resize();
-  function update(seconds: number, elapsedSeconds = seconds) {
+  function update(seconds: number, elapsedSeconds = seconds, settings = { density: 100, particleSize: 1 }) {
     mesh.visible = elapsedSeconds > 1;
+    mesh.count = Math.round(count * settings.density / 100);
     flakes.forEach((flake, i) => {
       const fade = Math.max(0, Math.min(1, (elapsedSeconds - flake.revealDelay) / 2));
       opacities.setX(i, fade * fade * (3 - 2 * fade));
@@ -67,7 +68,7 @@ export function createGoldParticles(camera: THREE.PerspectiveCamera, seed = Math
       dummy.position.set(x, y, flake.z);
       dummy.rotation.set(seconds * flight.spin + phase, seconds * flight.spin * 0.7 + phase, seconds * 0.15 + phase);
       // Fade by shrinking near the top and floor, so recycling does not pop.
-      const size = flake.size * Math.min(1, travel / 0.04, (1 - travel) / 0.06);
+      const size = flake.size * settings.particleSize * Math.min(1, travel / 0.04, (1 - travel) / 0.06);
       dummy.scale.set(size, size * 1.55, size);
       dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
       // Slow warm-to-pale glints supplement the actual moving specular reflection.

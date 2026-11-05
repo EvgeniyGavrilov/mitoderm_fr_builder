@@ -29,6 +29,8 @@ it.each(["public", "signed-out"])("hides text tools for %s viewers", mode => {
 });
 it("edits text presets, preserves settings through languages and resets text alone", async () => {
   const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   expect(view.component.getByText("Text lighting").closest("details")).toHaveAttribute("open");
   fireEvent.click(view.component.getByRole("button", { name: "Diffuse light" }));
   expect(view.component.getByRole("slider", { name: "Glow spread" })).toHaveValue("0.09");
@@ -43,12 +45,16 @@ it("edits text presets, preserves settings through languages and resets text alo
 });
 it("disables text controls without WebGL", () => {
   const view = renderWithLanguage(<Harness enabled={false} />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   for (const slider of view.component.getAllByRole("slider")) expect(slider).toBeDisabled();
 });
 it("keeps scene and text lighting independent in the actual component", async () => {
   const scene = { setLight: vi.fn(), setTextLight: vi.fn(), open: vi.fn(), dispose: vi.fn() };
   vi.mocked(createEnvelopeScene).mockReturnValueOnce(scene);
   const view = renderWithLanguage(<ComponentDictionaryContext.Provider value={dictionary}><Component /></ComponentDictionaryContext.Provider>);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   await waitFor(() => expect(scene.setTextLight).toHaveBeenCalled());
   scene.setLight.mockClear(); scene.setTextLight.mockClear();
   fireEvent.change(view.component.getByRole("slider", { name: "Filament brightness" }), { target: { value: "1.7" } });
@@ -63,16 +69,20 @@ it("keeps scene and text lighting independent in the actual component", async ()
 
 it("adjusts distortion independently and resets it with text settings", () => {
   const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   const slider = view.component.getByRole("slider", { name: "Distortion (px)" });
-  expect(slider).toHaveValue("0.6");
+  expect(slider).toHaveValue(String(DEFAULT_TEXT_LIGHT.distortion));
   fireEvent.change(slider, { target: { value: "0" } });
   expect(slider).toHaveValue("0");
   fireEvent.click(view.component.getByRole("button", { name: "Reset text lighting" }));
-  expect(slider).toHaveValue("0.6");
+  expect(slider).toHaveValue(String(DEFAULT_TEXT_LIGHT.distortion));
 });
 
 it("selects casing and text size without resetting light settings", () => {
   const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   fireEvent.change(view.component.getByRole("slider", { name: "Filament brightness" }), { target: { value: "1.7" } });
   for (const name of ["UPPERCASE", "Title case", "lowercase"]) {
     fireEvent.click(view.component.getByRole("button", { name }));
@@ -88,6 +98,8 @@ it("selects casing and text size without resetting light settings", () => {
 
 it("moves text on all axes, keeps offsets across languages and resets position alone", async () => {
   const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   fireEvent.change(view.component.getByRole("slider", { name: "Filament brightness" }), { target: { value: "1.7" } });
   for (const [name, value] of [["Position X", "2"], ["Position Y", "3"], ["Position Z", "-2"]]) {
     const slider = view.component.getByRole("slider", { name });
@@ -104,6 +116,8 @@ it("moves text on all axes, keeps offsets across languages and resets position a
 
 it("toggles optional extra light without changing filament brightness", () => {
   const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   const checkbox = view.component.getByRole("checkbox", { name: "Extra light around letters" });
   expect(checkbox).not.toBeChecked();
   fireEvent.click(checkbox); expect(checkbox).toBeChecked();
@@ -113,6 +127,8 @@ it("toggles optional extra light without changing filament brightness", () => {
 
 it("lets the editor compare filament lighting on and off independently of extra lamps", () => {
   const view = renderWithLanguage(<Harness />);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   const calculation = view.component.getByRole("checkbox", { name: "Calculate light from filaments" });
   expect(calculation).toBeChecked();
   fireEvent.click(calculation); expect(calculation).not.toBeChecked();
@@ -126,6 +142,8 @@ it.each(["saved", "error", "conflict"])("saves welcome settings with %s feedback
   if (result === "saved") vi.mocked(saveTextLighting).mockResolvedValueOnce(undefined);
   else vi.mocked(saveTextLighting).mockRejectedValueOnce(new Error(result));
   const view = renderWithLanguage(<ComponentDictionaryContext.Provider value={dictionary}><Component /></ComponentDictionaryContext.Provider>);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   await waitFor(() => expect(graphics.setTextLight).toHaveBeenCalled());
   graphics.setLight.mockClear();
   const button = view.component.getByRole("button", { name: "FIX SETTINGS" });
@@ -146,6 +164,8 @@ it("aborts an in-flight text save on unmount", async () => {
   vi.mocked(createEnvelopeScene).mockReturnValueOnce({ setLight: vi.fn(), setTextLight: vi.fn(), open: vi.fn(), dispose: vi.fn() });
   vi.mocked(saveTextLighting).mockImplementationOnce(() => new Promise(() => {}));
   const view = renderWithLanguage(<ComponentDictionaryContext.Provider value={dictionary}><Component /></ComponentDictionaryContext.Provider>);
+  expect(view.component.getByText("Text lighting").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(view.component.getByText("Text lighting"));
   await waitFor(() => expect(view.component.getByRole("slider", { name: "Position X" })).toBeEnabled());
   fireEvent.change(view.component.getByRole("slider", { name: "Position X" }), { target: { value: "2" } });
   fireEvent.click(view.component.getByRole("button", { name: "FIX SETTINGS" }));

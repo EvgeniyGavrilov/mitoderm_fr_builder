@@ -3,17 +3,19 @@ import { Check } from "lucide-react";
 import type { Product } from "@data/products";
 import "./Component.css";
 
-export type Props = { highlights: Product["highlights"]; withBottomSpacing?: boolean };
+export type Props = { id?: string; highlights: Product["highlights"]; withBottomSpacing?: boolean };
 
-export function Component({ highlights, withBottomSpacing = true }: Props) {
+export function Component({ id, highlights, withBottomSpacing = true }: Props) {
   return (
-    <section className={`pt-16 lg:pt-24 ${withBottomSpacing ? "pb-16 lg:pb-24" : ""}`}>
+    <section id={id} className={`pt-16 lg:pt-24 ${withBottomSpacing ? "pb-16 lg:pb-24" : ""}`}>
       <div className="mx-auto max-w-[1200px] px-6 lg:px-10">
         <EditableText as="h2" translationKey="ProductHighlights.title"  className="text-[1.4rem]" style={{ color: "var(--mito-cream)", fontWeight: 500 }}/>
         <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {highlights.map((h) => (
+          {highlights.map((h, index) => (
             <li
               key={h.en}
+              id={id ? `${id}-${index}` : undefined}
+              data-scene-item={h.translationKey}
               className="flex items-start gap-3 rounded-2xl p-6"
               style={{ backgroundColor: "var(--mito-charcoal)", border: "1px solid var(--mito-gold-wash)" }}
             >
