@@ -10,6 +10,14 @@ export const properties = {
   red: ['Цвет · R', 0, 1, .01, 1], green: ['Цвет · G', 0, 1, .01, 1], blue: ['Цвет · B', 0, 1, .01, 1],
   intensity: ['Интенсивность света', 0, 5000, 1, 100],
   speed: ['Скорость падения', 0, 5, .05, 1], density: ['Количество частиц, %', 0, 100, 1, 100], particleSize: ['Размер частиц', .1, 10, .1, 1],
+  textIntensity: ['Текст · интенсивность', 0, 2, .01, 1], glow: ['Текст · свечение', 0, 2, .01, 1],
+  textRed: ['Текст · цвет R', 0, 1, .01, 1], textGreen: ['Текст · цвет G', 0, 1, .01, 1], textBlue: ['Текст · цвет B', 0, 1, .01, 1],
+  diffusion: ['Текст · рассеивание', .008, .12, .001, .04], distortion: ['Текст · искажение', 0, 4, .05, 0],
+  fontSize: ['Текст · размер, %', 50, 150, 1, 100], textX: ['Текст · исходный X', -5, 5, .05, 0], textY: ['Текст · исходный Y', -3, 8, .05, 0], textZ: ['Текст · исходный Z', -6, 6, .05, 0],
+  extraLight: ['Текст · дополнительный свет', 0, 1, 1, 0], filamentLighting: ['Текст · свет нити', 0, 1, 1, 1],
+  azimuth: ['Свет · азимут', -180, 180, 1, 0], elevation: ['Свет · высота, °', 5, 85, 1, 45], lightDistance: ['Свет · расстояние', 3, 30, .1, 10],
+  beam: ['Свет · угол луча, °', 5, 85, 1, 45], softness: ['Свет · мягкость', 0, 1, .01, .75],
+  targetX: ['Свет · цель X', -5, 5, .05, 0], targetY: ['Свет · цель Y', -5, 5, .05, 0], targetZ: ['Свет · цель Z', -5, 5, .05, 0],
 } as const;
 export type Property = keyof typeof properties;
 export type Values = Partial<Record<Property, number>>;
@@ -33,7 +41,7 @@ export function sampleClip(clip: AnimationClip, progress: number): Values {
     const local = a === b ? 1 : clamp((p - a.at) / (b.at - a.at));
     const t = clip.timing ? cubicBezierEase(clip.timing, local) : local;
     const start = a.values[channel]!, end = b.values[channel]!;
-    if (channel === 'visible') { values[channel] = local < 1 ? start : end; continue; }
+    if (['visible', 'extraLight', 'filamentLighting'].includes(channel)) { values[channel] = local < 1 ? start : end; continue; }
     let value: number;
     if (clip.easing === 'curve' && ['x', 'y', 'z'].includes(channel)) {
       const before = frames[Math.max(0, index - 2)].values[channel]!;

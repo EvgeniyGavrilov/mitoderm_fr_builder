@@ -1,3 +1,6 @@
+import sceneDocument from './scene.json';
+import { readSceneDefinition } from '@app/scene-animation/sceneDocument';
+import { applySceneFile } from '@app/scene-animation/sceneFile';
 import * as THREE from "three";
 import { createScrollSceneOverlay } from "@app/scene-animation/scrollSceneOverlay";
 import { createSceneBridge, type SceneEditorAPI } from "@app/scene-animation/sceneBridge";
@@ -19,10 +22,9 @@ import { createStageLighting } from "./envelopeLighting";
 import { createEnvelopeGeometry } from "./envelopeGeometry";
 import { applyEnvelopePose, envelopePose, getCardExtractionHeight, updateCardOcclusion } from "./envelopeMotion";
 
-import sceneProject from "./scene-animations.json";
-import { parseProject } from "@app/scene-animation/model";
 
-import type { TextLightSettings } from "./textLightSettings";
+import { DEFAULT_TEXT_LIGHT, normalizeTextLight, type TextLightSettings } from "./textLightSettings";
+import { textFields, lightFields, textColorChannels, patchedTextColor } from './sceneObjectSettings';
 
 export interface EnvelopeScene { editor?: SceneEditorAPI; setTextLight?(settings: TextLightSettings): void; setLight(settings: LightSettings): void; open(reduced: boolean, onSettled: () => void): void; dispose(): void }
 
@@ -44,6 +46,7 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
   camera.lookAt(0, 0.15, 0);
   scene.add(camera);
   const welcome = createWelcomeGlass();
+  let textSettings = { ...DEFAULT_TEXT_LIGHT }, sceneLightSettings = { ...DEFAULT_LIGHT_SETTINGS };
   scene.add(welcome.group);
   const particles = createGoldParticles(camera);
   scene.add(particles.mesh);
@@ -174,14 +177,19 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
   bridge = createSceneBridge(scene, [
     { id: "envelope", name: "Конверт", object: envelope },
     { id: "card", name: "Карточка", object: cardFrame },
-    { id: "welcome", name: "WELCOME", object: welcome.group },
+    { id: "welcome", name: "WELCOME", object: welcome.group, sourceFile: 'src/app/components/SpecialistsInvitation/v53/welcomeGlass.ts', settings: {
+      fields: textFields, read: () => ({ ...textSettings, ...textColorChannels(textSettings.color) }), write: values => { textSettings = normalizeTextLight({ ...textSettings, ...values, color: patchedTextColor(textSettings.color, values) } as TextLightSettings); welcome.setTextLight(textSettings); },
+    } },
     { id: "floor", name: "Пол и золотая россыпь", object: lighting.floor },
     { id: "particles", name: "Падающие частицы", object: particles.mesh },
-    { id: "light", name: "Прожектор", object: lighting.key },
+    { id: "light", name: "Прожектор", object: lighting.key, sourceFile: 'src/app/components/SpecialistsInvitation/v53/envelopeLighting.ts', settings: {
+      fields: lightFields, read: () => ({ ...sceneLightSettings }), write: values => { sceneLightSettings = { ...sceneLightSettings, ...values } as LightSettings; applyLightSettings(lighting.key, sceneLightSettings); welcome.setSceneLight(lighting.key); },
+    } },
     { id: "light-target", name: "Цель прожектора", object: lighting.key.target },
     { id: "camera", name: "Камера", object: camera },
   ], wake, particleSettings, false);
-  bridge.api.configure(parseProject(JSON.stringify(sceneProject)));
+  bridge.api.bindViewport?.(camera, renderer.domElement);
+  applySceneFile(bridge.api, readSceneDefinition(sceneDocument));
   hinge.name = "Клапан"; logo.name = "Логотип";
   // Also reveal static particles when reduced motion stops the continuous RAF.
   const particleRevealTimer = window.setTimeout(wake, 1000);
@@ -200,8 +208,8 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
   }).catch(() => { /* Keep the initial readable wordmark if font loading fails. */ });
   return {
     editor: bridge.api,
-    setTextLight(settings) { if (disposed) return; bridge.restoreBase(); welcome.setTextLight(settings); wake(); },
-    setLight(settings) { if (disposed) return; bridge.restoreBase(); applyLightSettings(lighting.key, settings); welcome.setSceneLight(lighting.key); wake(); },
+    setTextLight(settings) { if (disposed) return; bridge.restoreBase(); textSettings = normalizeTextLight(settings); welcome.setTextLight(textSettings); wake(); },
+    setLight(settings) { if (disposed) return; bridge.restoreBase(); sceneLightSettings = { ...settings }; applyLightSettings(lighting.key, settings); welcome.setSceneLight(lighting.key); wake(); },
     open(skip, reveal) { if (opening !== null) return; bridge.restoreBase(); bridge.api.emit("invitation:open"); onSettled = reveal; reduced = skip; opening = performance.now(); resize(); wake(); },
     dispose() {
       disposed = true; onSettled = null; cancelAnimationFrame(frame); resizeObserver.disconnect();

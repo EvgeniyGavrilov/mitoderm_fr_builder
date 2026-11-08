@@ -10,6 +10,52 @@ function fixture() {
   const bridge = createSceneBridge(scene, [{ id: 'box', name: 'Box', object: box }], wake, settings);
   return { scene, box, bridge, settings, wake };
 }
+it('isolates a hidden descendant without drawing its mesh ancestors and restores the visibility mask afterwards', () => {
+  const { scene, box, bridge } = fixture();
+  const detail = new THREE.Mesh(new THREE.BoxGeometry(), box.material), sibling = new THREE.Mesh(new THREE.BoxGeometry(), box.material);
+  const ornament = new THREE.Mesh(new THREE.BoxGeometry(), box.material);
+  box.add(detail, sibling); detail.add(ornament);
+  const light = new THREE.PointLight(); scene.add(light);
+  const layers = box.layers.mask;
+  bridge.api.setHidden!(['box', 'box/0', 'box/0/0']);
+  bridge.api.setSolo!('box/0'); bridge.api.showAxes!('box/0');
+  bridge.prepare(0); bridge.apply();
+  expect(box.visible).toBe(true); expect(box.layers.mask).toBe(0);
+  expect(detail.visible).toBe(true); expect(detail.layers.mask).toBe(layers);
+  expect(ornament.visible).toBe(true); expect(ornament.layers.mask).toBe(layers);
+  expect(sibling.layers.mask).toBe(0); expect(light.visible).toBe(true); expect(light.layers.mask).toBe(layers);
+  expect(scene.children.find(object => object instanceof THREE.AxesHelper)?.visible).toBe(true);
+  bridge.prepare(16); bridge.apply(); expect(box.layers.mask).toBe(0); expect(detail.visible).toBe(true);
+  bridge.api.setSolo!('box/1'); bridge.prepare(32); bridge.apply();
+  expect(sibling.visible).toBe(true); expect(sibling.layers.mask).toBe(layers); expect(detail.visible).toBe(false);
+  bridge.api.setSolo!(null); bridge.prepare(48); bridge.apply();
+  expect(box.visible).toBe(false); expect(detail.visible).toBe(false); expect(box.layers.mask).toBe(layers);
+  bridge.api.setSolo!('box/0'); bridge.prepare(64); bridge.apply();
+  bridge.api.setEnabled(false); expect(box.layers.mask).toBe(layers); expect(box.visible).toBe(true);
+  bridge.api.setEnabled(true); bridge.prepare(80); bridge.apply(); expect(box.layers.mask).toBe(0);
+  bridge.dispose(); expect(box.layers.mask).toBe(layers); expect(sibling.layers.mask).toBe(layers);
+});
+it('hides a branch after animation writes, suppresses helpers and restores authored visibility', () => {
+  const { scene, box, bridge } = fixture();
+  const child = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); box.add(child);
+  const project = { ...emptyProject(), objects: { box: { visible: 1 }, 'box/0': { visible: 1 } } };
+  bridge.api.configure(project); bridge.api.showAxes!('box/0'); bridge.api.highlight('box/0');
+  bridge.api.setHidden!(['box']); bridge.prepare(0); bridge.apply();
+  expect(box.visible).toBe(false);
+  expect(scene.children.find(object => object instanceof THREE.AxesHelper)?.visible).toBe(false);
+  expect(scene.children.find(object => object instanceof THREE.Box3Helper)?.visible).toBe(false);
+  bridge.prepare(16); bridge.apply(); expect(box.visible).toBe(false);
+  bridge.api.setHidden!(['box', 'box/0']); bridge.prepare(32); bridge.apply();
+  bridge.api.setHidden!(['box/0']); bridge.prepare(48); bridge.apply();
+  expect(box.visible).toBe(true); expect(child.visible).toBe(false);
+  bridge.api.setEnabled(false); expect(child.visible).toBe(true);
+  bridge.api.setEnabled(true); bridge.prepare(64); bridge.apply(); expect(child.visible).toBe(false);
+  bridge.api.setHidden!([]); bridge.prepare(80); bridge.apply(); expect(child.visible).toBe(true);
+  bridge.api.configure(emptyProject()); child.visible = false;
+  bridge.api.setHidden!(['box/0']); bridge.prepare(96); bridge.apply();
+  bridge.api.setHidden!([]); bridge.prepare(112); bridge.apply(); expect(child.visible).toBe(false);
+  bridge.dispose(); expect(box.visible).toBe(true); expect(child.visible).toBe(false);
+});
 it('gives v2 exclusive playback ownership and draws axes at the selected object center', () => {
   const { scene, box, bridge } = fixture();
   bridge.api.configure({ ...emptyProject(), objects: { box: { x: 50 } } });
@@ -26,6 +72,20 @@ it('gives v2 exclusive playback ownership and draws axes at the selected object 
   bridge.api.setPlayback!(null); bridge.api.setEnabled(true); bridge.prepare(1); bridge.apply();
   expect(box.position.x).toBe(55);
   bridge.dispose(); expect(scene.children).toEqual([box]);
+});
+it('does not pin the canvas for a hidden animated branch', () => {
+  const { box, bridge } = fixture();
+  const child = new THREE.Object3D(); box.add(child);
+  bridge.api.setPlayback!({ evaluate: () => ({ values: {}, pin: { targetIds: ['box/0'], viewport: { top: 0, left: 0, width: 800, height: 600 } } }), reset() {}, emit() {}, setProgress() {}, isRunning: () => false });
+  bridge.api.setHidden!(['box']); bridge.prepare(0); bridge.apply();
+  expect(bridge.getPin()).toBeNull(); expect(box.visible).toBe(false);
+  bridge.api.setSolo!('box/0'); bridge.prepare(8); bridge.apply();
+  expect(bridge.getPin()?.targets).toEqual([child]); expect(child.visible).toBe(true);
+  bridge.api.setSolo!('missing'); bridge.prepare(12); bridge.apply(); expect(bridge.getPin()).toBeNull();
+  bridge.api.setSolo!(null);
+  bridge.api.setHidden!([]); bridge.prepare(16); bridge.apply();
+  expect(bridge.getPin()?.targets).toEqual([child]);
+  bridge.dispose();
 });
 it('disables all overlays, previews and events while keeping the project for re-enabling', () => {
   const { scene, box, bridge, settings } = fixture();
@@ -144,4 +204,27 @@ it('scrubs a two-element range, pins the selected scene root and restores visibi
   bridge.renderPinned(() => { expect(floor.visible).toBe(true); expect(box.visible).toBe(true); });
   expect(bridge.getPin()).toBeNull(); expect(box.position.x).toBe(5);
   start.remove(); end.remove(); bridge.dispose(); floor.geometry.dispose(); floor.material.dispose();
+});
+it('restores page playback after editing without resetting its progress or event clock', () => {
+  const { bridge, box } = fixture();
+  let progress = .2;
+  const runtime = { evaluate: () => ({ values: { box: { x: progress * 10 } } }), setProgress: (_: string, p: number) => { progress = p; }, emit: vi.fn(), reset: vi.fn(), isRunning: () => true };
+  bridge.api.setPlayback!(runtime); runtime.reset.mockClear();
+  bridge.api.editSession!(true);
+  bridge.api.configure({ ...emptyProject(), objects: { box: { x: 20 } } });
+  bridge.api.setProgress('upload', .8); bridge.api.emit('open');
+  bridge.prepare(10); bridge.apply(); expect(box.position.x).toBe(25);
+  bridge.api.editSession!(false);
+  bridge.prepare(20); bridge.apply(); expect(box.position.x).toBe(13);
+  expect(runtime.reset).not.toHaveBeenCalled(); expect(runtime.emit).toHaveBeenCalledWith('open', expect.any(Number));
+  bridge.dispose();
+});
+it('restores the separately configured disabled page runtime and hides editing helpers', () => {
+  const { bridge, box, scene } = fixture();
+  bridge.api.setEnabled(false); bridge.api.editSession!(true);
+  bridge.api.configure({ ...emptyProject(), objects: { box: { x: 20 } } }); bridge.api.highlight('box'); bridge.api.showAxes!('box');
+  bridge.prepare(0); bridge.apply(); expect(box.position.x).toBe(25);
+  bridge.api.editSession!(false); bridge.prepare(1); bridge.apply(); expect(box.position.x).toBe(5);
+  expect(scene.children.filter(o => o instanceof THREE.Box3Helper || o instanceof THREE.AxesHelper).every(o => !o.visible)).toBe(true);
+  bridge.dispose();
 });

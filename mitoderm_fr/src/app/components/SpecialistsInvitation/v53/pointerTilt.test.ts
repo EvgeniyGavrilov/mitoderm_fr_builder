@@ -50,3 +50,11 @@ it("ignores touch and reduced motion, settles for opening and removes listeners"
   move(100, 350); tilt.update(1, true);
   expect(envelope.rotation.y).toBe(0);
 });
+
+it('ignores pointer movement over an active scene manipulator', () => {
+  const { element, envelope, tilt } = setup();
+  const canvas = document.createElement('canvas'); canvas.dataset.sceneManipulation = 'true'; element.appendChild(canvas);
+  const event = new MouseEvent('pointermove', { clientX: 500, clientY: 50, bubbles: true });
+  Object.defineProperty(event, 'pointerType', { value: 'mouse' }); canvas.dispatchEvent(event); tilt.update(1, true);
+  expect(envelope.rotation.x).toBe(0); expect(envelope.rotation.y).toBe(0); tilt.dispose();
+});

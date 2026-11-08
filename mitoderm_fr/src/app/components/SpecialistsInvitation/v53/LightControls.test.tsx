@@ -6,6 +6,8 @@ import { ComponentDictionaryContext } from "@i18n/componentDictionary";
 import { useTextEditingEnabled } from "@app/versioning/EditingContext";
 import { useEditorAuthenticated } from "@app/auth/useEditorAuthenticated";
 import { Component } from "./Component";
+// Lighting persistence is tested independently of editor navigation.
+vi.mock('@app/scene-animation/SceneEditor', () => ({ SceneEditor: ({ renderObjectSettings }: { renderObjectSettings(id: string): import('react').ReactNode }) => <>{renderObjectSettings('welcome')}{renderObjectSettings('light')}</> }));
 import { createEnvelopeScene } from "./envelopeScene";
 import { saveLighting } from "./saveLighting";
 import { LightControls } from "./LightControls";

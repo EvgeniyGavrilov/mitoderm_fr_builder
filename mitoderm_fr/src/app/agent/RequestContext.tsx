@@ -4,8 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { PromptChips } from "./PromptChips";
 import { contextRepository, pageContextRepository, type ContextRepository, type ContextSnapshot } from "./contextRepository";
 import type { BuilderContext } from "../versioning/ComponentBuilder/context";
+import type { SceneObjectReference } from '../scene-animation/objectSchema';
+import type { SceneGenerationRequest } from '../scene-animation/sceneDocument';
 
 export type AgentOpenContext = {
+  sceneObject?: SceneObjectReference;
+  sceneGeneration?: SceneGenerationRequest;
  kind?: "page" | "component";
  entityId?: string;
  routeOwner?: {routeId:string};
@@ -19,6 +23,8 @@ export type AgentOpenContext = {
 };
 
 export type RequestContextData = {
+  sceneObject?: SceneObjectReference;
+  sceneGeneration?: SceneGenerationRequest;
   preparedVersion?: {operationId:string;sourceVersion:string;status?:string};
  kind?: "page" | "component";
  entityId?: string;
@@ -53,6 +59,8 @@ export function createRequestContext(detail: AgentOpenContext): RequestContextDa
     guidelinePath: `${project.paths.componentsRoot}/${project.entityFiles.guidelines}`, prompts: [],
     ...(placement ? { placement } : {}),
     ...(detail.owner ? { owner: detail.owner } : {}),
+    ...(detail.sceneObject ? { sceneObject: detail.sceneObject } : {}),
+    ...(detail.sceneGeneration ? { sceneGeneration: detail.sceneGeneration } : {}),
   };
 }
 

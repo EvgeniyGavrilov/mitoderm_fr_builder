@@ -1,3 +1,5 @@
+import sceneDocument from './scene.json';
+import { readSceneDefinition } from '@app/scene-animation/sceneDocument';
 import { useEffect, useRef, useState } from "react";
 import { migrateHeaderStart } from "@app/scene-animation/presets";
 import { SceneEditor } from "@app/scene-animation/SceneEditor";
@@ -15,6 +17,8 @@ import { saveLighting, type SaveState } from "./saveLighting";
 import { DEFAULT_LIGHT_SETTINGS } from "./lightSettings";
 import "./Component.css";
 
+const initialScene = readSceneDefinition(sceneDocument);
+
 export function Component({ id }: { id?: string } = {}) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -22,13 +26,14 @@ export function Component({ id }: { id?: string } = {}) {
   const formCard = useRef<HTMLDivElement>(null);
   const firstField = useRef<HTMLInputElement>(null);
   const saveRequest = useRef<AbortController | null>(null);
-  const [savedLight, setSavedLight] = useState({ ...DEFAULT_LIGHT_SETTINGS });
+  const [savedLight, setSavedLight] = useState({ ...DEFAULT_LIGHT_SETTINGS, ...initialScene.objectSettings?.light } as typeof DEFAULT_LIGHT_SETTINGS);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const textSaveRequest = useRef<AbortController | null>(null);
-  const [savedText, setSavedText] = useState({ ...DEFAULT_TEXT_LIGHT });
+  const [savedText, setSavedText] = useState(normalizeTextLight({ ...DEFAULT_TEXT_LIGHT, ...initialScene.objectSettings?.welcome } as TextLightSettings));
   const [textSaveState, setTextSaveState] = useState<SaveState>("idle");
-  const [textLight, setTextLight] = useState<TextLightSettings>({ ...DEFAULT_TEXT_LIGHT });
-  const [lightSettings, setLightSettings] = useState({ ...DEFAULT_LIGHT_SETTINGS });
+  const [textLight, setTextLight] = useState<TextLightSettings>(normalizeTextLight({ ...DEFAULT_TEXT_LIGHT, ...initialScene.objectSettings?.welcome } as TextLightSettings));
+  const [lightSettings, setLightSettings] = useState({ ...DEFAULT_LIGHT_SETTINGS, ...initialScene.objectSettings?.light } as typeof DEFAULT_LIGHT_SETTINGS);
+  const [launcherHost, setLauncherHost] = useState<HTMLDivElement | null>(null);
   const [editorApi, setEditorApi] = useState<SceneEditorAPI>();
   const [opened, setOpened] = useState(false);
   const [ready, setReady] = useState(false);
@@ -85,12 +90,12 @@ export function Component({ id }: { id?: string } = {}) {
   useEffect(() => { if (ready) firstField.current?.focus({ preventScroll: true }); }, [ready]);
   return (
     <section id={id} className="mito-invitation-v51 mito-invitation-v51--v51 mito-invitation-v51--v36 mito-invitation-v51--v17 mito-invitation-v51--v18 mito-invitation-v51--v19 mito-invitation-v51--v23" data-open={opened} data-scene-anchor="specialists-invitation" aria-label="MITODERM">
-      <SceneEditor api={editorApi} storageKey="mitoderm:SpecialistsInvitation:v53:animations" initialProjectRevision="header-to-footer-circle-v2" migrateInitialProject={migrateHeaderStart} initialProject={sceneProject as SceneProject} />
-      <div className="mito-invitation-v51__light-editors">
-        <TextLightControls settings={textLight} onChange={settings => { setTextLight(settings); if (textSaveState !== "saving") setTextSaveState("idle"); }} enabled={webgl}
+      <div ref={setLauncherHost} className="mito-invitation-v53__scene-editor-launcher" data-editor-tools />
+      {launcherHost && <SceneEditor document={sceneDocument} launcherHost={launcherHost} api={editorApi} storageKey="mitoderm:SpecialistsInvitation:v53:animations" initialProjectRevision="header-to-footer-circle-v2" migrateInitialProject={migrateHeaderStart} initialProject={sceneProject as SceneProject}
+        source={{ componentId: 'SpecialistsInvitation', version: 'v53', sourceFile: 'src/app/components/SpecialistsInvitation/v53/scene.json' }}
+        renderObjectSettings={objectId => objectId === 'welcome' ? <TextLightControls settings={textLight} onChange={settings => { setTextLight(settings); if (textSaveState !== 'saving') setTextSaveState('idle'); }} enabled={webgl}
           onSave={fixTextSettings} saveState={textSaveState} dirty={textDirty} savedSettings={savedText} />
-      <LightControls settings={lightSettings} onChange={(settings) => { setLightSettings(settings); if (saveState !== "saving") setSaveState("idle"); }} enabled={webgl} onSave={fixLighting} saveState={saveState} savedSettings={savedLight} dirty={(Object.keys(savedLight) as (keyof typeof savedLight)[]).some((key) => lightSettings[key] !== savedLight[key])} />
-      </div>
+          : objectId === 'light' ? <LightControls settings={lightSettings} onChange={settings => { setLightSettings(settings); if (saveState !== 'saving') setSaveState('idle'); }} enabled={webgl} onSave={fixLighting} saveState={saveState} savedSettings={savedLight} dirty={(Object.keys(savedLight) as (keyof typeof savedLight)[]).some(key => lightSettings[key] !== savedLight[key])} /> : null} />}
       <EditableText as="p" className="mito-invitation-v51__eyebrow" translationKey="SpecialistsInvitation.kicker" />
       <div className="mito-invitation-v51__canvas" ref={host} aria-hidden="true" />
       <div className="mito-invitation-v51__stage" ref={stage}>

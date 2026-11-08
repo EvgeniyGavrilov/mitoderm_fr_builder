@@ -1,12 +1,46 @@
+import { applyCameraView, readCameraView, validateCameraView, type CameraView } from './cameraView';
+import { createViewportGizmo, type GizmoMode } from './viewportGizmo';
 import * as THREE from 'three';
 import { readAnchor, type ScrollViewport } from './scrollAnchors';
 import { samplePath, pathResolution, type MotionPath } from './motion';
-import { AnimationPlayer, type Property, type SceneProject, type Values } from './model';
+import { AnimationPlayer, uid, type Property, type SceneProject, type Values } from './model';
 import type { ScenePlayback } from './playback';
+import { validateSettings, type ObjectSettings, type ObjectSettingsAdapter, type ObjectField } from './objectSchema';
+import { parseSceneObjects, type SceneObjectDefinition } from './sceneObjects';
+import { createSceneObject } from './sceneObjectFactory';
+import { createSceneHierarchy, type SceneHierarchyState } from './sceneHierarchy';
 
-export interface SceneObjectInfo { id: string; name: string; depth: number; channels: Property[] }
+export interface SceneObjectInfo { id: string; name: string; depth: number; channels: Property[]; sourceFile?: string; fields?: ObjectField[]; added?: boolean; parentId?: string | null; group?: boolean; camera?: boolean }
+export interface PageRuntime {
+  project: SceneProject; playback: ScenePlayback | null; enabled: boolean;
+  cameraViews: Record<string, CameraView>; hidden: string[];
+}
 export interface SceneEditorAPI {
+  editSession?(active: boolean): void;
+  setPageRuntime?(runtime: PageRuntime): void;
+  bindViewport?(camera: THREE.Camera, canvas: HTMLCanvasElement): void;
+  setGizmo?(id: string | null, mode: GizmoMode): void;
+  onTransform?(listener: (id: string, values: Values) => void): () => void;
+  cameraViews?(): Record<string, CameraView>;
+  readCamera?(id: string): CameraView | null;
+  setCameraView?(id: string, view: CameraView | null): void;
+  reparent?(id: string, parentId: string | null): void;
+  groupObjects?(id: string, targetId: string): string;
+  renameGroup?(id: string, name: string): void;
+  resetHierarchy?(): void;
+  hierarchy?(): SceneHierarchyState;
+  restoreHierarchy?(state: SceneHierarchyState): void;
+  onObjectsChange?(listener: () => void): () => void;
+  readSettings?(id: string): ObjectSettings;
+  writeSettings?(id: string, values: ObjectSettings): void;
+  addObject?(definition: SceneObjectDefinition): void;
+  removeObject?(id: string): void;
+  addedObjects?(): SceneObjectDefinition[];
   setEnabled(enabled: boolean): void;
+  /** Editor visibility mask; applied after procedural poses and animations. */
+  setHidden?(ids: string[]): void;
+  /** Temporarily isolate one subtree, overriding the editor visibility mask. */
+  setSolo?(id: string | null): void;
   setPlayback?(playback: ScenePlayback | null): void;
   showAxes?(id: string | null): void;
   refresh?(): void;
@@ -19,7 +53,7 @@ export interface SceneEditorAPI {
   onEvent?(listener: (name: string) => void): () => void;
   setProgress(name: string, progress: number): void;
 }
-export interface SceneRoot { id: string; name: string; object: THREE.Object3D }
+export interface SceneRoot { id: string; name: string; object: THREE.Object3D; sourceFile?: string; settings?: ObjectSettingsAdapter }
 const transformChannels: Property[] = ['x', 'y', 'z', 'rx', 'ry', 'rz', 'sx', 'sy', 'sz', 'visible'];
 export const SCENE_EVENT = 'mitoderm:scene-event';
 export const SCENE_PROGRESS = 'mitoderm:scene-progress';
@@ -30,8 +64,17 @@ export const sceneAnimation = {
 };
 
 export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: () => void, particleSettings: { speed: number; density: number; particleSize: number }, enabled = true) {
-  const player = new AnimationPlayer();
+  const added = new Map<string, { definition: SceneObjectDefinition; root: ReturnType<typeof createSceneObject> }>();
+  const objectListeners = new Set<() => void>();
+  const changed = () => { objectListeners.forEach(listener => listener()); wake(); };
+  let player = new AnimationPlayer();
+  const cameraViews = new Map<string, CameraView>();
+  const transformListeners = new Set<(id: string, values: Values) => void>();
+  let gizmo: ReturnType<typeof createViewportGizmo> | undefined, gizmoId: string | null = null, gizmoMode: GizmoMode = 'translate';
+  const gizmoBase = new THREE.Object3D();
   let playback: ScenePlayback | null = null, axesTarget: string | null = null;
+  let hidden = new Set<string>();
+  let soloId: string | null = null;
   let playbackGuide: { targetId: string; path: MotionPath } | undefined;
   const axes = new THREE.AxesHelper(1.5);
   axes.visible = false; axes.renderOrder = 10001;
@@ -52,9 +95,27 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
   const sceneInverse = new THREE.Matrix4(), parentToScene = new THREE.Matrix4();
   let pending: Record<string, Values> = {};
   const clones = new Map<THREE.Mesh, { original: THREE.Material | THREE.Material[]; edited: THREE.Material | THREE.Material[] }>();
+  const identities = new WeakMap<THREE.Object3D, { id: string; name: string; sourceFile?: string; settings?: ObjectSettingsAdapter }>();
+  const hierarchy = createSceneHierarchy(scene, () => registry());
+  type RuntimeState = { player: AnimationPlayer; playback: ScenePlayback | null; enabled: boolean; cameras: Map<string, CameraView>; hidden: Set<string>; soloId: string | null };
+  let pageRuntime: RuntimeState | null = null;
+  const captureRuntime = (): RuntimeState => ({ player, playback, enabled, cameras: new Map(cameraViews), hidden: new Set(hidden), soloId });
+  function restoreRuntime(state: RuntimeState) {
+    restoreBase(); player = state.player; playback = state.playback; enabled = state.enabled;
+    cameraViews.clear(); state.cameras.forEach((view, id) => cameraViews.set(id, view)); hidden = state.hidden; soloId = state.soloId;
+    pending = {}; pin = null; playbackGuide = undefined; highlighted = null; axesTarget = null; gizmoId = null;
+    outline.visible = false; axes.visible = false; pathGuide.visible = false; gizmo?.select(null, gizmoMode); wake();
+  }
   const registry = () => {
-    const result = new Map<string, { object: THREE.Object3D; info: SceneObjectInfo }>();
-    const walk = (object: THREE.Object3D, id: string, name: string, depth: number) => {
+    const result = new Map<string, { object: THREE.Object3D; info: SceneObjectInfo; settings?: ObjectSettingsAdapter }>();
+    const allRoots = [...roots, ...[...added.values()].map(item => item.root)];
+    allRoots.forEach(root => identities.set(root.object, root));
+    const visited = new Set<THREE.Object3D>();
+    const walk = (object: THREE.Object3D, fallbackId: string, name: string, sourceFile?: string) => {
+      if (visited.has(object)) return; visited.add(object);
+      if (hierarchy.isFrame(object)) { object.children.forEach(child => walk(child, fallbackId, child.name, sourceFile)); return; }
+      if (!identities.has(object)) identities.set(object, { id: fallbackId, name, sourceFile });
+      const identity = identities.get(object)!, id = identity.id;
       const channels = [...transformChannels];
       const material = object instanceof THREE.Mesh ? (Array.isArray(object.material) ? object.material[0] : object.material) : undefined;
       if (material) channels.push('opacity');
@@ -62,13 +123,35 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       if ((material && 'color' in material) || object instanceof THREE.Light) channels.push('red', 'green', 'blue');
       if (object instanceof THREE.Light) channels.push('intensity');
       if (id === 'particles') channels.push('speed', 'density', 'particleSize');
-      result.set(id, { object, info: { id, name, depth, channels } });
-      object.children.forEach((child, index) => walk(child, `${id}/${index}`, child.name || `${child.type} ${index + 1}`, depth + 1));
+      const settings = identity.settings;
+      for (const field of settings?.fields ?? []) if (field.channel && !channels.includes(field.channel)) channels.push(field.channel);
+      result.set(id, { object, settings, info: { id, name: identity.name, depth: 0, channels, parentId: null, group: object instanceof THREE.Group, camera: object instanceof THREE.PerspectiveCamera, ...(identity.sourceFile ? { sourceFile: identity.sourceFile } : {}), ...(settings ? { fields: settings.fields } : {}), ...(added.has(id) ? { added: true } : {}) } });
+      object.children.forEach((child, index) => walk(child, `${id}/${child.userData.sceneObjectId ?? index}`, child.name || `${child.type} ${index + 1}`, identity.sourceFile));
     };
-    roots.forEach(root => walk(root.object, root.id, root.name, 0));
-    return result;
+    allRoots.forEach(root => walk(root.object, root.id, root.name, root.sourceFile));
+    hierarchy.objects().forEach(object => { const identity = identities.get(object)!; walk(object, identity.id, identity.name, identity.sourceFile); });
+    for (const entry of result.values()) {
+      for (let parent = entry.object.parent; parent; parent = parent.parent) {
+        const identity = identities.get(parent);
+        if (identity && result.has(identity.id)) { entry.info.parentId = identity.id; break; }
+      }
+    }
+    const ordered = new Map<string, typeof result extends Map<string, infer Entry> ? Entry : never>();
+    const append = (parentId: string | null, depth: number) => {
+      for (const [id, entry] of result) if (entry.info.parentId === parentId) { entry.info.depth = depth; ordered.set(id, entry); append(id, depth + 1); }
+    };
+    append(null, 0); return ordered;
   };
   function restoreBase() { restore.reverse().forEach(fn => fn()); restore = []; }
+  function visibleInScene(object: THREE.Object3D) {
+    for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+    return true;
+  }
+  function within(object: THREE.Object3D, root: THREE.Object3D) {
+    for (let node: THREE.Object3D | null = object; node; node = node.parent) if (node === root) return true;
+    return false;
+  }
+  const related = (object: THREE.Object3D, root: THREE.Object3D) => within(object, root) || within(root, object);
   function apply(object: THREE.Object3D, values: Values) {
     const position = object.position.clone(), rotation = object.rotation.clone(), scale = object.scale.clone(), visible = object.visible;
     restore.push(() => { object.position.copy(position); object.rotation.copy(rotation); object.scale.copy(scale); object.visible = visible; });
@@ -140,9 +223,99 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     return values;
   };
   const api: SceneEditorAPI = {
+    editSession(active) {
+      if (active && !pageRuntime) {
+        restoreBase(); pageRuntime = captureRuntime();
+        player = new AnimationPlayer(); player.setProject(pageRuntime.player.project); playback = null; enabled = true; wake();
+      } else if (!active && pageRuntime) {
+        const saved = pageRuntime; pageRuntime = null; playback?.reset(); restoreRuntime(saved);
+      }
+    },
+    setPageRuntime(runtime) {
+      const next = new AnimationPlayer(); next.setProject(runtime.project);
+      const state: RuntimeState = { player: next, playback: runtime.playback, enabled: runtime.enabled, cameras: new Map(Object.entries(runtime.cameraViews)), hidden: new Set(runtime.hidden), soloId: null };
+      if (pageRuntime) pageRuntime = state; else restoreRuntime(state);
+    },
+    bindViewport(camera, canvas) { gizmo?.dispose(); gizmo = createViewportGizmo(scene, camera, canvas, wake, (id, values) => transformListeners.forEach(fn => fn(id, values))); },
+    setGizmo(id, mode) { gizmoId = id; gizmoMode = mode; gizmo?.select(enabled ? id : null, mode); },
+    onTransform(listener) { transformListeners.add(listener); return () => { transformListeners.delete(listener); }; },
+    cameraViews: () => Object.fromEntries([...cameraViews].map(([id, view]) => [id, validateCameraView(view)])),
+    readCamera(id) { const camera = registry().get(id)?.object; return camera instanceof THREE.PerspectiveCamera ? cameraViews.get(id) ?? readCameraView(camera) : null; },
+    setCameraView(id, view) {
+      if (!(registry().get(id)?.object instanceof THREE.PerspectiveCamera)) throw new Error('Выберите перспективную камеру.');
+      if (view) cameraViews.set(id, validateCameraView(view)); else cameraViews.delete(id);
+      restoreBase(); wake();
+    },
+    groupObjects(id, targetId) {
+      restoreBase();
+      const entries = registry(), source = entries.get(id), target = entries.get(targetId);
+      if (!source || !target || id === targetId) throw new Error('Выберите два разных объекта.');
+      for (const [object, other] of [[source.object, target.object], [target.object, source.object]]) {
+        for (let node: THREE.Object3D | null = object.parent; node; node = node.parent) {
+          if (node === other) throw new Error('Нельзя объединить родителя с его потомком.');
+        }
+      }
+      const parentId = target.info.parentId ?? null, parent = parentId ? entries.get(parentId)!.object : scene;
+      parent.updateWorldMatrix(true, false);
+      if (Math.abs(parent.matrixWorld.determinant()) < 1e-12) throw new Error('Нельзя создать группу внутри объекта с нулевым масштабом.');
+      if (added.size >= 200) throw new Error('Достигнут лимит объектов.');
+      const definition: SceneObjectDefinition = { id: `asset-${uid()}`, name: 'Новая группа', kind: 'group', settings: {} };
+      const root = createSceneObject(definition); scene.add(root.object); added.set(root.id, { definition, root });
+      // Notify once: persistence and the tree must see the complete operation.
+      hierarchy.move(root.id, parentId);
+      hierarchy.move(targetId, root.id); hierarchy.move(id, root.id);
+      changed(); return root.id;
+    },
+    renameGroup(id, name) {
+      const item = added.get(id), value = name.trim();
+      if (!item || item.definition.kind !== 'group') throw new Error('Выберите созданную группу.');
+      if (!value || value.length > 120) throw new Error('Введите название группы (до 120 символов).');
+      item.definition.name = value; item.root.name = value; item.root.object.name = value; changed();
+    },
+    reparent(id, parentId) { restoreBase(); hierarchy.move(id, parentId); changed(); },
+    resetHierarchy() { restoreBase(); hierarchy.dispose(); changed(); },
+    hierarchy: () => hierarchy.snapshot(),
+    restoreHierarchy(state) { restoreBase(); hierarchy.load(state); changed(); },
+    onObjectsChange(listener) { objectListeners.add(listener); return () => { objectListeners.delete(listener); }; },
+    readSettings(id) { restoreBase(); wake(); return registry().get(id)?.settings?.read() ?? {}; },
+    writeSettings(id, values) {
+      restoreBase();
+      const settings = registry().get(id)?.settings;
+      if (!settings) throw new Error('У объекта нет редактируемых исходных настроек.');
+      settings.write(validateSettings(settings.fields, values)); changed();
+    },
+    addedObjects: () => [...added.values()].map(({ definition, root }) => ({ ...definition, settings: root.settings!.read() })),
+    addObject(input) {
+      const [definition] = parseSceneObjects([input]);
+      if (registry().has(definition.id) || added.size >= 200) throw new Error('ID уже занят или достигнут лимит объектов.');
+      const root = createSceneObject(definition); scene.add(root.object); added.set(root.id, { definition, root }); changed();
+    },
+    removeObject(id) {
+      restoreBase(); const item = added.get(id); if (!item) return;
+      const entries = registry(), parentId = entries.get(id)?.info.parentId ?? null;
+      // Removing a container dissolves it; its existing scene objects stay alive.
+      for (const entry of entries.values()) if (entry.info.parentId === id) hierarchy.move(entry.info.id, parentId);
+      item.root.object.traverse(object => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const clone = clones.get(object); if (!clone) return;
+        (Array.isArray(clone.edited) ? clone.edited : [clone.edited]).forEach(material => material.dispose());
+        object.material = clone.original; clones.delete(object);
+      });
+      hierarchy.forget(id); item.root.dispose(); added.delete(id); changed();
+    },
+    setSolo(id) {
+      restoreBase(); soloId = id;
+      outline.visible = false; axes.visible = false; pathGuide.visible = false;
+      wake();
+    },
+    setHidden(ids) {
+      restoreBase(); hidden = new Set(ids);
+      outline.visible = false; axes.visible = false; pathGuide.visible = false;
+      wake();
+    },
     setEnabled(value) {
       if (enabled === value) return;
-      restoreBase(); enabled = value;
+      restoreBase(); enabled = value; gizmo?.select(value ? gizmoId : null, gizmoMode);
       player.setProject(player.project);
       playback?.reset();
       pending = {}; pin = null; highlighted = null; playbackGuide = undefined;
@@ -160,6 +333,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     preview(clipId, targetId, progress) { if (!enabled) return; player.preview = { clipId, targetId, progress }; wake(); },
     clearPreview() { player.preview = null; pathGuide.visible = false; wake(); },
     emit(name) {
+      if (pageRuntime?.enabled) (pageRuntime.playback ?? pageRuntime.player).emit(name, performance.now());
       if (!enabled) return;
       // A real scene interaction takes over from the editor's temporary preview.
       player.preview = null; pathGuide.visible = false;
@@ -167,7 +341,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       if (playback) playback.emit(name, performance.now()); else player.emit(name, performance.now()); wake();
     },
     onEvent(listener) { eventListeners.add(listener); return () => { eventListeners.delete(listener); }; },
-    setProgress(name, progress) { if (!enabled) return; if (playback) playback.setProgress(name, progress); else player.setProgress(name, progress); wake(); },
+    setProgress(name, progress) { if (pageRuntime?.enabled) (pageRuntime.playback ?? pageRuntime.player).setProgress(name, progress); if (!enabled) return; if (playback) playback.setProgress(name, progress); else player.setProgress(name, progress); wake(); },
   };
   const event = (event: Event) => { const detail = (event as CustomEvent).detail; if (detail && typeof detail.name === 'string') api.emit(detail.name); };
   const progress = (event: Event) => { const detail = (event as CustomEvent).detail; if (detail && typeof detail.name === 'string' && typeof detail.value === 'number') api.setProgress(detail.name, detail.value); };
@@ -181,7 +355,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       if (!pin) { render(); return; }
       const saved: [THREE.Object3D, boolean][] = [];
       for (const root of scene.children) {
-        if (root instanceof THREE.Light || root instanceof THREE.Camera || root === outline || root === pathGuide || root === axes) continue;
+        if (root instanceof THREE.Light || root instanceof THREE.Camera || root === outline || root === pathGuide || root === axes || root === gizmo?.helper || root === gizmo?.parent) continue;
         const containsTarget = pin.targets.some(target => { for (let node: THREE.Object3D | null = target; node; node = node.parent) if (node === root) return true; return false; });
         if (!containsTarget) { saved.push([root, root.visible]); root.visible = false; }
       }
@@ -196,24 +370,75 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
         const objects = registry();
         pin = evaluation.pin ? { viewport: evaluation.pin.viewport, targets: evaluation.pin.targetIds.flatMap(id => { const target = objects.get(id)?.object; return target ? [target] : []; }) } : null;
       } else pending = enabled ? player.evaluate(now, anchors(), reduced) : {};
+      if (pin && (hidden.size || soloId)) {
+        const objects = registry(), masked = new Set([...hidden].map(id => objects.get(id)?.object));
+        const solo = soloId ? objects.get(soloId)?.object : undefined;
+        const targets = pin.targets.filter(target => {
+          if (solo) return related(target, solo);
+          for (let node: THREE.Object3D | null = target; node; node = node.parent) if (masked.has(node)) return false;
+          return true;
+        });
+        pin = targets.length ? { ...pin, targets } : null;
+      }
       particleSettings.speed = pending.particles?.speed ?? 1;
       particleSettings.density = pending.particles?.density ?? 100;
       particleSettings.particleSize = pending.particles?.particleSize ?? 1;
     },
     apply() {
       if (!enabled) return;
-      if (!highlighted && !axesTarget && Object.keys(pending).length === 0) { outline.visible = false; pathGuide.visible = false; axes.visible = false; return; }
+      if (!highlighted && !axesTarget && !gizmoId && !cameraViews.size && !hidden.size && !soloId && Object.keys(pending).length === 0) { outline.visible = false; pathGuide.visible = false; axes.visible = false; return; }
       const objects = registry();
+      const solo = soloId ? objects.get(soloId)?.object : undefined;
       const preview = player.preview;
       const previewTarget = playbackGuide ? objects.get(playbackGuide.targetId)?.object : preview ? objects.get(preview.targetId)?.object : undefined;
       const path = playbackGuide?.path ?? (preview ? player.project.clips.find(clip => clip.id === preview.clipId)?.path : undefined);
       if (previewTarget) guideOrigin.copy(previewTarget.position);
+      for (const [id, view] of cameraViews) {
+        const camera = objects.get(id)?.object;
+        if (camera instanceof THREE.PerspectiveCamera) restore.push(applyCameraView(camera, view));
+      }
+      const gizmoObject = gizmoId ? objects.get(gizmoId)?.object : undefined;
+      if (gizmoObject) { gizmoBase.position.copy(gizmoObject.position); gizmoBase.rotation.copy(gizmoObject.rotation); }
       for (const [id, values] of Object.entries(pending)) {
         const entry = objects.get(id);
-        if (entry) apply(entry.object, Object.fromEntries(Object.entries(values).filter(([key]) => entry.info.channels.includes(key as Property))));
+        if (entry) {
+          if (entry.settings) {
+            const settings = entry.settings;
+            const next: ObjectSettings = {};
+            for (const field of settings.fields) if (field.channel && values[field.channel] !== undefined) next[field.key] = field.type === 'boolean' ? values[field.channel]! >= .5 : field.type === 'number' ? Math.min(field.max, Math.max(field.min, values[field.channel]!)) : values[field.channel]!;
+            if (Object.keys(next).length) { const before = settings.read(); restore.push(() => settings.write(before)); settings.write(next); }
+          }
+          apply(entry.object, Object.fromEntries(Object.entries(values).filter(([key]) => entry.info.channels.includes(key as Property))));
+        }
       }
-      const axisObject = axesTarget ? objects.get(axesTarget)?.object : undefined;
-      axes.visible = Boolean(axisObject);
+      if (gizmoObject && gizmo && !(gizmoObject instanceof THREE.Camera)) {
+        if (!pending[gizmoId!]) apply(gizmoObject, {});
+        gizmo.sync(gizmoObject, gizmoBase);
+      }
+      for (const id of hidden) {
+        const object = objects.get(id)?.object;
+        if (object && !(solo && related(object, solo))) { const visible = object.visible; restore.push(() => { object.visible = visible; }); object.visible = false; }
+      }
+      if (solo) {
+        // Ancestors must remain traversable, but a mesh ancestor must not draw.
+        // Layers hide its own geometry without hiding the selected descendant.
+        for (let node: THREE.Object3D | null = solo; node && node !== scene; node = node.parent) {
+          const object = node, visible = object.visible;
+          restore.push(() => { object.visible = visible; }); object.visible = true;
+        }
+        scene.traverse(object => {
+          if (within(object, solo) || object === outline || object === axes || object === pathGuide || (gizmo && (within(object, gizmo.helper) || within(object, gizmo.parent)))) return;
+          // Preserve scene lighting and cameras so the isolated surface stays readable.
+          if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points || object instanceof THREE.Sprite)) return;
+          const mask = object.layers.mask;
+          restore.push(() => { object.layers.mask = mask; }); object.layers.mask = 0;
+        });
+      }
+      const inspectable = (object: THREE.Object3D) => visibleInScene(object) && (!solo || within(object, solo));
+      if (gizmo) gizmo.setVisible(Boolean(gizmoObject && inspectable(gizmoObject) && !(gizmoObject instanceof THREE.Camera)));
+      const candidateAxis = axesTarget ? objects.get(axesTarget)?.object : undefined;
+      const axisObject = candidateAxis && inspectable(candidateAxis) ? candidateAxis : undefined;
+      axes.visible = Boolean(axisObject && !(axisObject instanceof THREE.Camera) && !gizmoId);
       if (axisObject) {
         axisObject.updateWorldMatrix(true, true);
         box.setFromObject(axisObject);
@@ -222,7 +447,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
         axisObject.getWorldQuaternion(axes.quaternion);
         axes.quaternion.premultiply(scene.getWorldQuaternion(new THREE.Quaternion()).invert());
       }
-      pathGuide.visible = Boolean(path && previewTarget);
+      pathGuide.visible = Boolean(path && previewTarget && inspectable(previewTarget));
       if (path && previewTarget) {
         if (guidePath !== path) {
           guidePath = path;
@@ -248,7 +473,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       }
       outline.visible = false;
       const target = highlighted ? objects.get(highlighted)?.object : undefined;
-      if (target) {
+      if (target && !(target instanceof THREE.Camera) && inspectable(target)) {
         target.updateWorldMatrix(true, true);
         box.setFromObject(target);
         if (box.isEmpty()) { const center = target.getWorldPosition(new THREE.Vector3()); box.setFromCenterAndSize(center, new THREE.Vector3(.4, .4, .4)); }
@@ -270,9 +495,10 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     },
     isRunning: (now: number) => enabled && (playback ? playback.isRunning(now) : player.isRunning(now)),
     dispose() {
-      restoreBase();
+      restoreBase(); pageRuntime?.playback?.reset(); pageRuntime = null;
+      objectListeners.clear(); hierarchy.dispose(); added.forEach(item => item.root.dispose()); added.clear();
       eventListeners.clear();
-      playback?.reset(); axes.removeFromParent(); axes.geometry.dispose(); (axes.material as THREE.Material).dispose();
+      gizmo?.dispose(); transformListeners.clear(); cameraViews.clear(); playback?.reset(); axes.removeFromParent(); axes.geometry.dispose(); (axes.material as THREE.Material).dispose();
       window.removeEventListener(SCENE_EVENT, event); window.removeEventListener(SCENE_PROGRESS, progress);
       window.removeEventListener('scroll', wake, true); window.removeEventListener('resize', wake);
       pathGuide.removeFromParent(); pathGuide.geometry.dispose(); pathGuide.material.dispose();

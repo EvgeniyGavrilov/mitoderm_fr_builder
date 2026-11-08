@@ -15,6 +15,8 @@ vi.mock("@app/versioning/EditingContext", async original => ({ ...await original
 vi.mock("@app/auth/useEditorAuthenticated", () => ({ useEditorAuthenticated: vi.fn(() => true) }));
 vi.mock("./saveTextLighting", () => ({ saveTextLighting: vi.fn() }));
 vi.mock("./envelopeScene", () => ({ createEnvelopeScene: vi.fn(() => null) }));
+// Lighting persistence is tested independently of editor navigation.
+vi.mock('@app/scene-animation/SceneEditor', () => ({ SceneEditor: ({ renderObjectSettings }: { renderObjectSettings(id: string): import('react').ReactNode }) => <>{renderObjectSettings('welcome')}{renderObjectSettings('light')}</> }));
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(useTextEditingEnabled).mockReturnValue(true); vi.mocked(useEditorAuthenticated).mockReturnValue(true); });
 afterEach(cleanup);
 function Harness({ enabled = true }: { enabled?: boolean }) {

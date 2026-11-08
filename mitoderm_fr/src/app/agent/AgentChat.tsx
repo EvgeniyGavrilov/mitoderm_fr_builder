@@ -108,6 +108,10 @@ export function AgentChat() {
       // Базовые сведения отправляются в JSON. Черновик относится только к выбранному контексту.
       if (detail?.builder) {
         setDraft(buildComponentPrompt(detail.builder));
+      } else if (detail?.sceneGeneration) {
+        setDraft('Создай самостоятельную 3D-сцену в выбранном компоненте. Сначала прочитай src/app/scene-animation/OBJECT_STANDARD.md. Целевой файл указан в sceneGeneration.targetFile. Если указан sceneGeneration.reference, используй его HTML как образец, но не изменяй компонент-источник. Подключи Three.js и редактор анимаций непосредственно в целевом компоненте. Не добавляй переключатели HTML/3D, меню ревизий сцены и скрытые копии HTML. Требования к сцене: ');
+      } else if (detail?.sceneObject) {
+        setDraft('Измени выбранный 3D-объект из sceneObject. Сначала прочитай src/app/scene-animation/OBJECT_STANDARD.md. Сохрани стабильный objectId и существующие анимации. Требуемые изменения: ');
       } else if (openedContext.current !== contextKey) {
         setDraft("");
       }

@@ -19,6 +19,12 @@
     "version": "v53"
   },
   {
+    "componentId": "TestAnimationComponent",
+    "key": "TestAnimationComponent",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "ProductHighlights",
     "dataSource": "highlights",
     "key": "highlights",

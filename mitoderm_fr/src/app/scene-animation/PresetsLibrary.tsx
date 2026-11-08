@@ -1,9 +1,12 @@
+import { useSceneFile } from './SceneFileContext';
 import { useRef, useState } from 'react';
 import { BUILTIN_PRESETS, PRESET_STORAGE_KEY, capturePreset, instantiatePreset, parsePresets, serializePresets, type AnimationPreset } from './presets';
 import { uid, type AnimationClip, type SceneProject } from './model';
 
 export function PresetsLibrary({ project, clip, targetId, onApply }: { project: SceneProject; clip?: AnimationClip; targetId?: string; onApply(project: SceneProject, clipId: string): void }) {
+  const file = useSceneFile();
   const [library, setLibrary] = useState<{ presets: AnimationPreset[]; error: string }>(() => {
+    if (file) return { presets: file.current().presetsV1 ?? [], error: '' };
     try { const json = localStorage.getItem(PRESET_STORAGE_KEY); return { presets: json ? parsePresets(json) : [], error: '' }; }
     catch { return { presets: [], error: 'Не удалось прочитать библиотеку. Сохранённые данные не изменены; доступен импорт JSON.' }; }
   });
@@ -15,6 +18,7 @@ export function PresetsLibrary({ project, clip, targetId, onApply }: { project: 
   function store(presets: AnimationPreset[]) {
     try {
       const json = serializePresets(presets);
+      if (file) { file.updatePresets(presets); setLibrary({ presets, error: '' }); setMessage('Нажмите «Сохранить сцену», чтобы сохранить библиотеку в компоненте.'); return true; }
       localStorage.setItem(PRESET_STORAGE_KEY, json); setLibrary({ presets, error: '' });
       setMessage('Библиотека сохранена в этом браузере для всех сцен.'); return true;
     } catch (error) { setMessage(error instanceof Error ? `Не удалось сохранить: ${error.message}` : 'Не удалось сохранить библиотеку.'); return false; }
@@ -48,6 +52,6 @@ export function PresetsLibrary({ project, clip, targetId, onApply }: { project: 
       }} />
     </div>
     {(library.error || message) && <p role="status">{library.error || message}</p>}
-    <small>Шаблоны общие для всех сцен в этом браузере. Добавление создаёт независимую копию; редактирование копии не меняет шаблон.</small>
+    <small>{file ? 'Пресеты хранятся внутри сцены; экспорт JSON позволяет перенести их в другой компонент.' : 'Шаблоны общие для всех сцен в этом браузере.'} Добавление создаёт независимую копию; редактирование копии не меняет шаблон.</small>
   </details>;
 }

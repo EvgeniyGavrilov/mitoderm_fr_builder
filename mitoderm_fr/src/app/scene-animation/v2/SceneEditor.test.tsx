@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const api = (): SceneEditorAPI => ({ setEnabled: vi.fn(), configure: vi.fn(), setPlayback: vi.fn(), showAxes: vi.fn(), refresh: vi.fn(), objects: () => [{ id: 'envelope', name: 'Конверт', depth: 0, channels: ['x', 'y', 'z', 'ry', 'sx', 'opacity'] }, { id: 'card', name: 'Карточка', depth: 0, channels: ['x', 'y', 'z'] }], preview: vi.fn(), clearPreview: vi.fn(), highlight: vi.fn(), emit: vi.fn(), setProgress: vi.fn() });
 function open(bridge = api()) {
   const view = render(<section data-testid="scene"><SceneEditorV2 api={bridge} storageKey="test" /></section>);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' }));
+
   fireEvent.click(screen.getByRole('button', { name: '◈ Редактор 3D · v2' }));
   return { ...view, bridge };
 }
@@ -116,7 +116,7 @@ it('keeps its DOM outside the scene and builds four empty steps from five shared
   expect(stored().tracks).toHaveLength(1);
   expect(Object.keys(stored().tracks[0].steps)).toHaveLength(2);
   expect(bridge.showAxes).toHaveBeenLastCalledWith('envelope');
-  fireEvent.click(screen.getByRole('button', { name: '◇ Карточка' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Карточка' }));
   expect(screen.getAllByText('Пустой шаг · удержание предыдущего состояния')).toHaveLength(4);
   expect(bridge.showAxes).toHaveBeenLastCalledWith('card');
 });
@@ -128,10 +128,10 @@ it('locks the inherited start, requires a name and saves the preset before assig
   const step = within(screen.getByRole('article', { name: 'Шаг 2' }));
   fireEvent.click(step.getByRole('button', { name: 'Создать анимацию шага' }));
   expect(step.getByRole('button', { name: 'Сохранить и применить шаг' })).toBeDisabled();
-  fireEvent.click(step.getByRole('button', { name: '0% 🔒' }));
+  fireEvent.click(step.getByRole('button', { name: 'Кадр 1: 0 ms, начало заблокировано' }));
   expect(step.getByText('Начальное состояние (только чтение)')).toBeInTheDocument();
   expect(step.queryByRole('spinbutton', { name: 'Позиция Z' })).not.toBeInTheDocument();
-  fireEvent.click(step.getByRole('button', { name: '100%' }));
+  fireEvent.click(step.getByRole('button', { name: /^Кадр 2:/ }));
   expect(step.getByRole('spinbutton', { name: 'Позиция Z' })).toHaveValue(2);
   const orbit = stored().presets.find(preset => preset.path?.type === 'orbit')!;
   fireEvent.change(screen.getByRole('combobox', { name: 'Пресет шага 1' }), { target: { value: orbit.id } });
@@ -193,16 +193,21 @@ it('keeps presets independent of targets and restores deleted anchor intervals w
   fireEvent.click(screen.getByRole('button', { name: '↶ Отменить' }));
   expect(stored().anchors).toHaveLength(3); expect(Object.keys(stored().tracks[0].steps)).toHaveLength(1);
 });
-it('switches v1/v2 without altering the v1 save and resets runtime on each switch', () => {
+it('switches v1/v2 without altering the v1 save and exposes each editor directly', () => {
   const legacy = '{"version":1,"objects":{},"anchors":[],"clips":[],"bindings":[]}';
   localStorage.setItem('test', legacy);
   const bridge = api(); render(<SceneEditor api={bridge} storageKey="test" />);
+  expect(screen.queryByRole('combobox', { name: 'Версия редактора сцены' })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
   expect(screen.getByRole('combobox', { name: 'Версия редактора сцены' })).toHaveValue('2');
   fireEvent.change(screen.getByRole('combobox', { name: 'Версия редактора сцены' }), { target: { value: '1' } });
   expect(screen.getByRole('button', { name: /Редактор 3D/ })).toHaveTextContent('◈ Редактор 3D');
-  expect(bridge.setPlayback).toHaveBeenLastCalledWith(null);
+
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
   fireEvent.change(screen.getByRole('combobox', { name: 'Версия редактора сцены' }), { target: { value: '2' } });
-  expect(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' })).not.toBeChecked();
+  expect(screen.getByRole('button', { name: /Редактор 3D/ })).toBeEnabled();
+  expect(bridge.setEnabled).not.toHaveBeenCalledWith(false);
   expect(localStorage.getItem('test')).toBe(legacy);
 });
 it('does not expose either editor version to unauthenticated visitors', () => {

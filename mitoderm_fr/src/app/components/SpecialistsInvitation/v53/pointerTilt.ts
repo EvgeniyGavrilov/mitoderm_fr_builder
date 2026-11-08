@@ -6,7 +6,7 @@ export function createPointerTilt(element: HTMLElement, envelope: Object3D, pref
   const reset = () => { targetX = 0; targetY = 0; };
   const move = (event: PointerEvent) => {
     if (preference.matches || event.pointerType !== "mouse" ||
-        (event.target instanceof Element && event.target.closest(".mito-light-controls, .scene-editor"))) {
+        (event.target instanceof Element && event.target.closest(".mito-light-controls, .scene-editor, [data-scene-manipulation]"))) {
       reset(); return;
     }
     const bounds = element.getBoundingClientRect();

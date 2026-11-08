@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { createRequestContext } from "./RequestContext";
 import { resumePreparedContext } from "./preparedContext";
+it('keeps a newly selected scene object when resuming an existing component draft', () => {
+ const source = createRequestContext({componentId:'Example',version:'v2'});
+ const target = {...source, version:'v3', componentPath:'Example/v3', preparedVersion:{operationId:'op',sourceVersion:'v2'}};
+ const sceneObject = {componentId:'Example',version:'v2',sourceFile:'scene.json',sceneId:'Example/v2/s1',objectId:'asset-label',name:'Label',channels:[]};
+ expect(resumePreparedContext({...source,sceneObject},target)).toMatchObject({...target,sceneObject});
+});
 it("restores the stopped target for the same source placement, not a neighbouring one",()=>{
  const owner={sourceFile:"page.json",blockKey:"first"};
  const source=createRequestContext({componentId:"Example",version:"v2",owner});

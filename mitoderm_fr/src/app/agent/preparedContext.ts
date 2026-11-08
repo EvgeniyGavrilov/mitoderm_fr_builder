@@ -10,5 +10,9 @@ export function resumePreparedContext(current: RequestContextData | null, prepar
   if (current.version !== prepared.version && current.version !== prepared.preparedVersion.sourceVersion) return current;
   if (current.owner?.sourceFile !== prepared.owner?.sourceFile || current.owner?.blockKey !== prepared.owner?.blockKey) return current;
   if (current.routeOwner?.routeId !== prepared.routeOwner?.routeId) return current;
-  return prepared;
+  if (!current.sceneObject && !current.sceneGeneration) return prepared;
+  return { ...prepared,
+    ...(current.sceneObject ? { sceneObject: current.sceneObject } : {}),
+    ...(current.sceneGeneration ? { sceneGeneration: current.sceneGeneration } : {}),
+  };
 }

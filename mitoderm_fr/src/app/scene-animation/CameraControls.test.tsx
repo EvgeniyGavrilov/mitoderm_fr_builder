@@ -1,0 +1,62 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { SceneEditor } from './SceneEditor';
+import { createSceneBridge } from './sceneBridge';
+import type { Values } from './model';
+vi.mock('../versioning/EditingContext', () => ({ useTextEditingEnabled: () => true }));
+vi.mock('../auth/useEditorAuthenticated', () => ({ useEditorAuthenticated: () => true }));
+beforeEach(() => localStorage.clear()); afterEach(cleanup);
+function setup() {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, .1, 100), object = new THREE.Mesh();
+  camera.position.set(0, 2, 8); camera.lookAt(0, 0, 0); scene.add(object, camera);
+  const bridge = createSceneBridge(scene, [{ id: 'object', name: 'Продукт', object }, { id: 'camera', name: 'Камера', object: camera }], vi.fn(), { speed: 1, density: 100, particleSize: 1 });
+  return { bridge, camera, object };
+}
+it.each(['1', '2'])('supports viewport manipulation and named camera controls in editor v%s', version => {
+  localStorage.setItem('view:editor-version', version);
+  const { bridge, camera, object } = setup(); let commit: (id: string, values: Values) => void = () => {};
+  const bind = bridge.api.onTransform!;
+  vi.spyOn(bridge.api, 'onTransform').mockImplementation(listener => { commit = listener; return bind(listener); });
+  const select = vi.spyOn(bridge.api, 'setGizmo');
+  const mount = render(<SceneEditor api={bridge.api} storageKey="view" />);
+  
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Вращение/ })); expect(select).toHaveBeenLastCalledWith('object', 'rotate');
+  fireEvent.click(screen.getByRole('button', { name: 'Править на холсте' }));
+  expect(screen.queryByRole('tab', { name: 'Объект' })).not.toBeInTheDocument();
+  act(() => commit('object', { x: 3, ry: 45 })); bridge.prepare(0); bridge.apply();
+  expect(object.position.x).toBe(3); expect(object.rotation.y).toBeCloseTo(Math.PI / 4);
+  fireEvent.click(screen.getByRole('button', { name: 'Вернуться к настройкам' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Камера', exact: true }));
+  expect(screen.getByRole('region', { name: 'Камера и направление взгляда' })).toBeInTheDocument();
+  expect(select).toHaveBeenLastCalledWith(null, 'rotate');
+  fireEvent.change(screen.getByLabelText('Камера X'), { target: { value: '4' } }); fireEvent.blur(screen.getByLabelText('Камера X'));
+  fireEvent.change(screen.getByLabelText('Угол обзора, °'), { target: { value: '60' } }); fireEvent.blur(screen.getByLabelText('Угол обзора, °'));
+  bridge.prepare(1); bridge.apply(); expect(camera.position.x).toBe(4); expect(camera.fov).toBe(60);
+  fireEvent.click(screen.getByRole('button', { name: 'Справа', exact: true })); expect(screen.getByLabelText('Схема камеры: Справа')).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem('view:camera-views')!).camera.position[0]).toBe(4);
+  mount.unmount(); bridge.dispose();
+  const next = setup(), second = render(<SceneEditor api={next.bridge.api} storageKey="view" />);
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Камера', exact: true })); expect(screen.getByLabelText('Камера X')).toHaveValue(4);
+  fireEvent.click(screen.getByRole('button', { name: 'Вернуть автоматическую камеру' }));
+  next.bridge.prepare(3); next.bridge.apply(); expect(next.camera.position.x).toBe(0); expect(next.camera.fov).toBe(45);
+  expect(JSON.parse(localStorage.getItem('view:camera-views')!)).toEqual({}); second.unmount(); next.bridge.dispose();
+});
+it('drags camera and target independently in the selected projection', () => {
+  const { bridge } = setup(), mount = render(<SceneEditor api={bridge.api} storageKey="drag-camera" />);
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ })); fireEvent.click(screen.getByRole('button', { name: 'Камера', exact: true }));
+  const map = screen.getByLabelText('Схема камеры: Сверху');
+  vi.spyOn(map, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 100, height: 100 } as DOMRect);
+  fireEvent(screen.getByRole('button', { name: 'Перетащить положение камеры' }), new MouseEvent('pointerdown', { bubbles: true }));
+  fireEvent(map, new MouseEvent('pointermove', { clientX: 75, clientY: 80, bubbles: true })); fireEvent(map, new MouseEvent('pointerup', { bubbles: true }));
+  let saved = JSON.parse(localStorage.getItem('drag-camera:camera-views')!).camera;
+  expect(saved.position[0]).toBeGreaterThan(0); expect(saved.position[1]).toBe(2);
+  const position = saved.position;
+  fireEvent(screen.getByRole('button', { name: 'Перетащить цель камеры' }), new MouseEvent('pointerdown', { bubbles: true }));
+  fireEvent(map, new MouseEvent('pointermove', { clientX: 30, clientY: 50, bubbles: true })); fireEvent(map, new MouseEvent('pointerup', { bubbles: true }));
+  saved = JSON.parse(localStorage.getItem('drag-camera:camera-views')!).camera;
+  expect(saved.position).toEqual(position); expect(saved.target[0]).toBeLessThan(0);
+  mount.unmount(); bridge.dispose();
+});

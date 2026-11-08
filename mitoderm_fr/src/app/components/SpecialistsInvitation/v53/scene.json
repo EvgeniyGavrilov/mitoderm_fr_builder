@@ -1,0 +1,229 @@
+{
+  "animations": {
+    "anchors": [
+      {
+        "endSelector": "footer",
+        "endViewport": 1,
+        "id": "exocell-invitation-to-footer",
+        "name": "Header → Footer",
+        "pin": false,
+        "selector": ".mito-site:has([data-scene-page=\"product/exocell-mask\"]) \u003e [data-scene-anchor=\"site-header\"]",
+        "startViewport": 0
+      }
+    ],
+    "bindings": [],
+    "clips": [],
+    "objects": {},
+    "version": 1
+  },
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hiddenObjects": [],
+  "legacyDrafts": [
+    {
+      "key": "mitoderm:SpecialistsInvitation:v53:animations",
+      "value": "{\"version\":1,\"objects\":{},\"clips\":[],\"anchors\":[{\"id\":\"exocell-invitation-to-footer\",\"name\":\"Header → Footer\",\"selector\":\".mito-site:has([data-scene-page=\\\"product/exocell-mask\\\"]) \u003e [data-scene-anchor=\\\"site-header\\\"]\",\"endSelector\":\"footer\",\"startViewport\":0,\"endViewport\":1,\"pin\":false}],\"bindings\":[]}"
+    },
+    {
+      "key": "mitoderm:SpecialistsInvitation:v53:animations:v2",
+      "value": "{\"version\":2,\"objects\":{\"envelope/5\":{\"z\":0,\"y\":0,\"x\":0,\"rx\":-185},\"envelope\":{\"ry\":180},\"envelope/0\":{\"opacity\":1,\"roughness\":0,\"metalness\":0,\"red\":0,\"green\":0.16,\"blue\":0.92}},\"anchors\":[{\"id\":\"header\",\"name\":\"HeaderBlock\",\"selector\":\"#exocell-mask-overview\",\"edge\":\"start\",\"viewport\":0},{\"id\":\"b23a373d-83a5-4a2a-bbc6-fc4cf15d8eb3\",\"name\":\"exocell-mask-related\",\"selector\":\"#exocell-mask-related\",\"edge\":\"start\",\"viewport\":0},{\"id\":\"footer\",\"name\":\"exocell-mask-why\",\"selector\":\"#exocell-mask-why\",\"edge\":\"end\",\"viewport\":1}],\"tracks\":[{\"targetId\":\"envelope\",\"name\":\"Путь объекта\",\"driver\":\"scroll\",\"source\":\"invitation:open\",\"enabled\":true,\"pin\":false,\"steps\":{\"header\":{\"id\":\"invitation-footer-circle\",\"name\":\"Конверт · круг до Footer\",\"duration\":3000,\"easing\":\"linear\",\"frames\":[{\"at\":0,\"values\":{}},{\"at\":1,\"values\":{}}],\"path\":{\"type\":\"orbit\",\"plane\":\"xy\",\"center\":[0,-0.5,0],\"radii\":[0.5,0.5],\"rotation\":[0,0,0],\"startAngle\":90,\"turns\":1,\"rise\":0,\"constantSpeed\":true}},\"b23a373d-83a5-4a2a-bbc6-fc4cf15d8eb3\":{\"id\":\"zoom-spin-360\",\"name\":\"Приближение и поворот 360°\",\"duration\":1800,\"easing\":\"smooth\",\"frames\":[{\"at\":0,\"values\":{\"z\":0}},{\"at\":1,\"values\":{\"z\":2}}],\"spin\":{\"axis\":\"y\",\"startAngle\":0,\"turns\":1}}}}],\"presets\":[{\"id\":\"invitation-footer-circle\",\"name\":\"Конверт · круг до Footer\",\"duration\":3000,\"easing\":\"linear\",\"frames\":[{\"at\":0,\"values\":{}},{\"at\":1,\"values\":{}}],\"path\":{\"type\":\"orbit\",\"plane\":\"xy\",\"center\":[0,-0.5,0],\"radii\":[0.5,0.5],\"rotation\":[0,0,0],\"startAngle\":90,\"turns\":1,\"rise\":0,\"constantSpeed\":true}},{\"id\":\"zoom-spin-360\",\"name\":\"Приближение и поворот 360°\",\"duration\":1800,\"easing\":\"smooth\",\"frames\":[{\"at\":0,\"values\":{\"z\":0}},{\"at\":1,\"values\":{\"z\":2}}],\"spin\":{\"axis\":\"y\",\"startAngle\":0,\"turns\":1}}]}"
+    },
+    {
+      "key": "mitoderm:SpecialistsInvitation:v53:animations:hidden-objects",
+      "value": "[]"
+    },
+    {
+      "key": "mitoderm:SpecialistsInvitation:v53:animations:editor-version",
+      "value": "2"
+    }
+  ],
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": false,
+  "timeline": {
+    "anchors": [
+      {
+        "edge": "start",
+        "id": "header",
+        "name": "HeaderBlock",
+        "selector": "#exocell-mask-overview",
+        "viewport": 0
+      },
+      {
+        "edge": "start",
+        "id": "b23a373d-83a5-4a2a-bbc6-fc4cf15d8eb3",
+        "name": "exocell-mask-related",
+        "selector": "#exocell-mask-related",
+        "viewport": 0
+      },
+      {
+        "edge": "end",
+        "id": "footer",
+        "name": "exocell-mask-why",
+        "selector": "#exocell-mask-why",
+        "viewport": 1
+      }
+    ],
+    "objects": {
+      "envelope": {
+        "ry": 180
+      },
+      "envelope/0": {
+        "blue": 0.92,
+        "green": 0.16,
+        "metalness": 0,
+        "opacity": 1,
+        "red": 0,
+        "roughness": 0
+      },
+      "envelope/5": {
+        "rx": -185,
+        "x": 0,
+        "y": 0,
+        "z": 0
+      }
+    },
+    "presets": [
+      {
+        "duration": 3000,
+        "easing": "linear",
+        "frames": [
+          {
+            "at": 0,
+            "values": {}
+          },
+          {
+            "at": 1,
+            "values": {}
+          }
+        ],
+        "id": "invitation-footer-circle",
+        "name": "Конверт · круг до Footer",
+        "path": {
+          "center": [
+            0,
+            -0.5,
+            0
+          ],
+          "constantSpeed": true,
+          "plane": "xy",
+          "radii": [
+            0.5,
+            0.5
+          ],
+          "rise": 0,
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "startAngle": 90,
+          "turns": 1,
+          "type": "orbit"
+        }
+      },
+      {
+        "duration": 1800,
+        "easing": "smooth",
+        "frames": [
+          {
+            "at": 0,
+            "values": {
+              "z": 0
+            }
+          },
+          {
+            "at": 1,
+            "values": {
+              "z": 2
+            }
+          }
+        ],
+        "id": "zoom-spin-360",
+        "name": "Приближение и поворот 360°",
+        "spin": {
+          "axis": "y",
+          "startAngle": 0,
+          "turns": 1
+        }
+      }
+    ],
+    "tracks": [
+      {
+        "driver": "scroll",
+        "enabled": true,
+        "name": "Путь объекта",
+        "pin": false,
+        "source": "invitation:open",
+        "steps": {
+          "b23a373d-83a5-4a2a-bbc6-fc4cf15d8eb3": {
+            "duration": 1800,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "z": 0
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "z": 2
+                }
+              }
+            ],
+            "id": "zoom-spin-360",
+            "name": "Приближение и поворот 360°",
+            "spin": {
+              "axis": "y",
+              "startAngle": 0,
+              "turns": 1
+            }
+          },
+          "header": {
+            "duration": 3000,
+            "easing": "linear",
+            "frames": [
+              {
+                "at": 0,
+                "values": {}
+              },
+              {
+                "at": 1,
+                "values": {}
+              }
+            ],
+            "id": "invitation-footer-circle",
+            "name": "Конверт · круг до Footer",
+            "path": {
+              "center": [
+                0,
+                -0.5,
+                0
+              ],
+              "constantSpeed": true,
+              "plane": "xy",
+              "radii": [
+                0.5,
+                0.5
+              ],
+              "rise": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "startAngle": 90,
+              "turns": 1,
+              "type": "orbit"
+            }
+          }
+        },
+        "targetId": "envelope"
+      }
+    ],
+    "version": 2
+  },
+  "version": 2
+}

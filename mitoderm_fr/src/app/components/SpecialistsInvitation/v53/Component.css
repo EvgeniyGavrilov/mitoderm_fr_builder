@@ -132,3 +132,6 @@
   bottom: clamp(16px, 4vh, 40px);
   inset-inline: 20px;
 }
+
+.mito-invitation-v53__scene-editor-launcher { position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 60; pointer-events: none; }
+.mito-invitation-v53__scene-editor-launcher > * { pointer-events: auto; }

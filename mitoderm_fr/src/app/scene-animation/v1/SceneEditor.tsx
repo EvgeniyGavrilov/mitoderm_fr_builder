@@ -1,3 +1,12 @@
+import { useEditorRuntime } from '../useEditorRuntime';
+import { useSceneFile } from '../SceneFileContext';
+import { CameraControls, useCameraViews } from '../CameraControls';
+import { TransformToolbar } from '../TransformToolbar';
+import type { GizmoMode } from '../viewportGizmo';
+import { ResizableWorkspace } from '../ResizableWorkspace';
+import { EditorLauncher, useEditorExtensions } from '../EditorExtensions';
+import { ObjectSettingsPanel } from '../ObjectSettingsPanel';
+import { SceneObjectTools } from '../SceneObjectTools';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useTextEditingEnabled } from '@app/versioning/EditingContext';
@@ -6,6 +15,7 @@ import { clamp, emptyProject, parseProject, properties, sampleClip, uid, type An
 import type { SceneEditorAPI, SceneObjectInfo } from '../sceneBridge';
 import '../SceneEditor.css';
 import { NumberField } from '../NumberField';
+import { ObjectTree, useSceneVisibility } from '../ObjectTree';
 import { MotionControls } from '../MotionControls';
 import { PresetsLibrary } from '../PresetsLibrary';
 import { mergeInitialProject } from '../presets';
@@ -23,10 +33,16 @@ export function SceneEditor({ api, storageKey = 'mitoderm:scene:v53', initialPro
   return <Editor api={api} storageKey={storageKey} initialProject={initialProject} initialProjectRevision={initialProjectRevision} migrateInitialProject={migrateInitialProject} />;
 }
 function Editor({ api, storageKey, initialProject, initialProjectRevision, migrateInitialProject }: { api?: SceneEditorAPI; storageKey: string; initialProject?: SceneProject; initialProjectRevision?: string; migrateInitialProject?: (project: SceneProject) => SceneProject }) {
+  const extensions = useEditorExtensions();
+  const fileScene = useSceneFile();
+  const [open, setOpen] = useState(false);
+  useEditorRuntime(api, open);
+  const visibility = useSceneVisibility(api, storageKey, open);
+  const cameraViews = useCameraViews(api, storageKey, open);
+  const [gizmoMode, setGizmoMode] = useState<GizmoMode>('translate'), [canvasOnly, setCanvasOnly] = useState(false);
   const [project, setProject] = useState<SceneProject>(() => initialProject ?? emptyProject());
   const [saved, setSaved] = useState(JSON.stringify(initialProject ?? emptyProject()));
   const [status, setStatus] = useState('');
-  const [enabled, setEnabled] = useState(false);
   // Browser saves are drafts. Loading/browsing one must not silently move the
   // authored camera, card or envelope before the user enables its overrides.
   const [applyObjectSettings, setApplyObjectSettings] = useState(false);
@@ -37,7 +53,7 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
     } catch { /* Keep the control usable when browser storage is unavailable. */ }
     return 4;
   });
-  const [open, setOpen] = useState(false), [tab, setTab] = useState<'object' | 'animation' | 'anchors'>('object');
+  const [tab, setTab] = useState<'object' | 'animation' | 'anchors'>('object');
   const [targetId, setTarget] = useState('envelope'), [clipId, setClip] = useState(''), [frameIndex, setFrame] = useState(0);
   const [objects, setObjects] = useState<SceneObjectInfo[]>([]);
   const [progress, setProgress] = useState(0), [preview, setPreview] = useState(false), [playing, setPlaying] = useState(false);
@@ -49,9 +65,8 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
   const clip = project.clips.find(clip => clip.id === clipId);
   const frame = clip?.frames[Math.min(frameIndex, clip.frames.length - 1)];
   const dirty = JSON.stringify(project) !== saved;
-  useEffect(() => { api?.setEnabled(enabled); }, [api, enabled]);
-  useEffect(() => () => api?.setEnabled(false), [api]);
   useEffect(() => {
+    if (fileScene) { const loaded = fileScene.current().animations ?? initialProject ?? emptyProject(); setApplyObjectSettings(true); setProject(loaded); setSaved(JSON.stringify(loaded)); setClip(loaded.clips[0]?.id ?? ''); return; }
     setApplyObjectSettings(false);
     try {
       const json = localStorage.getItem(storageKey);
@@ -65,16 +80,21 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
       }
       setProject(loaded); setSaved(JSON.stringify(loaded)); setClip(loaded.clips[0]?.id ?? '');
     } catch { setStatus('Не удалось прочитать сохранение. Можно импортировать JSON.'); }
-  }, [storageKey, initialProject, initialProjectRevision, migrateInitialProject]);
+  }, [storageKey, initialProject, initialProjectRevision, migrateInitialProject, fileScene?.initial]);
   useEffect(() => {
+    if (!open) return;
+    api?.setPlayback?.(null);
     api?.configure(applyObjectSettings ? project : { ...project, objects: initialProject?.objects ?? {} });
-  }, [api, project, applyObjectSettings, initialProject]);
-  useEffect(() => { if (api && open) setObjects(api.objects()); }, [api, open, project]);
+  }, [api, open, project, applyObjectSettings, initialProject]);
   useEffect(() => {
-    if (api && preview && clip && object) api.preview(clip.id, object.id, progress);
+    if (!api || !open) return;
+    const update = () => { const next = api.objects(); setObjects(next); setTarget(id => next.some(item => item.id === id) ? id : next[0]?.id ?? ''); };
+    update(); return api.onObjectsChange?.(update);
+  }, [api, open]);
+  useEffect(() => {
+    if (open && api && preview && clip && object) api.preview(clip.id, object.id, progress);
     else api?.clearPreview();
-  }, [api, project, clipId, targetId, progress, preview, objects]);
-  useEffect(() => () => { api?.clearPreview(); api?.highlight(null); api?.configure(initialProject ?? emptyProject()); }, [api, initialProject]);
+  }, [api, open, project, clipId, targetId, progress, preview, objects]);
   useEffect(() => api?.onEvent?.(() => { setPlaying(false); setPreview(false); setProgress(0); }), [api]);
   useEffect(() => {
     if (!playing || !clip) return;
@@ -84,13 +104,22 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
   }, [playing, clip?.id, clip?.duration]);
+  useEffect(() => {
+    api?.setGizmo?.(open && !object?.camera ? targetId : null, gizmoMode);
+    return () => api?.setGizmo?.(null, gizmoMode);
+  }, [api, open, targetId, object?.camera, gizmoMode]);
+  useEffect(() => api?.onTransform?.((id, values) => {
+    setApplyObjectSettings(true); setPreview(false); api.clearPreview();
+    change({ ...project, objects: { ...project.objects, [id]: { ...project.objects[id], ...values } } });
+    setStatus('Исходное положение изменено. Назначенные анимации остаются включёнными.');
+  }), [api, project]);
   function change(next: SceneProject) {
     history.current.undo = [...history.current.undo.slice(-49), project]; history.current.redo = [];
-    setProject(next); setStatus(''); setPlaying(false);
+    fileScene?.updateProject('1', next); setProject(next); setStatus(''); setPlaying(false);
   }
   function undo(redo = false) {
     const source = redo ? history.current.redo : history.current.undo, target = redo ? history.current.undo : history.current.redo;
-    const next = source.pop(); if (!next) return; target.push(project); setProject(next); setPlaying(false);
+    const next = source.pop(); if (!next) return; target.push(project); fileScene?.updateProject('1', next); setProject(next); setPlaying(false);
   }
   function updateClip(patch: Partial<AnimationClip>) { if (clip) change({ ...project, clips: project.clips.map(item => item.id === clip.id ? { ...item, ...patch } : item) }); }
   function newClip(copy = false) {
@@ -119,7 +148,8 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
       selector: element.id ? `[id="${element.id.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"]` : `[data-scene-anchor="${(element.dataset.sceneAnchor ?? '').replaceAll('"', '\\"')}"]`, name: element.textContent?.trim().slice(0, 70) || element.id,
     })).slice(0, 100));
   }
-  function save() {
+  async function save() {
+    if (fileScene) { try { await fileScene.save({ animations: project }); setSaved(JSON.stringify(project)); setStatus('Сцена сохранена в компоненте.'); } catch (error) { setStatus(String(error)); } return; }
     try { const json = JSON.stringify(parseProject(JSON.stringify(project))); localStorage.setItem(storageKey, json); setSaved(json); setStatus('Проект сохранён в этом браузере. Для переноса используйте JSON.'); }
     catch { setStatus('Не удалось сохранить проект. Проверьте данные или экспортируйте JSON.'); }
   }
@@ -132,13 +162,13 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
     } catch { setStatus('Экспорт невозможен: проверьте настройки привязок.'); }
   }
   return createPortal(<div className="scene-editor" data-editor-tools dir="ltr" onKeyDown={event => { if (event.key === 'Escape') { setOpen(false); setPreview(false); setPlaying(false); api?.highlight(null); } }}>
-    <label className="scene-editor__enable"><input type="checkbox" checked={enabled} onChange={event => {
-      const next = event.target.checked; setEnabled(next); api?.setEnabled(next);
-      if (!next) { setOpen(false); setPreview(false); setPlaying(false); setProgress(0); }
-    }} /> Включить редактор и анимации</label>
-    <button className="scene-editor__toggle" type="button" disabled={!enabled} aria-expanded={open} onClick={() => { setOpen(!open); if (open) { setPreview(false); setPlaying(false); api?.highlight(null); } }}>◈ Редактор 3D {dirty ? '•' : ''}</button>
-    {open && <section className="scene-editor__panel" aria-label="Редактор анимаций 3D" style={{ '--scene-editor-bg-opacity': (100 - backgroundTransparency) / 100 } as CSSProperties}>
-      <header><div><strong>Сцена / Анимации</strong><small>Объекты → ключевые кадры → якоря</small></div><button type="button" aria-label="Закрыть редактор" onClick={() => { setOpen(false); setPreview(false); setPlaying(false); api?.highlight(null); }}>×</button></header>
+    <EditorLauncher>
+
+    <button className="scene-editor__toggle" type="button" aria-expanded={open} onClick={() => { setOpen(!open); if (open) { setPreview(false); setPlaying(false); api?.highlight(null); } }}>◈ Редактор 3D {dirty ? '•' : ''}</button>
+    </EditorLauncher>
+    {open && canvasOnly && <div className="scene-editor__canvas-toolbar"><strong>{object?.name}</strong><TransformToolbar mode={gizmoMode} onMode={setGizmoMode} compact onCompact={() => setCanvasOnly(false)} camera={object?.camera} /></div>}
+    {open && !canvasOnly && <section className="scene-editor__panel" aria-label="Редактор анимаций 3D" style={{ '--scene-editor-bg-opacity': (100 - backgroundTransparency) / 100 } as CSSProperties}>
+      <header>{extensions.versionControl}<div><strong>Сцена / Анимации</strong><small>Объекты → ключевые кадры → якоря</small></div><button type="button" aria-label="Закрыть редактор" onClick={() => { setOpen(false); setPreview(false); setPlaying(false); api?.highlight(null); }}>×</button></header>
       <label className="scene-editor__background-control">
         <span>Прозрачность фона</span>
         <input type="range" aria-label="Прозрачность фона редактора" min={0} max={100} step={1} value={backgroundTransparency} aria-valuetext={`${backgroundTransparency}%`} onChange={event => {
@@ -155,12 +185,13 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
       <label className="scene-editor__object-settings"><span><input type="checkbox" checked={applyObjectSettings} onChange={event => { setPreview(false); setPlaying(false); setApplyObjectSettings(event.target.checked); }} /> Применять настройки объектов</span></label>
       {!applyObjectSettings && Object.values(project.objects).some(values => Object.keys(values).length > 0) && <p className="scene-editor__muted">Сохранённые настройки объектов отключены. Используется исходное положение сцены; привязки анимаций работают отдельно.</p>}
       {!api && <p>WebGL недоступен или сцена загружается. Предпросмотр появится после загрузки.</p>}
-      <div className="scene-editor__workspace">
-        <aside aria-label="Объекты сцены"><strong>Объекты</strong><div className="scene-editor__objects" onMouseLeave={() => api?.highlight(null)}>{objects.map(item => <button key={item.id} type="button" style={{ paddingInlineStart: 10 + item.depth * 12 }} aria-pressed={targetId === item.id} onMouseEnter={() => api?.highlight(item.id)} onFocus={() => api?.highlight(item.id)} onBlur={() => api?.highlight(null)} onClick={() => { setTarget(item.id); setPlaying(false); }}>{item.depth ? '↳ ' : '◇ '}{item.name}</button>)}</div></aside>
+      <div className="scene-editor__viewport-tools"><TransformToolbar mode={gizmoMode} onMode={setGizmoMode} compact={false} onCompact={() => setCanvasOnly(true)} camera={object?.camera} /></div>
+      <ResizableWorkspace storageKey={storageKey}>
+        <aside aria-label="Объекты сцены"><strong>Объекты</strong><ObjectTree onGroup={api?.groupObjects ? (id, targetId) => { setPlaying(false); setPreview(false); api?.clearPreview(); return api.groupObjects!(id, targetId); } : undefined} onRenameGroup={api?.renameGroup} onReparent={api?.reparent ? (id, parentId) => { setPlaying(false); setPreview(false); api?.clearPreview(); api.reparent!(id, parentId); } : undefined} onRemove={api?.removeObject ? id => { setPlaying(false); setPreview(false); api.clearPreview(); api.highlight(null); if (visibility.solo === id) visibility.toggleSolo(id); api.removeObject!(id); } : undefined} objects={objects} selected={targetId} hidden={visibility.hidden} onToggle={visibility.toggle} canToggle={Boolean(api?.setHidden)} solo={visibility.solo} onSolo={visibility.toggleSolo} canSolo={Boolean(api?.setSolo)} onHighlight={id => api?.highlight(id)} onSelect={id => { setTarget(id); setPlaying(false); if (objects.find(item => item.id === id)?.camera) setTab('object'); }} /></aside>
         <main><div className="scene-editor__tabs" role="tablist" aria-label="Раздел редактора">{([['object', 'Объект'], ['animation', 'Анимации'], ['anchors', 'Якоря']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
           <div className="scene-editor__content" role="tabpanel">
             <p className="scene-editor__muted">{object?.name ?? 'Выберите объект'} · смещения XYZ, углы в градусах, масштаб ×</p>
-            {tab === 'object' && object && <><p>Включите параметры, которые хотите изменить. Остальные следуют исходной сцене.</p><ValuesEditor channels={object.channels} values={project.objects[targetId] ?? {}} onChange={values => { setPreview(false); change({ ...project, objects: { ...project.objects, [targetId]: values } }); }} /><button type="button" onClick={() => { const next = { ...project.objects }; delete next[targetId]; change({ ...project, objects: next }); }}>Сбросить объект</button><button type="button" onClick={() => newClip()}>Создать анимацию объекта</button><p className="scene-editor__muted">Расширенные параметры WELCOME и прожектора находятся в существующих панелях света.</p></>}
+            {tab === 'object' && object && <>{object.camera && api && <CameraControls api={api} id={object.id} manual={cameraViews.views[object.id]} onChange={view => cameraViews.setView(object.id, view)} />}<ObjectSettingsPanel api={api} object={object} /><p>Включите параметры, которые хотите изменить. Остальные следуют исходной сцене.</p><ValuesEditor channels={object.channels} values={project.objects[targetId] ?? {}} onChange={values => { setPreview(false); change({ ...project, objects: { ...project.objects, [targetId]: values } }); }} /><button type="button" onClick={() => { const next = { ...project.objects }; delete next[targetId]; change({ ...project, objects: next }); }}>Сбросить объект</button><button type="button" onClick={() => newClip()}>Создать анимацию объекта</button></>}
             {tab === 'animation' && <>
               <PresetsLibrary project={project} clip={clip} targetId={object?.id} onApply={(next, id) => { change(next); setClip(id); setFrame(0); setProgress(0); setPreview(false); api?.clearPreview(); }} />
               <div className="scene-editor__toolbar"><button type="button" disabled={!object} onClick={() => newClip()}>＋ Новая анимация</button><button type="button" disabled={!clip} onClick={() => newClip(true)}>Копировать</button></div>
@@ -203,8 +234,8 @@ function Editor({ api, storageKey, initialProject, initialProjectRevision, migra
             </div>)}</div>}
           </div>
         </main>
-      </div>
-      <footer>Сохранение локальное · JSON переносит настройки, библиотеку и привязки</footer>
+      </ResizableWorkspace>
+      <footer aria-label="Действия со сценой"><SceneObjectTools api={api} /></footer>
     </section>}
   </div>, document.body);
 }

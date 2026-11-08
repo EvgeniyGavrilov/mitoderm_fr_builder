@@ -20,46 +20,38 @@ it.each([false, true])('keeps the editor outside the scene layout regardless of 
   });
   try {
     const view = render(<section data-testid="scene"><SceneEditor api={api()} /><div data-testid="stage" /></section>);
-    const editor = screen.getByRole('checkbox', { name: 'Включить редактор и анимации' }).closest('.scene-editor')!;
+    const editor = screen.getByRole('button', { name: /Редактор 3D/ }).closest('.scene-editor')!;
     expect(getComputedStyle(editor).position).toBe('fixed');
     expect(editor.parentElement).toBe(document.body);
     expect(screen.getByTestId('scene').children).toHaveLength(1);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' }));
+
     fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
     expect(screen.getByTestId('scene').children).toHaveLength(1);
     expect(screen.getByRole('region', { name: 'Редактор анимаций 3D' }).closest('[data-testid="scene"]')).toBeNull();
     view.unmount(); expect(editor).not.toBeInTheDocument();
   } finally { styles.forEach(style => style.remove()); }
 });
-it('defaults to disabled and switches off runtime and panel without deleting the saved project', () => {
+it('opens directly without an enable checkbox and never disables page playback', () => {
   const saved = { ...emptyProject(), objects: { card: { y: -3 } } };
   localStorage.setItem('test-scene', JSON.stringify(saved));
-  const bridge = api();
-  const view = render(<SceneEditor api={bridge} storageKey="test-scene" />);
-  const toggle = screen.getByRole('checkbox', { name: 'Включить редактор и анимации' });
-  expect(toggle).not.toBeChecked();
-  expect(bridge.setEnabled).toHaveBeenLastCalledWith(false);
-  expect(screen.getByRole('button', { name: /Редактор 3D/ })).toBeDisabled();
-  fireEvent.click(toggle);
-  expect(bridge.setEnabled).toHaveBeenLastCalledWith(true);
-  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
-  expect(screen.getByRole('region', { name: 'Редактор анимаций 3D' })).toBeInTheDocument();
-  fireEvent.click(toggle);
-  expect(bridge.setEnabled).toHaveBeenLastCalledWith(false);
-  expect(screen.queryByRole('region', { name: 'Редактор анимаций 3D' })).not.toBeInTheDocument();
-  expect(JSON.parse(localStorage.getItem('test-scene')!)).toEqual(saved);
-  view.unmount();
-  render(<SceneEditor api={bridge} storageKey="test-scene" />);
-  expect(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' })).not.toBeChecked();
+  const bridge = api(), view = render(<SceneEditor api={bridge} storageKey="test-scene" />);
+  expect(screen.queryByRole('checkbox', { name: /Включить редактор/ })).not.toBeInTheDocument();
+  const button = screen.getByRole('button', { name: /Редактор 3D/ }); expect(button).toBeEnabled();
+  expect(bridge.configure).not.toHaveBeenCalled(); expect(bridge.setEnabled).not.toHaveBeenCalled();
+  fireEvent.click(button); expect(screen.getByRole('region', { name: 'Редактор анимаций 3D' })).toBeInTheDocument();
+  fireEvent.click(button); expect(screen.queryByRole('region', { name: 'Редактор анимаций 3D' })).not.toBeInTheDocument();
+  expect(bridge.setEnabled).not.toHaveBeenCalledWith(false);
+  expect(JSON.parse(localStorage.getItem('test-scene')!)).toEqual(saved); view.unmount();
 });
-function open(bridge = api()) { const view = render(<SceneEditor api={bridge} storageKey="test-scene" />); fireEvent.click(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' })); fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ })); return { ...view, bridge }; }
+
+function open(bridge = api()) { const view = render(<SceneEditor api={bridge} storageKey="test-scene" />); fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ })); return { ...view, bridge }; }
 it.each(['public', 'signed-out'])('hides the editor in %s mode', mode => {
   if (mode === 'public') vi.mocked(useTextEditingEnabled).mockReturnValue(false); else vi.mocked(useEditorAuthenticated).mockReturnValue(false);
   render(<SceneEditor api={api()} />); expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 it('restores saved object settings without applying them until explicitly enabled', () => {
   const { bridge, unmount } = open();
-  fireEvent.mouseEnter(screen.getByRole('button', { name: '◇ Конверт' })); expect(bridge.highlight).toHaveBeenLastCalledWith('envelope');
+  fireEvent.mouseEnter(screen.getByRole('button', { name: 'Конверт' })); expect(bridge.highlight).toHaveBeenLastCalledWith('envelope');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Изменять: Позиция X' }));
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Позиция X' }), { target: { value: '3' } });
   fireEvent.click(screen.getByRole('button', { name: /^Сохранить/ }));
@@ -80,9 +72,9 @@ it('keeps the authored scene and bindings when opening, highlighting and closing
   localStorage.setItem('test-scene', JSON.stringify(saved));
   const bridge = api();
   render(<SceneEditor api={bridge} storageKey="test-scene" initialProject={initial} />);
-  expect(bridge.configure).toHaveBeenLastCalledWith(initial);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' })); fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
-  fireEvent.mouseEnter(screen.getByRole('button', { name: '◇ Конверт' }));
+  expect(bridge.configure).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
+  fireEvent.mouseEnter(screen.getByRole('button', { name: 'Конверт' }));
   fireEvent.click(screen.getByRole('button', { name: 'Закрыть редактор' }));
   expect(bridge.configure).toHaveBeenLastCalledWith(initial);
   expect(JSON.parse(localStorage.getItem('test-scene')!)).toEqual(saved);
@@ -93,7 +85,7 @@ it('creates reusable keyframes, previews another target, and tests event binding
   fireEvent.change(screen.getByRole('slider', { name: 'Прогресс предпросмотра' }), { target: { value: '.5' } });
   fireEvent.click(screen.getByRole('button', { name: '＋ Кадр на 50%' }));
   expect(screen.getByRole('button', { name: '50%' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '◇ Частицы' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Частицы' }));
   expect(bridge.preview).toHaveBeenLastCalledWith(expect.any(String), 'particles', .5);
   fireEvent.click(screen.getByRole('button', { name: 'Привязать к Частицы' }));
   fireEvent.click(screen.getByRole('button', { name: 'Запустить событие' }));
@@ -127,7 +119,7 @@ it('assigns an animation to a real page anchor using accessible controls', () =>
 it('reports invalid saved data and remains usable without WebGL', () => {
   localStorage.setItem('test-scene', '{invalid');
   render(<SceneEditor storageKey="test-scene" initialProject={emptyProject()} />);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить редактор и анимации' })); fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
   expect(screen.getByRole('status')).toHaveTextContent('Не удалось прочитать');
   expect(screen.getByText(/WebGL недоступен/)).toBeInTheDocument();
 });
@@ -157,11 +149,13 @@ it('seeds the requested preset into an older saved project once, preserving edit
   localStorage.setItem('seeded-scene', JSON.stringify({ ...emptyProject(), objects: { envelope: { y: 2 } } }));
   const bridge = api();
   const view = render(<SceneEditor api={bridge} storageKey="seeded-scene" initialProject={initial} initialProjectRevision="circle-v1" />);
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
   await waitFor(() => expect(bridge.configure).toHaveBeenLastCalledWith(expect.objectContaining({ objects: {}, clips: [expect.objectContaining({ id: initial.clips[0].id })] })));
   expect(JSON.parse(localStorage.getItem('seeded-scene')!).objects).toEqual({ envelope: { y: 2 } });
   view.unmount();
   localStorage.setItem('seeded-scene', JSON.stringify(emptyProject()));
   render(<SceneEditor api={bridge} storageKey="seeded-scene" initialProject={initial} initialProjectRevision="circle-v1" />);
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
   await waitFor(() => expect(bridge.configure).toHaveBeenLastCalledWith(emptyProject()));
 });
 it('upgrades an already saved circle to the Header start once', async () => {
@@ -173,6 +167,7 @@ it('upgrades an already saved circle to the Header start once', async () => {
   localStorage.setItem('header-scene:initial-revision', 'invitation-to-footer-circle-v1');
   const migrate = vi.fn(migrateHeaderStart), bridge = api();
   const view = render(<SceneEditor api={bridge} storageKey="header-scene" initialProject={initial} initialProjectRevision="header-to-footer-circle-v2" migrateInitialProject={migrate} />);
+  fireEvent.click(screen.getByRole('button', { name: /Редактор 3D/ }));
   await waitFor(() => expect(bridge.configure).toHaveBeenLastCalledWith(expect.objectContaining({ anchors: [expect.objectContaining({ selector: initial.anchors[0].selector, endViewport: .75 })] })));
   expect(migrate).toHaveBeenCalledOnce();
   view.unmount();

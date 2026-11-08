@@ -1,0 +1,462 @@
+{
+  "activeRevision": "s1",
+  "defaultMode": "3d",
+  "legacyDrafts": [
+    {
+      "key": "mitoderm:scene:component_f7463feebfa84cc1cf919e11b6536203:v1:s1::v2",
+      "value": "{\"version\":2,\"objects\":{\"asset-5d381004-ccae-4e9f-b501-9bc330625d41\":{\"x\":0,\"y\":0,\"z\":6.2873681488236315,\"rx\":0,\"ry\":0,\"rz\":0},\"camera\":{}},\"anchors\":[{\"id\":\"header\",\"name\":\"Header\",\"selector\":\".mito-site:has([data-scene-page=\\\"product/exocell-mask\\\"]) \u003e [data-scene-anchor=\\\"site-header\\\"]\",\"edge\":\"start\",\"viewport\":0},{\"id\":\"footer\",\"name\":\"Footer\",\"selector\":\"footer[data-version]\",\"edge\":\"start\",\"viewport\":1}],\"tracks\":[{\"targetId\":\"asset-7e1ea245-8e5a-4ade-afaa-121ed80b8358\",\"name\":\"Путь объекта\",\"driver\":\"scroll\",\"source\":\"invitation:open\",\"enabled\":true,\"pin\":true,\"steps\":{\"header\":{\"id\":\"zoom-spin-360\",\"name\":\"Приближение и поворот 360°\",\"duration\":1800,\"easing\":\"smooth\",\"frames\":[{\"at\":0,\"values\":{\"z\":0}},{\"at\":1,\"values\":{\"z\":2}}],\"spin\":{\"axis\":\"y\",\"startAngle\":0,\"turns\":1}}}},{\"targetId\":\"key\",\"name\":\"Путь объекта\",\"driver\":\"scroll\",\"source\":\"invitation:open\",\"enabled\":true,\"pin\":false,\"steps\":{}},{\"targetId\":\"asset-5d381004-ccae-4e9f-b501-9bc330625d41\",\"name\":\"Путь объекта\",\"driver\":\"scroll\",\"source\":\"invitation:open\",\"enabled\":false,\"pin\":false,\"steps\":{}},{\"targetId\":\"camera\",\"name\":\"Путь объекта\",\"driver\":\"scroll\",\"source\":\"invitation:open\",\"enabled\":true,\"pin\":false,\"steps\":{\"header\":{\"id\":\"a208b414-0c14-4193-b0f8-0968507e05f7\",\"name\":\"Левый дальник -\u003e Центр перед\",\"duration\":1200,\"easing\":\"smooth\",\"frames\":[{\"at\":0,\"values\":{\"x\":0,\"y\":0,\"z\":0}},{\"at\":1,\"values\":{\"x\":2.8,\"y\":0,\"z\":3}}]}}}],\"presets\":[{\"id\":\"invitation-footer-circle\",\"name\":\"Конверт · круг до Footer\",\"duration\":3000,\"easing\":\"linear\",\"frames\":[{\"at\":0,\"values\":{}},{\"at\":1,\"values\":{}}],\"path\":{\"type\":\"orbit\",\"plane\":\"xy\",\"center\":[0,-0.5,0],\"radii\":[0.5,0.5],\"rotation\":[0,0,0],\"startAngle\":90,\"turns\":1,\"rise\":0,\"constantSpeed\":true}},{\"id\":\"zoom-spin-360\",\"name\":\"Приближение и поворот 360°\",\"duration\":1800,\"easing\":\"smooth\",\"frames\":[{\"at\":0,\"values\":{\"z\":0}},{\"at\":1,\"values\":{\"z\":2}}],\"spin\":{\"axis\":\"y\",\"startAngle\":0,\"turns\":1}},{\"id\":\"a208b414-0c14-4193-b0f8-0968507e05f7\",\"name\":\"Левый дальник -\u003e Центр перед\",\"duration\":1200,\"easing\":\"smooth\",\"frames\":[{\"at\":0,\"values\":{\"x\":0,\"y\":0,\"z\":0}},{\"at\":1,\"values\":{\"x\":2.8,\"y\":0,\"z\":3}}]}]}"
+    },
+    {
+      "key": "mitoderm:scene:component_f7463feebfa84cc1cf919e11b6536203:v1:s1::assets",
+      "value": "[{\"id\":\"asset-5d381004-ccae-4e9f-b501-9bc330625d41\",\"name\":\"Объёмный текст\",\"kind\":\"text\",\"settings\":{\"x\":0,\"y\":0,\"z\":0,\"color\":\"#72ead0\",\"size\":1,\"roughness\":0.4,\"metalness\":0.1,\"text\":\"111\",\"depth\":0.15}},{\"id\":\"asset-17d88edc-8127-405d-9f9a-e0ed4660fba0\",\"name\":\"Объёмный текст\",\"kind\":\"text\",\"settings\":{\"x\":0,\"y\":0,\"z\":0,\"color\":\"#ea7171\",\"size\":1,\"roughness\":0.4,\"metalness\":0.1,\"text\":\"222\",\"depth\":0.15}}]"
+    },
+    {
+      "key": "mitoderm:scene:component_f7463feebfa84cc1cf919e11b6536203:v1:s1::scene-structure",
+      "value": "{\"version\":1,\"objects\":[{\"id\":\"asset-5d381004-ccae-4e9f-b501-9bc330625d41\",\"name\":\"Объёмный текст\",\"kind\":\"text\",\"settings\":{\"x\":0,\"y\":0,\"z\":0,\"color\":\"#ff0fdf\",\"size\":1,\"roughness\":0,\"metalness\":0,\"text\":\"111\",\"depth\":0.4}},{\"id\":\"asset-17d88edc-8127-405d-9f9a-e0ed4660fba0\",\"name\":\"Объёмный текст\",\"kind\":\"text\",\"settings\":{\"x\":0,\"y\":0,\"z\":0,\"color\":\"#b30000\",\"size\":1,\"roughness\":0.4,\"metalness\":0.1,\"text\":\"222\",\"depth\":0.15}}],\"hierarchy\":{\"version\":1,\"placements\":[]}}"
+    },
+    {
+      "key": "mitoderm:scene:component_f7463feebfa84cc1cf919e11b6536203:v1:s1::camera-views",
+      "value": "{\"camera\":{\"position\":[-3.4191319842303245,-0.038303528886958566,11.250396871383105],\"target\":[7.210097281901043,0.058539355468750005,-0.02421072108892616],\"fov\":45,\"near\":0.1,\"far\":100}}"
+    },
+    {
+      "key": "mitoderm:scene:component_f7463feebfa84cc1cf919e11b6536203:v1:s1::hidden-objects",
+      "value": "[]"
+    }
+  ],
+  "revisions": [
+    {
+      "cameraViews": {
+        "camera": {
+          "far": 100,
+          "fov": 45,
+          "near": 0.1,
+          "position": [
+            -3,
+            -0.038,
+            12.067320220594214
+          ],
+          "target": [
+            7.21,
+            0.058539355468750005,
+            -0.02421072108892616
+          ]
+        }
+      },
+      "editorVersion": "2",
+      "hierarchy": {
+        "placements": [],
+        "version": 1
+      },
+      "htmlFingerprint": "",
+      "htmlVersion": "v1",
+      "id": "s1",
+      "name": "3D-сцена",
+      "objectSettings": {
+        "asset-17d88edc-8127-405d-9f9a-e0ed4660fba0": {
+          "color": "#b30000",
+          "depth": 0.15,
+          "metalness": 0.1,
+          "roughness": 0.4,
+          "size": 1,
+          "text": "222",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "asset-5d381004-ccae-4e9f-b501-9bc330625d41": {
+          "color": "#ff0fdf",
+          "depth": 0.4,
+          "metalness": 0,
+          "roughness": 0,
+          "size": 1,
+          "text": "111",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "objects": [
+        {
+          "id": "asset-5d381004-ccae-4e9f-b501-9bc330625d41",
+          "kind": "text",
+          "name": "Объёмный текст",
+          "settings": {
+            "color": "#ff0fdf",
+            "depth": 0.4,
+            "metalness": 0,
+            "roughness": 0,
+            "size": 1,
+            "text": "111",
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "id": "asset-17d88edc-8127-405d-9f9a-e0ed4660fba0",
+          "kind": "text",
+          "name": "Объёмный текст",
+          "settings": {
+            "color": "#b30000",
+            "depth": 0.15,
+            "metalness": 0.1,
+            "roughness": 0.4,
+            "size": 1,
+            "text": "222",
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        }
+      ],
+      "runtimeEnabled": true,
+      "timeline": {
+        "anchors": [
+          {
+            "edge": "end",
+            "id": "header",
+            "name": "MaskInvitation",
+            "selector": "#exocell-mask-invitation",
+            "viewport": 0
+          },
+          {
+            "edge": "start",
+            "id": "4c9a3066-a220-42fd-93e0-a13bc772a5b2",
+            "name": "MaskHighlights",
+            "selector": "#exocell-mask-highlights",
+            "viewport": 0
+          },
+          {
+            "edge": "start",
+            "id": "ff9af953-d263-4c5c-b820-36097305a1f5",
+            "name": "MaskRelated",
+            "selector": "#exocell-mask-related",
+            "viewport": 0
+          },
+          {
+            "edge": "start",
+            "id": "footer",
+            "name": "Footer",
+            "selector": "footer[data-version]",
+            "viewport": 1
+          }
+        ],
+        "objects": {
+          "asset-5d381004-ccae-4e9f-b501-9bc330625d41": {
+            "rx": 0,
+            "ry": 0,
+            "rz": 0,
+            "x": 0,
+            "y": 0,
+            "z": 6
+          },
+          "camera": {}
+        },
+        "presets": [
+          {
+            "duration": 3000,
+            "easing": "linear",
+            "frames": [
+              {
+                "at": 0,
+                "values": {}
+              },
+              {
+                "at": 1,
+                "values": {}
+              }
+            ],
+            "id": "invitation-footer-circle",
+            "name": "Конверт · круг до Footer",
+            "path": {
+              "center": [
+                0,
+                -0.5,
+                0
+              ],
+              "constantSpeed": true,
+              "plane": "xy",
+              "radii": [
+                0.5,
+                0.5
+              ],
+              "rise": 0,
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "startAngle": 90,
+              "turns": 1,
+              "type": "orbit"
+            }
+          },
+          {
+            "duration": 1800,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "z": 0
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "z": 2
+                }
+              }
+            ],
+            "id": "zoom-spin-360",
+            "name": "Приближение и поворот 360°",
+            "spin": {
+              "axis": "y",
+              "startAngle": 0,
+              "turns": 1
+            }
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "x": 2.8,
+                  "y": 0,
+                  "z": 3
+                }
+              }
+            ],
+            "id": "a208b414-0c14-4193-b0f8-0968507e05f7",
+            "name": "Левый дальник -\u003e Центр перед"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 6
+                }
+              }
+            ],
+            "id": "264c0741-5627-4893-8d14-6a2ab3c64f3e",
+            "name": "Приближение в цент"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": 0,
+                  "y": 0,
+                  "z": 6
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": 0,
+                  "y": 1.6,
+                  "z": -2
+                }
+              }
+            ],
+            "id": "cf64388a-812d-4ae1-b5bb-f73181bf6102",
+            "name": "Шаг 2"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": 0,
+                  "y": 0,
+                  "z": 6
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": 0,
+                  "y": 0,
+                  "z": 2
+                }
+              }
+            ],
+            "id": "74c2f7ba-d092-421f-af00-8ac4c46f714e",
+            "name": "Шаг 1"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": 0,
+                  "y": 0,
+                  "z": 2
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": -1,
+                  "y": 0,
+                  "z": 6.25
+                }
+              }
+            ],
+            "id": "66959f44-dad1-40c3-b8c0-6282d189de28",
+            "name": "Шаг 2"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": 0,
+                  "y": 0,
+                  "z": 2
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0,
+                  "x": -1.5,
+                  "y": 0,
+                  "z": 8
+                }
+              }
+            ],
+            "id": "f853f518-458f-4557-9afb-9a5bf3de3a21",
+            "name": "Шаг 2"
+          }
+        ],
+        "tracks": [
+          {
+            "driver": "scroll",
+            "enabled": true,
+            "name": "Путь объекта",
+            "pin": true,
+            "source": "invitation:open",
+            "steps": {},
+            "targetId": "asset-7e1ea245-8e5a-4ade-afaa-121ed80b8358"
+          },
+          {
+            "driver": "scroll",
+            "enabled": true,
+            "name": "Путь объекта",
+            "pin": false,
+            "source": "invitation:open",
+            "steps": {},
+            "targetId": "key"
+          },
+          {
+            "driver": "scroll",
+            "enabled": false,
+            "name": "Путь объекта",
+            "pin": false,
+            "source": "invitation:open",
+            "steps": {},
+            "targetId": "camera"
+          },
+          {
+            "driver": "scroll",
+            "enabled": true,
+            "name": "Путь объекта",
+            "pin": false,
+            "source": "invitation:open",
+            "steps": {
+              "header": {
+                "duration": 1200,
+                "easing": "smooth",
+                "frames": [
+                  {
+                    "at": 0,
+                    "values": {
+                      "rx": 0,
+                      "ry": 0,
+                      "rz": 0,
+                      "x": 0,
+                      "y": 0,
+                      "z": 6
+                    }
+                  },
+                  {
+                    "at": 1,
+                    "values": {
+                      "rx": 0,
+                      "ry": 0,
+                      "rz": 0,
+                      "x": 0,
+                      "y": 0,
+                      "z": 2
+                    }
+                  }
+                ],
+                "id": "74c2f7ba-d092-421f-af00-8ac4c46f714e",
+                "name": "Шаг 1"
+              }
+            },
+            "targetId": "asset-5d381004-ccae-4e9f-b501-9bc330625d41"
+          }
+        ],
+        "version": 2
+      }
+    }
+  ],
+  "version": 1
+}
