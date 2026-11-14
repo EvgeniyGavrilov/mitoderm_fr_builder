@@ -16,7 +16,10 @@ it('marks every component in public mode and keeps placement identity across reo
   const view = render(page(['first', 'second']));
   const first = screen.getByLabelText('first'), selector = targetSelector(first)!;
   expect(selector).toContain('data-scene-node');
-  expect(first.parentElement).toBe(screen.getByTestId('grid'));
+  expect(first.parentElement).toHaveAttribute('data-component-content-zone');
+  const zone = first.parentElement!.parentElement!;
+  expect(zone.style.display).toBe('contents');
+  expect(zone.parentElement).toBe(screen.getByTestId('grid'));
   expect(first.getAttribute('data-scene-node')).not.toBe(screen.getByLabelText('second').getAttribute('data-scene-node'));
   view.rerender(page(['second', 'first'], 'v2'));
   await act(async () => {});

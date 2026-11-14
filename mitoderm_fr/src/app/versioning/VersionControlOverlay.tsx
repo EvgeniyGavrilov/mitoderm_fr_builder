@@ -3,6 +3,7 @@ import { registerVersionTarget } from "./versionInteraction";
 import { VersionInspectionProvider, useVersionInspection } from "./EditingContext";
 import { createPortal } from "react-dom";
 import { getControlTop } from "./controlPosition";
+import { componentLayoutRoots } from '@app/component-layout/ComponentLayout';
 
 type Bounds = { left: number; top: number; width: number; height: number };
 
@@ -51,8 +52,9 @@ export function VersionControlOverlay({ children, control, version }: { children
     // being compared visible, without moving to unrelated instances elsewhere.
     let root = start.current?.nextElementSibling;
     while (root && root !== end.current) {
-      if (root instanceof HTMLElement && !root.hidden && getComputedStyle(root).display !== "none") {
-        root.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "instant" });
+      const content = componentLayoutRoots(root).find(node => node instanceof HTMLElement && !node.hidden && getComputedStyle(node).display !== 'none') as HTMLElement | undefined;
+      if (content) {
+        content.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "instant" });
         break;
       }
       root = root.nextElementSibling;
@@ -66,8 +68,8 @@ export function VersionControlOverlay({ children, control, version }: { children
       const boxes: DOMRect[] = [];
       let node = start.current?.nextElementSibling;
       while (node && node !== end.current) {
-        if (!node.hasAttribute("hidden") && getComputedStyle(node).display !== "none") {
-          boxes.push(node.getBoundingClientRect());
+        for (const root of componentLayoutRoots(node)) {
+          if (!root.hasAttribute("hidden") && getComputedStyle(root).display !== "none") boxes.push(root.getBoundingClientRect());
         }
         node = node.nextElementSibling;
       }

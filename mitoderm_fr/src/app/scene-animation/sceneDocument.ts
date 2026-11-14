@@ -1,3 +1,4 @@
+import { parseVideo, type SceneVideo } from './video/model';
 import { parsePresets, serializePresets, type AnimationPreset } from './presets';
 import { validateCameraView, type CameraView } from './cameraView';
 import { parseTimeline, type TimelineProject } from './v2/model';
@@ -21,6 +22,7 @@ export interface SceneRevision {
   timeline?: TimelineProject;
   editorVersion?: '1' | '2';
   runtimeEnabled?: boolean;
+  video?: SceneVideo | null;
 }
 export interface ComponentSceneDocument { version: 1; defaultMode: 'html' | '3d'; activeRevision: string; revisions: SceneRevision[] }
 export interface SceneGenerationRequest {
@@ -78,5 +80,5 @@ function readSceneExtras(data: Partial<SceneRevision>) {
   for (const fields of Object.values(settings)) {
     if (!fields || Array.isArray(fields) || typeof fields !== 'object' || Object.values(fields).some(value => !['string', 'number', 'boolean'].includes(typeof value) || (typeof value === 'number' && !Number.isFinite(value)))) throw new Error('Некорректные свойства объектов.');
   }
-  return { ...(data.runtimeEnabled !== undefined ? { runtimeEnabled: data.runtimeEnabled } : {}), ...(data.hiddenObjects ? { hiddenObjects: data.hiddenObjects } : {}), ...(data.cameraViews ? { cameraViews } : {}), ...(data.objectSettings ? { objectSettings: settings } : {}), ...(data.presetsV1 ? { presetsV1: parsePresets(serializePresets(data.presetsV1)) } : {}), ...(data.timeline ? { timeline: parseTimeline(JSON.stringify(data.timeline)) } : {}), ...(data.editorVersion ? { editorVersion: data.editorVersion === '1' ? '1' as const : '2' as const } : {}) };
+  return { ...(data.video !== undefined ? { video: data.video === null ? null : parseVideo(data.video) } : {}), ...(data.runtimeEnabled !== undefined ? { runtimeEnabled: data.runtimeEnabled } : {}), ...(data.hiddenObjects ? { hiddenObjects: data.hiddenObjects } : {}), ...(data.cameraViews ? { cameraViews } : {}), ...(data.objectSettings ? { objectSettings: settings } : {}), ...(data.presetsV1 ? { presetsV1: parsePresets(serializePresets(data.presetsV1)) } : {}), ...(data.timeline ? { timeline: parseTimeline(JSON.stringify(data.timeline)) } : {}), ...(data.editorVersion ? { editorVersion: data.editorVersion === '1' ? '1' as const : '2' as const } : {}) };
 }

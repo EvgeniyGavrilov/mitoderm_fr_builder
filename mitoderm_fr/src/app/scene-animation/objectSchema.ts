@@ -1,3 +1,4 @@
+import type { SceneVideo } from './video/model';
 import type { Property } from './model';
 import type { SceneObjectDefinition } from './sceneObjects';
 
@@ -23,6 +24,7 @@ export interface SceneObjectReference extends SceneSource {
   fields?: ObjectField[];
   settings?: ObjectSettings;
   definition?: SceneObjectDefinition;
+  video?: SceneVideo | null;
 }
 export function validateSettings(fields: ObjectField[], values: ObjectSettings): ObjectSettings {
   const result: ObjectSettings = {};

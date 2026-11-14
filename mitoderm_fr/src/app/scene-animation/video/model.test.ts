@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { createVideo, parseVideo, videoSegments, timeAtDistance, advanceFromScroll } from './model';
+import { readSceneDefinition } from '../sceneDocument';
+import { mergeSceneFile } from '../sceneFile';
+
+describe('video route', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 12), pixelsPerSecond: 300,
+    anchors: [{ id: 'a', name: 'A', time: 2, selector: '#a', hold: 150 }, { id: 'b', name: 'B', time: 5, selector: '#b', hold: 0 }, { id: 'c', name: 'C', time: 12, selector: '#c', hold: 0 }], start: 2 };
+  it('calculates distances from durations with a hold before each segment', () => {
+    expect(videoSegments(video).map(s => [s.offset, s.distance])).toEqual([[0, 1050], [1050, 2100]]);
+    expect(timeAtDistance(video, -1)).toBe(2);
+    expect(timeAtDistance(video, 100)).toBe(2);
+    expect(timeAtDistance(video, 600)).toBe(3.5);
+    expect(timeAtDistance(video, 1050)).toBe(5);
+    expect(timeAtDistance(video, 99999)).toBe(12);
+    expect(timeAtDistance(video, 600)).toBe(3.5); // Reverse is deterministic.
+  });
+  it('integrates measured scroll speed without accumulating drift at boundaries', () => {
+    expect(advanceFromScroll(video, 0, 600, 200)).toEqual({ time: 3.5, rate: 7.5 });
+    expect(advanceFromScroll(video, 600, 0, 200)).toEqual({ time: 2, rate: -7.5 });
+    expect(advanceFromScroll(video, 600, 600, 16)).toEqual({ time: 3.5, rate: 0 });
+  });
+  it('round-trips separately from 3D anchors in the component document', () => {
+    const doc = { version: 2, objects: [], video };
+    expect(readSceneDefinition(mergeSceneFile(doc, readSceneDefinition(doc))).video).toEqual(video);
+  });
+  it('rejects temporary URLs, invalid ranges, unordered timecodes and duplicate sections', () => {
+    for (const patch of [{ src: 'blob:temporary' }, { src: 'javascript:alert(1)' }, { end: 20 }, { pixelsPerSecond: 0 }, { anchors: [...video.anchors].reverse() }, { anchors: video.anchors.map(a => ({ ...a, selector: '#a' })) }]) {
+      expect(() => parseVideo({ ...video, ...patch })).toThrow();
+    }
+  });
+  it('allows incomplete selector drafts while preserving the route contract', () => {
+    expect(parseVideo(createVideo('/video.mp4', 'Video', 10)).anchors).toHaveLength(2);
+    expect(() => parseVideo({ ...video, anchors: [{ ...video.anchors[0], time: 1 }, ...video.anchors.slice(1)] })).toThrow();
+  });
+});
+
+it('persists the scroll container separately from the story wrapper and accepts older configs', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo({ ...video, scrollContainer: '#scroll', wrapper: '#story' }).scrollContainer).toBe('#scroll');
+  const { scrollContainer, ...legacy } = video;
+  expect(() => parseVideo(legacy)).not.toThrow();
+  for (const scrollContainer of [null, 12, 'x'.repeat(301)]) expect(() => parseVideo({ ...video, scrollContainer })).toThrow();
+});
+
+it('stores smoothing in scene JSON, reads older files and rejects invalid values', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), smoothingMs: 300 };
+  const document = { version: 2, objects: [], video };
+  expect(readSceneDefinition(mergeSceneFile(document, readSceneDefinition(document))).video?.smoothingMs).toBe(300);
+  const { smoothingMs, ...legacy } = video; expect(() => parseVideo(legacy)).not.toThrow();
+  for (const smoothingMs of [-1, 2001, NaN, '300', null]) expect(() => parseVideo({ ...video, smoothingMs })).toThrow();
+});
+
+it('keeps the backdrop class in the component scene file and validates it', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), backdropClass: 'product-video dark' };
+  const document = { version: 2, objects: [], video };
+  expect(readSceneDefinition(mergeSceneFile(document, readSceneDefinition(document))).video?.backdropClass).toBe('product-video dark');
+  expect(() => parseVideo({ ...video, backdropClass: '<script>' })).toThrow();
+});
+
+it('round-trips the 1x limit and per-anchor stacking values with backward compatibility', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), limitScrollToVideo: true };
+  video.anchors[0].zIndex = 5;
+  const document = { version: 2, objects: [], video };
+  expect(readSceneDefinition(mergeSceneFile(document, readSceneDefinition(document))).video).toEqual(video);
+  expect(() => parseVideo({ ...video, limitScrollToVideo: 'yes' })).toThrow();
+  for (const zIndex of [1.5, 1001, null]) expect(() => parseVideo({ ...video, anchors: [{ ...video.anchors[0], zIndex }, video.anchors[1]] })).toThrow();
+});
+
+it('saves sticky exit independently of the scroll cap and accepts older configs', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), stickyExit: true, limitScrollToVideo: false };
+  const document = { version: 2, objects: [], video };
+  expect(readSceneDefinition(mergeSceneFile(document, readSceneDefinition(document))).video).toEqual(video);
+  const { stickyExit, ...legacy } = video; expect(parseVideo(legacy).stickyExit).toBeUndefined();
+  expect(() => parseVideo({ ...video, stickyExit: 'yes' })).toThrow();
+});
+
+it('persists fractional scroll rate limits and rejects invalid saved values', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo(video).maxScrollVideoRate).toBeUndefined();
+  for (const maxScrollVideoRate of [.1, .5, 1, 2, 3, 100]) {
+    const configured = { ...video, maxScrollVideoRate };
+    expect(parseVideo(JSON.parse(JSON.stringify(configured)))).toEqual(configured);
+  }
+  for (const maxScrollVideoRate of [0, -.5, Infinity, NaN, '3', null, 101]) {
+    expect(() => parseVideo({ ...video, maxScrollVideoRate })).toThrow();
+  }
+});
+
+it('persists optional scroll accumulation without changing legacy configurations', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo(video).accumulateScroll).toBeUndefined();
+  for (const accumulateScroll of [true, false]) expect(parseVideo(JSON.parse(JSON.stringify({ ...video, accumulateScroll })))).toEqual({ ...video, accumulateScroll });
+  for (const accumulateScroll of [0, 'false', null]) expect(() => parseVideo({ ...video, accumulateScroll })).toThrow();
+});
+
+it('round-trips per-segment limits including unlimited and validates custom rates', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  for (const maxScrollVideoRate of [undefined, null, .1, .5, 3, 100]) {
+    const value = { ...video, anchors: video.anchors.map((a, i) => i ? a : { ...a, maxScrollVideoRate }) };
+    expect(parseVideo(JSON.parse(JSON.stringify(value))).anchors[0].maxScrollVideoRate).toBe(maxScrollVideoRate);
+  }
+  for (const maxScrollVideoRate of [0, -1, 101, '3', false]) {
+    expect(() => parseVideo({ ...video, anchors: [{ ...video.anchors[0], maxScrollVideoRate }, video.anchors[1]] })).toThrow();
+  }
+});
+
+it('validates and round-trips anchor accumulation and reset settings', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  for (const field of ['accumulateScroll', 'resetScrollOnEnter']) {
+    for (const value of [undefined, true, false]) {
+      const saved = { ...video, anchors: video.anchors.map(a => ({ ...a, [field]: value })) };
+      expect(parseVideo(JSON.parse(JSON.stringify(saved))).anchors[0][field]).toBe(value);
+    }
+    for (const value of [null, 0, 'true']) expect(() => parseVideo({ ...video, anchors: video.anchors.map(a => ({ ...a, [field]: value })) })).toThrow();
+  }
+});

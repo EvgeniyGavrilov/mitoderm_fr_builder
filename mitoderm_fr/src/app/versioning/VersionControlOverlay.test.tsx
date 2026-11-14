@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { VersionControlOverlay } from "./VersionControlOverlay";
+import { ComponentScrollZones } from '@app/component-layout/ComponentLayout';
 import { readFileSync } from "node:fs";
 const styles = readFileSync("src/styles/editing.css", "utf8");
 
@@ -15,6 +16,43 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.restoreAllMocks());
+
+it('retains the hover target when an input loses focus inside the page', () => {
+  render(<><input aria-label="Other field" /><VersionControlOverlay control={<select aria-label="Version" />}><section>Hover target</section></VersionControlOverlay></>);
+  fireEvent.pointerMove(screen.getByText('Hover target'), { ctrlKey: true });
+  fireEvent.blur(screen.getByRole('textbox'));
+  fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
+  expect(screen.getByRole('combobox')).toBeInTheDocument();
+});
+
+it('rechecks the pointer after a component root is replaced without mouse movement', () => {
+  const view = render(<VersionControlOverlay control={<select aria-label="Version" />}><section>Old root</section></VersionControlOverlay>);
+  const original = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+  const hit = vi.fn(() => screen.getByText('New root'));
+  Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: hit });
+  try {
+    const movement = new Event('pointermove', { bubbles: true });
+    Object.assign(movement, { ctrlKey: true, clientX: 20, clientY: 30 });
+    fireEvent(screen.getByText('Old root'), movement);
+    view.rerender(<VersionControlOverlay control={<select aria-label="Version" />}><article>New root</article></VersionControlOverlay>);
+    expect(document.querySelector('.version-control-highlight')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
+    expect(hit).toHaveBeenCalled(); expect(screen.getByRole('combobox')).toBeInTheDocument();
+  } finally {
+    if (original) Object.defineProperty(document, 'elementFromPoint', original); else Reflect.deleteProperty(document, 'elementFromPoint');
+  }
+});
+
+it('measures content through neutral zones instead of their empty display-contents boxes', () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    const height = this.tagName === 'SECTION' ? 300 : 0;
+    return { left: 10, top: 20, width: 600, height, right: 610, bottom: 20 + height } as DOMRect;
+  });
+  render(<VersionControlOverlay control={<select aria-label="Version" />}><ComponentScrollZones><section>Content</section></ComponentScrollZones></VersionControlOverlay>);
+  fireEvent.pointerMove(screen.getByText('Content'), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
+  expect(screen.getByRole('combobox').closest('.version-control-overlay')).toHaveStyle({ height: '300px', top: '20px' });
+});
 
 it("anchors an out-of-flow control to the combined component bounds without wrapping grid items", () => {
   let callback: FrameRequestCallback = () => {};

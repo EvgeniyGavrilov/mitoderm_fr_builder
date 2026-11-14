@@ -1,0 +1,61 @@
+export const VIDEO_ID = 'scene-video';
+export interface VideoAnchor { id: string; name: string; time: number; selector: string; hold: number; zIndex?: number; maxScrollVideoRate?: number | null; accumulateScroll?: boolean; resetScrollOnEnter?: boolean }
+export interface SceneVideo {
+  version: 1; name: string; src: string; duration: number; start: number; end: number;
+  enabled: boolean; fit: 'cover' | 'contain'; pixelsPerSecond: number; useScrollSpeed: boolean;
+  wrapper: string; scrollContainer?: string; smoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; anchors: VideoAnchor[];
+}
+export function createVideo(src: string, name: string, duration: number): SceneVideo {
+  return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0,
+    anchors: [{ id: 'video-start', name: 'Начало', time: 0, selector: '', hold: 0 }, { id: 'video-end', name: 'Конец', time: duration, selector: '', hold: 0 }] };
+}
+const finite = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
+const text = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= max;
+export function parseVideo(input: unknown): SceneVideo {
+  const v = input as SceneVideo;
+  if (!v || v.version !== 1 || !text(v.name, 120) || !v.name.trim() || !text(v.src, 2048) || !/^(https?:\/\/|\/(?!\/)|\.\/media\/[a-zA-Z0-9-]+\.(mp4|webm)$)/.test(v.src)
+    || !finite(v.duration, .001, 86400) || !finite(v.start, 0, v.duration) || !finite(v.end, v.start + .001, v.duration)
+    || !['cover', 'contain'].includes(v.fit) || typeof v.enabled !== 'boolean' || typeof v.useScrollSpeed !== 'boolean'
+    || (v.limitScrollToVideo !== undefined && typeof v.limitScrollToVideo !== 'boolean')
+    || (v.maxScrollVideoRate !== undefined && !finite(v.maxScrollVideoRate, .1, 100))
+    || (v.accumulateScroll !== undefined && typeof v.accumulateScroll !== 'boolean')
+    || (v.stickyExit !== undefined && typeof v.stickyExit !== 'boolean')
+    || (v.backdropClass !== undefined && (!text(v.backdropClass, 300) || !/^[a-zA-Z0-9_\-\s]*$/.test(v.backdropClass)))
+    || (v.smoothingMs !== undefined && !finite(v.smoothingMs, 0, 2000))
+    || (v.scrollContainer !== undefined && !text(v.scrollContainer, 300))
+    || !finite(v.pixelsPerSecond, 1, 10000) || !text(v.wrapper, 300) || !Array.isArray(v.anchors) || v.anchors.length < 2 || v.anchors.length > 100) throw new Error('Некорректные настройки видео.');
+  const ids = new Set<string>(), selectors = new Set<string>();
+  v.anchors.forEach((a, i) => {
+    if (!a || !text(a.id, 100) || !a.id || ids.has(a.id) || !text(a.name, 120) || !a.name.trim() || !text(a.selector, 300)
+      || (a.maxScrollVideoRate !== undefined && a.maxScrollVideoRate !== null && !finite(a.maxScrollVideoRate, .1, 100))
+      || (a.accumulateScroll !== undefined && typeof a.accumulateScroll !== 'boolean')
+      || (a.resetScrollOnEnter !== undefined && typeof a.resetScrollOnEnter !== 'boolean')
+      || (a.zIndex !== undefined && (!finite(a.zIndex, -1000, 1000) || !Number.isInteger(a.zIndex)))
+      || (a.selector && selectors.has(a.selector)) || !finite(a.hold, 0, 100000) || !finite(a.time, v.start, v.end)
+      || (i > 0 && a.time <= v.anchors[i - 1].time)) throw new Error('Таймкоды должны возрастать, секции и ID не должны повторяться.');
+    ids.add(a.id); if (a.selector) selectors.add(a.selector);
+  });
+  if (v.anchors[0].time !== v.start || v.anchors.at(-1)!.time !== v.end || v.anchors.at(-1)!.hold !== 0) throw new Error('Первый и последний таймкод должны совпадать с границами видео; удержание задаётся перед переходом.');
+  return structuredClone(v);
+}
+export function videoSegments(video: SceneVideo) {
+  let offset = 0;
+  return video.anchors.slice(0, -1).map((anchor, i) => {
+    const end = video.anchors[i + 1];
+    const distance = (end.time - anchor.time) * video.pixelsPerSecond + anchor.hold;
+    const segment = { anchor, end, offset, distance }; offset += distance; return segment;
+  });
+}
+export function timeAtDistance(video: SceneVideo, distance: number): number {
+  if (distance <= 0) return video.start;
+  for (const s of videoSegments(video)) if (distance < s.offset + s.distance) {
+    return s.anchor.time + Math.max(0, distance - s.offset - s.anchor.hold) / video.pixelsPerSecond;
+  }
+  return video.end;
+}
+/** Measured scroll velocity integrates over dt; re-anchoring prevents drift and handles holds. */
+export function advanceFromScroll(video: SceneVideo, before: number, after: number, milliseconds: number) {
+  const previous = timeAtDistance(video, before), target = timeAtDistance(video, after);
+  const rate = milliseconds > 0 ? (target - previous) / (milliseconds / 1000) : 0;
+  return { time: milliseconds > 0 ? Math.max(video.start, Math.min(video.end, previous + rate * milliseconds / 1000)) : target, rate };
+}

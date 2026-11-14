@@ -23,6 +23,7 @@ export async function editorFetch(path: string, options: RequestInit = {}) {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const response = await fetch(path, { ...options, headers, redirect: "error" });
+  options.signal?.throwIfAborted();
   // Поздний отказ старому JWT не должен удалять токен нового входа.
   if ((response.status === 401 || response.status === 403) && localStorage.getItem(TOKEN_KEY) === token) clearToken();
   return response;
@@ -31,14 +32,27 @@ export async function editorFetch(path: string, options: RequestInit = {}) {
 // Проверяем права на сервере при каждом входе в редактирование.
 export async function checkEditPermission() {
   const token = localStorage.getItem(TOKEN_KEY);
-  const response = await editorFetch("/ui-builder/auth/permissions");
-  if (response.status === 401) return false;
-  if (!response.ok) throw new Error(response.status === 403 ? "Нет права редактирования" : "Не удалось проверить права. Проверьте Go-сервис.");
-  const result = await response.json();
-  if (result.canEdit !== true) throw new Error("Нет права редактирования");
-  // Ответ от прежней сессии не должен авторизовать нового пользователя.
-  if (!token || localStorage.getItem(TOKEN_KEY) !== token) return false;
-  verifiedToken = token;
-  window.dispatchEvent(new CustomEvent(AUTH_VALID_EVENT, { detail: token }));
-  return true;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("Истекло время проверки прав. Проверьте Go-сервис и повторите вход.");
+      controller.abort(error); reject(error);
+    }, 10000);
+  });
+  try {
+    return await Promise.race([timeout, (async () => {
+      const response = await editorFetch("/ui-builder/auth/permissions", { signal: controller.signal });
+      if (response.status === 401) return false;
+      if (!response.ok) throw new Error(response.status === 403 ? "Нет права редактирования" : "Не удалось проверить права. Проверьте Go-сервис.");
+      const result = await response.json();
+      controller.signal.throwIfAborted();
+      if (result.canEdit !== true) throw new Error("Нет права редактирования");
+      // A timed-out or previous-session response must never authorize editing later.
+      if (!token || localStorage.getItem(TOKEN_KEY) !== token) return false;
+      verifiedToken = token;
+      window.dispatchEvent(new CustomEvent(AUTH_VALID_EVENT, { detail: token }));
+      return true;
+    })()]);
+  } finally { clearTimeout(timer!); }
 }

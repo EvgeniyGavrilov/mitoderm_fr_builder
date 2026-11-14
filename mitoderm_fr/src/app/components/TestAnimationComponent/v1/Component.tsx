@@ -5,7 +5,7 @@ import scene from './scene.json';
 import "./Component.css";
 
 export function Component({ id }: { id?: string } = {}) {
-  return <section id={id} className="min-h-24">
-    <ComponentScene document={scene} instanceId={id} source={{ componentId: identity.id, version: versionInfo.version, sourceFile: `src/app/components/${identity.id}/${versionInfo.version}/scene.json` }} />
+  return <section id={id} style={{ height: '100vh' }}>
+    <ComponentScene document={scene} instanceId={id} height="100vh" source={{ componentId: identity.id, version: versionInfo.version, sourceFile: `src/app/components/${identity.id}/${versionInfo.version}/scene.json` }} />
   </section>;
 }

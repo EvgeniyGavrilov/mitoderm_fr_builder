@@ -1,17 +1,16 @@
 import { expect, it } from 'vitest';
-import { htmlFingerprint, parseComponentScene, readSceneDefinition, sceneGenerationRequest } from './sceneDocument';
+import { parseComponentScene, readSceneDefinition, sceneGenerationRequest } from './sceneDocument';
 import { createRequestContext } from '../agent/RequestContext';
 
-it('keeps a separate HTML reference and reads existing scene data without mutation', () => {
-  const revision = { id: 's2', name: 'Second', htmlVersion: 'v1', htmlFingerprint: htmlFingerprint('<h1>Hello</h1>'), objects: [] };
-  const document = parseComponentScene({ version: 1, defaultMode: 'html', activeRevision: 's2', revisions: [revision] });
-  const request = sceneGenerationRequest('Example', 'v2', { componentId: 'HtmlExample', version: 'v1' });
-  expect(request).toMatchObject({ targetFile: 'src/app/components/Example/v2/Component.tsx', reference: { componentId: 'HtmlExample', version: 'v1', sourceFile: 'src/app/components/HtmlExample/v1/Component.tsx' }, preserveReference: true, standaloneComponent: true });
-  expect(document.revisions).toEqual([revision]);
+it('uses the selected component and reads legacy scenes without HTML state', () => {
+  const revision = { id: 's2', name: 'Second', objects: [] };
+  const legacy = { version: 1, defaultMode: 'html', activeRevision: 's2', revisions: [{ ...revision, htmlVersion: 'v1', htmlFingerprint: 'old' }] };
+  const document = parseComponentScene(legacy);
+  expect(sceneGenerationRequest('Example', 'v2')).toEqual({ targetFile: 'src/app/components/Example/v2/Component.tsx', sceneFile: 'src/app/components/Example/v2/scene.json', standard: 'src/app/scene-animation/OBJECT_STANDARD.md' });
   expect(readSceneDefinition(document)).toEqual(revision);
-  expect(readSceneDefinition({ version: 2, objects: [] }).objects).toEqual([]);
-  expect(() => sceneGenerationRequest('Example', 'v2', { componentId: 'Example', version: 'v1' })).toThrow();
-  expect(htmlFingerprint('<h1>Changed</h1>')).not.toBe(revision.htmlFingerprint);
+  expect(document).not.toHaveProperty('defaultMode');
+  expect(readSceneDefinition({ version: 2, objects: [] })).not.toHaveProperty('htmlVersion');
+  expect(() => sceneGenerationRequest('../Example', 'v2')).toThrow();
   expect(() => parseComponentScene({ ...document, activeRevision: 's3' })).toThrow();
   expect(() => parseComponentScene({ ...document, revisions: [revision, revision] })).toThrow();
 });

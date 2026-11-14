@@ -47,9 +47,10 @@ export class TimelinePlayer implements ScenePlayback {
   setProgress(name: string, progress: number) { if (Number.isFinite(progress)) this.progress.set(name, clamp(progress)); }
   private duration(track: Track) { return this.project.anchors.slice(0, -1).reduce((sum, anchor) => sum + (track.steps[anchor.id]?.duration ?? 1000), 0); }
   isRunning(now: number) { return this.project.tracks.some(track => track.enabled && this.starts.has(track.targetId) && now < this.starts.get(track.targetId)! + this.duration(track)); }
+  usesScroll() { return this.project.anchors.length >= 2 && this.project.tracks.some(track => track.enabled && (track.driver === 'scroll' || track.driver === 'enter') && Object.keys(track.steps).length > 0); }
   evaluate(now: number, reduced: boolean) {
     const values: Record<string, Values> = structuredClone(this.project.objects);
-    const { reading } = readRoute(this.project.anchors);
+    const reading = this.usesScroll() ? readRoute(this.project.anchors).reading : undefined;
     const pinned: string[] = [];
     let guide: { targetId: string; path: MotionPath } | undefined;
     for (const track of this.project.tracks) {

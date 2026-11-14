@@ -5,7 +5,7 @@ import { SceneEditor } from './SceneEditor';
 import { createSceneBridge } from './sceneBridge';
 import { applySceneFile, mergeSceneFile } from './sceneFile';
 import { readSceneDefinition } from './sceneDocument';
-import { initialTimeline } from './v2/model';
+import { initialTimeline, newTrack, zoomSpin } from './v2/model';
 vi.mock('../versioning/EditingContext', () => ({ useTextEditingEnabled: () => true }));
 vi.mock('../auth/useEditorAuthenticated', () => ({ useEditorAuthenticated: () => true }));
 const source = { componentId: 'Example', version: 'v1', sourceFile: 'src/app/components/Example/v1/scene.json' };
@@ -86,4 +86,26 @@ it('preserves archived revisions when saving the active legacy scene', () => {
   const old = { version: 1, defaultMode: '3d', activeRevision: 's2', revisions: ['s1', 's2'].map(id => ({ id, name: id, htmlVersion: 'v1', htmlFingerprint: '', objects: [] })) };
   const next = mergeSceneFile(old, { ...readSceneDefinition(old), objects: readSceneDefinition(document).objects }) as typeof old;
   expect(next.revisions[0]).toEqual(old.revisions[0]); expect(next.revisions[1].objects).toHaveLength(1);
+});
+
+it('persists preset edits without duplicates and persists deletion of every assigned step', async () => {
+  const timeline = initialTimeline(), step = timeline.anchors[0].id;
+  timeline.presets = [structuredClone(zoomSpin)];
+  timeline.tracks = ['camera', 'asset-product'].map(target => ({ ...newTrack(target), steps: { [step]: structuredClone(zoomSpin) } }));
+  const doc = { ...document, timeline }; let stored: any;
+  const fetch = vi.fn(async (_url, init) => { stored = JSON.parse(init.body).document; return new Response(JSON.stringify({ document: stored })); }); vi.stubGlobal('fetch', fetch);
+  const bridge = setup(doc), mount = render(<SceneEditor document={doc} source={source} api={bridge.api} />); open();
+  fireEvent.click(screen.getByRole('tab', { name: 'Пресеты' }));
+  fireEvent.click(screen.getByText(zoomSpin.name, { selector: 'summary' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Редактировать', exact: true }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Название анимации' }), { target: { value: 'Изменённый' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить пресет' }));
+  await screen.findByText('Анимация сохранена в scene.json.');
+  expect(stored.timeline.presets).toHaveLength(1);
+  expect(stored.timeline.tracks.every((track: any) => track.steps[step].id === zoomSpin.id && track.steps[step].name === 'Изменённый')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить из библиотеки' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить сцену', exact: true }));
+  await screen.findByText('Сцена сохранена в scene.json компонента.');
+  expect(stored.timeline.presets).toEqual([]); expect(stored.timeline.tracks.every((track: any) => Object.keys(track.steps).length === 0)).toBe(true);
+  mount.unmount(); bridge.dispose();
 });

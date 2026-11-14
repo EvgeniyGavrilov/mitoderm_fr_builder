@@ -7,6 +7,8 @@ import { editorFetch, TOKEN_KEY } from "./api";
 // jsdom не реализует native dialog; браузерное управление фокусом здесь не имитируем.
 beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function () { this.setAttribute("open", ""); } });
+  // The selected toolbar is hidden for offscreen/zero-height roots; jsdom has no layout.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 400, left: 0, right: 800, width: 800, height: 300 } as DOMRect);
 });
 
 function mount() {
@@ -119,4 +121,22 @@ it("does not select a component removed while checking permissions", async () =>
   view.unmount();
   await act(async () => { resolve(json({ canEdit: true })); });
   await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+});
+
+it('selects the latest Ctrl+E target if the pointer changes while permission is pending', async () => {
+  localStorage.setItem(TOKEN_KEY, 'jwt');
+  let finish!: (response: Response) => void;
+  const fetch = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; })); vi.stubGlobal('fetch', fetch);
+  render(<><LoginOverlay />
+    <VersionControlOverlay control={<select aria-label="First version" />}><section>First target</section></VersionControlOverlay>
+    <VersionControlOverlay control={<select aria-label="Second version" />}><section>Second target</section></VersionControlOverlay>
+  </>);
+  for (const title of ['First target', 'Second target']) {
+    fireEvent.pointerMove(screen.getByText(title), { ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
+  }
+  await act(async () => { finish(json({ canEdit: true })); });
+  expect(screen.getByRole('combobox', { name: 'Second version' })).toBeInTheDocument();
+  expect(screen.queryByRole('combobox', { name: 'First version' })).toBeNull();
+  expect(fetch).toHaveBeenCalledOnce();
 });

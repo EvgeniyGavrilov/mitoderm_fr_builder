@@ -1,9 +1,30 @@
 import { expect, it } from 'vitest';
-import { initialTimeline, newTrack, parseTimeline, putTrack, sampleTrack, stepStart, withAnchors, validateClip } from './model';
+import { initialTimeline, newTrack, parseTimeline, putTrack, sampleTrack, stepStart, withAnchors, validateClip, savePreset, deletePreset } from './model';
 import { defaultOrbit, defaultBezier } from '../motion';
 import type { AnimationClip } from '../model';
 
 const move = (id: string, from: number, to: number): AnimationClip => ({ id, name: id, duration: 1000, easing: 'linear', frames: [{ at: 0, values: { x: from } }, { at: 1, values: { x: to } }] });
+
+it('overwrites a preset and all assigned instances by id, preserving other presets and continuity', () => {
+  const project = initialTimeline();
+  project.anchors = ['a', 'b', 'c', 'd'].map(id => ({ id, name: id, selector: `#${id}`, edge: 'start', viewport: 0 }));
+  const first = move('first', 0, 5), shared = move('shared', 0, 10), unrelated = { ...shared, id: 'copy' };
+  project.presets = [first, shared, unrelated];
+  project.tracks = [{ ...newTrack('box'), steps: { a: first, b: shared, c: shared } }, { ...newTrack('text'), steps: { a: shared, b: unrelated } }];
+  const next = savePreset(project, { ...move('shared', 5, 25), name: 'Updated' });
+  expect(next.presets).toHaveLength(3); expect(next.tracks[0].steps.b.name).toBe('Updated');
+  expect(next.tracks[1].steps.a.name).toBe('Updated'); expect(next.tracks[1].steps.b).toEqual(unrelated);
+  expect(sampleTrack(next.tracks[0], next.anchors, 1, 0).x).toBe(5);
+  expect(sampleTrack(next.tracks[0], next.anchors, 1, 1).x).toBe(25);
+  expect(sampleTrack(next.tracks[0], next.anchors, 2, 0).x).toBe(25);
+  expect(project.tracks[0].steps.b).toEqual(shared);
+  const removed = deletePreset(next, 'shared');
+  expect(removed.presets.map(clip => clip.id)).toEqual(['first', 'copy']);
+  expect(removed.tracks[0].steps).toEqual({ a: first }); expect(removed.tracks[1].steps).toEqual({ b: unrelated });
+  for (const progress of [0, .5, 1]) expect(sampleTrack(removed.tracks[0], removed.anchors, 1, progress).x).toBe(5);
+  expect(stepStart(removed.tracks[0], removed.anchors, 2).x).toBe(5);
+  expect(next.tracks[0].steps.b).toBeDefined();
+});
 function fixture() {
   const project = initialTimeline();
   project.anchors.splice(1, 0, { id: 'middle', name: 'Middle', selector: '#middle', edge: 'start', viewport: 0 });

@@ -1,0 +1,11 @@
+{
+  "id": "video-scene-test",
+  "kind": "page",
+  "name": "video-scene-test",
+  "nextVersionNumber": 2,
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
+}

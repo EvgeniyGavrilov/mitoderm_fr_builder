@@ -79,7 +79,7 @@ export function SceneFileProvider({ document, source, api, storageKey = '', chil
         api.clearPreview(); api.resetHierarchy?.();
         for (const current of api.addedObjects?.() ?? []) api.removeObject?.(current.id);
         for (const id of Object.keys(api.cameraViews?.() ?? {})) api.setCameraView?.(id, null);
-        applySceneFile(api, value);
+        applySceneFile(api, value, source);
       };
       try { apply(checked); } catch (error) { apply(previous); throw error; }
     }

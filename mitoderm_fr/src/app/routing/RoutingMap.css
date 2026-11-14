@@ -167,3 +167,20 @@
   outline: 2px solid var(--mito-cream);
   outline-offset: 3px;
 }
+
+.routing-map-create-slot { list-style: none; margin-block: 12px; }
+.routing-map-create { padding: 16px; border: 1px dashed var(--mito-gold-faint); border-radius: 12px; background: var(--mito-black); display: grid; gap: 12px; }
+.routing-map-create-title { display: flex; align-items: center; gap: 8px; color: var(--mito-gold-soft); overflow-wrap: anywhere; }
+.routing-map-create-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.routing-map-create-fields label { display: grid; gap: 6px; font-size: .8rem; }
+.routing-map-create-fields input, .routing-map-create-fields select { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; min-height: 40px; border: 1px solid #555; border-radius: 8px; background: #222; color: #f2eee7; font: inherit; color-scheme: dark; }
+.routing-map-create-fields :is(input, select):focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 2px; }
+.routing-map-create-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: .8rem; }
+.routing-map-create-bottom label { display: inline-flex; align-items: center; gap: 8px; }
+.routing-map-create-bottom code { overflow-wrap: anywhere; color: var(--mito-gold-soft); }
+.routing-map-create-bottom button { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--mito-gold-faint); color: var(--mito-gold); }
+.routing-map-create :disabled { opacity: .5; cursor: not-allowed; }
+.routing-map-create small { color: var(--mito-text-faint); font-size: .75rem; }
+.routing-map-create [role=alert] { color: #e9a09a; margin: 0; }
+.routing-map-create [role=status] { color: #9dd2b3; margin: 0; }
+@media (max-width: 760px) { .routing-map-create-fields { grid-template-columns: 1fr; } }

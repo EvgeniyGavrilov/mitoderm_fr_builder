@@ -1,0 +1,214 @@
+import { mockVideoFrameRects, addComponentZoneFixtures } from '@test/mockVideoFrameRects';
+import * as THREE from 'three';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createVideoRuntime } from './runtime';
+import { createVideo } from './model';
+
+let frames: Map<number, FrameRequestCallback>, id = 0, videos: HTMLVideoElement[], scroll = 0;
+beforeEach(() => {
+  mockVideoFrameRects();
+  frames = new Map(); videos = []; scroll = 0;
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.set(++id, fn); return id; });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const create = document.createElement.bind(document);
+  vi.spyOn(document, 'createElement').mockImplementation((tag: string, options?: ElementCreationOptions) => {
+    const element = create(tag, options);
+    if (tag === 'video') {
+      const video = element as HTMLVideoElement; videos.push(video);
+      Object.defineProperties(video, { readyState: { value: 2 }, duration: { value: 10 }, seeking: { writable: true, value: false } });
+    }
+    return element;
+  });
+  document.body.innerHTML = '<div><section id="start"></section><section id="end"></section></div>';
+  addComponentZoneFixtures();
+  vi.spyOn(document.querySelector('#start')!, 'getBoundingClientRect').mockImplementation(() => ({ top: -scroll } as DOMRect));
+  vi.spyOn(document.querySelector('#end')!, 'getBoundingClientRect').mockImplementation(() => ({ top: 3000 - scroll } as DOMRect));
+});
+afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+function tick(now = 0) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
+function setup() {
+  const scene = new THREE.Scene(), cube = new THREE.Mesh(); scene.add(cube); const wake = vi.fn(), runtime = createVideoRuntime(scene, wake);
+  const config = createVideo('/video.mp4', 'Video', 10); config.anchors[0].selector = '#start'; config.anchors[1].selector = '#end';
+  runtime.set(config); tick(); return { runtime, scene, cube, config, video: videos[0], wake };
+}
+it('coalesces scroll seeks, retains only the newest target, supports reverse and restores the scene', () => {
+  const { runtime, cube, video } = setup();
+  const restore = runtime.apply(); expect(cube.visible).toBe(false); restore?.(); expect(cube.visible).toBe(true);
+  for (let i = 0; i < 100; i++) { scroll = 1500; window.dispatchEvent(new Event('scroll')); }
+  expect(frames.size).toBe(1); tick(100); expect(video.currentTime).toBe(5);
+  Object.assign(video, { seeking: true }); scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(200);
+  scroll = 600; window.dispatchEvent(new Event('scroll')); tick(300); expect(video.currentTime).toBe(5);
+  Object.assign(video, { seeking: false }); video.dispatchEvent(new Event('seeked')); expect(video.currentTime).toBe(2);
+  runtime.preview(9); tick(400); expect(video.currentTime).toBe(9);
+  runtime.preview(null); tick(450); expect(video.currentTime).toBe(2);
+  runtime.dispose(); expect(frames.size).toBe(0); expect(video.hasAttribute('src')).toBe(false);
+  window.dispatchEvent(new Event('scroll')); expect(frames.size).toBe(0);
+  expect(document.querySelector<HTMLElement>('#start')!.style.height).toBe('');
+});
+it('does not recreate textures for settings edits, but disposes them for replacement and deletion', () => {
+  const { runtime, scene, config } = setup();
+  const mesh = scene.children.find(c => c instanceof THREE.Mesh && c.renderOrder === 100000) as THREE.Mesh;
+  const texture = (mesh.material as THREE.MeshBasicMaterial).map!; const dispose = vi.spyOn(texture, 'dispose');
+  runtime.set({ ...config, fit: 'contain' }); tick(); expect(videos).toHaveLength(1); expect(dispose).not.toHaveBeenCalled();
+  runtime.set({ ...config, src: '/next.mp4' }); tick(); expect(dispose).toHaveBeenCalledOnce(); expect(videos).toHaveLength(2);
+  runtime.set(null); expect(scene.children).toHaveLength(1); expect(runtime.active()).toBe(false); runtime.dispose();
+});
+it('releases heights when playback is disabled and recalculates at the current position on resize', () => {
+  const { runtime, video } = setup(); runtime.enable(false); expect(document.querySelector<HTMLElement>('#start')!.style.height).toBe('');
+  runtime.enable(true); scroll = 2100; window.dispatchEvent(new Event('resize')); tick(100); expect(video.currentTime).toBe(7);
+  expect(runtime.status().error).toBe(''); runtime.dispose();
+});
+it('ignores scrolling inside editor panels', () => {
+  const { runtime, video } = setup();
+  const editor = document.createElement('div'); editor.className = 'scene-editor'; document.body.append(editor);
+  scroll = 1000; editor.dispatchEvent(new Event('scroll')); expect(frames.size).toBe(0); expect(video.currentTime).toBe(0); runtime.dispose();
+});
+
+it('scrubs using the selected scroll container across component wrappers and resizes', () => {
+  const { runtime, config, video } = setup(); runtime.enable(false);
+  const start = document.querySelector<HTMLElement>('#start')!, end = document.querySelector<HTMLElement>('#end')!;
+  const scroller = start.closest('[data-component-scroll-zone]')!.parentElement!; scroller.id = 'scroll'; scroller.style.overflowY = 'auto';
+  Object.defineProperty(scroller, 'clientHeight', { value: 400 });
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({ top: 80 } as DOMRect);
+  for (const element of [start, end]) { const block = element.closest('[data-component-scroll-zone]')!; const wrapper = document.createElement('div'); block.replaceWith(wrapper); wrapper.append(block); }
+  let length = 3600;
+  vi.mocked(start.getBoundingClientRect).mockImplementation(() => ({ top: 80 - scroll } as DOMRect));
+  vi.mocked(end.getBoundingClientRect).mockImplementation(() => ({ top: 80 + length - scroll } as DOMRect));
+  runtime.set({ ...config, scrollContainer: '#scroll' }); runtime.enable(true); tick();
+  expect(runtime.status().error).toBe('');
+  scroll = 1800; scroller.dispatchEvent(new Event('scroll')); tick(100); expect(video.currentTime).toBe(5);
+  length = 4000; window.dispatchEvent(new Event('resize')); tick(200); expect(video.currentTime).toBe(4.5);
+  scroll = 800; scroller.dispatchEvent(new Event('scroll')); tick(300); expect(video.currentTime).toBe(2);
+  runtime.dispose(); expect(start.style.height).toBe('');
+});
+
+it.each([false, true])('smooths scroll in both directions, settles without new events and stops its frame loop (speed mode %s)', useScrollSpeed => {
+  const { runtime, video, config } = setup();
+  runtime.set({ ...config, smoothingMs: 300, useScrollSpeed }); tick();
+  scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(10000); tick(10016);
+  expect(video.currentTime).toBeGreaterThan(0); expect(video.currentTime).toBeLessThan(8);
+  const before = video.currentTime;
+  scroll = 0; window.dispatchEvent(new Event('scroll')); tick(10032);
+  expect(video.currentTime).toBeLessThan(before);
+  for (let now = 10048; now < 12000 && frames.size; now += 16) tick(now);
+  expect(runtime.status().target).toBe(0); expect(video.currentTime).toBeCloseTo(0, 1); expect(frames.size).toBe(0);
+  scroll = 3000; window.dispatchEvent(new Event('scroll')); tick(20000);
+  Object.assign(video, { seeking: true });
+  for (let now = 20016; now < 22000 && frames.size; now += 16) tick(now);
+  Object.assign(video, { seeking: false }); video.dispatchEvent(new Event('seeked'));
+  expect(video.currentTime).toBe(10); expect(frames.size).toBe(0);
+  runtime.preview(4); tick(22000); expect(video.currentTime).toBe(4);
+  runtime.preview(null); tick(22016); expect(video.currentTime).toBe(10);
+  scroll = 600; window.dispatchEvent(new Event('resize')); tick(22032); expect(video.currentTime).toBe(2);
+  scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(22048); expect(frames.size).toBe(1);
+  runtime.enable(false); expect(frames.size).toBe(0); runtime.dispose();
+});
+
+it('mounts the background on late viewport binding, releases it when disabled and restores it on re-enable', () => {
+  const { runtime, config } = setup(); runtime.enable(false);
+  const start = document.querySelector('#start')!;
+  const host = document.createElement('section'), canvas = document.createElement('canvas'); host.appendChild(canvas);
+  const track = start.closest('[data-component-scroll-zone]')!; track.parentElement!.insertBefore(host, track);
+  runtime.bind(canvas); runtime.enable(true); tick(); expect(canvas.closest('[data-scene-video-backdrop]')).not.toBeNull();
+  expect(host.style.position).toBe('absolute');
+  runtime.set({ ...config, enabled: false }); expect(canvas.parentElement).toBe(host);
+  expect(host.style.position).toBe(''); expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  runtime.set({ ...config, backdropClass: 'new-background' }); tick();
+  expect(canvas.parentElement).toHaveClass('new-background');
+  runtime.set(null); expect(canvas.parentElement).toBe(host); expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  runtime.dispose();
+});
+
+it.each([undefined, 2, 3])('limits actual page scrolling to configured %sx and releases the cap for preview and disabling', maxScrollVideoRate => {
+  const { runtime, video, config } = setup();
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(window, 'scrollTo').mockImplementation((options: ScrollToOptions | number) => { if (typeof options === 'object') scroll = options.top ?? scroll; });
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10000 });
+  runtime.set({ ...config, limitScrollToVideo: true, maxScrollVideoRate, smoothingMs: 1000 }); tick();
+  const wheel = new WheelEvent('wheel', { deltaY: 3000, cancelable: true }); window.dispatchEvent(wheel);
+  expect(wheel.defaultPrevented).toBe(true); tick(50);
+  expect(scroll).toBeCloseTo(15 * (maxScrollVideoRate ?? 1)); expect(video.currentTime).toBeCloseTo(.05 * (maxScrollVideoRate ?? 1));
+  runtime.preview(5); tick(100); expect(video.currentTime).toBe(5);
+  const previewWheel = new WheelEvent('wheel', { deltaY: 3000, cancelable: true }); window.dispatchEvent(previewWheel); expect(previewWheel.defaultPrevented).toBe(false);
+  runtime.preview(null); tick(150);
+  runtime.set({ ...config, limitScrollToVideo: false }); tick(200);
+  const released = new WheelEvent('wheel', { deltaY: 3000, cancelable: true }); window.dispatchEvent(released); expect(released.defaultPrevented).toBe(false);
+  runtime.dispose(); delete (document.documentElement as any).scrollHeight;
+});
+
+it('synchronizes inner content with decoded video time and restores neutral permanent zones when the video is deleted', () => {
+  const { runtime, video } = setup();
+  const section = document.querySelector('#start')!;
+  const viewport = section.parentElement as HTMLElement;
+  expect(viewport).toHaveAttribute('data-scene-video-window');
+  Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 1200 } });
+  video.currentTime = 5; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(200);
+  video.currentTime = 2; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(80);
+  runtime.set(null);
+  expect(document.querySelector('[data-scene-video-section]')).toBeNull();
+  expect(section.parentElement).not.toHaveAttribute('data-scene-video-window');
+  expect(section).toBeInTheDocument(); runtime.dispose();
+});
+
+it('updates accumulation live without leaving pending scroll when it is switched off', () => {
+  const { runtime, config } = setup();
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(window, 'scrollTo').mockImplementation((options: ScrollToOptions | number) => { if (typeof options === 'object') scroll = options.top ?? scroll; });
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10000 });
+  runtime.set({ ...config, limitScrollToVideo: true }); tick();
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 9000, cancelable: true })); tick(50);
+  expect(scroll).toBe(15);
+  runtime.set({ ...config, limitScrollToVideo: true, accumulateScroll: false }); tick(100);
+  expect(scroll).toBe(15);
+  vi.mocked(performance.now).mockReturnValue(100);
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 9000, cancelable: true })); tick(150);
+  expect(scroll).toBe(30); tick(200); tick(250); expect(scroll).toBe(30);
+  runtime.dispose(); delete (document.documentElement as any).scrollHeight;
+});
+
+it.each([.5, null])('applies per-segment limit %s instead of global and releases overrides with master switch', localRate => {
+  const { runtime, video, config } = setup();
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(window, 'scrollTo').mockImplementation((options: ScrollToOptions | number) => { if (typeof options === 'object') scroll = options.top ?? scroll; });
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10000 });
+  const settings = { ...config, maxScrollVideoRate: 3, limitScrollToVideo: true, anchors: config.anchors.map((a, i) => i ? a : { ...a, maxScrollVideoRate: localRate }) };
+  runtime.set(settings); tick();
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 1500, cancelable: true })); tick(50);
+  expect(scroll).toBeCloseTo(localRate === null ? 1500 : 7.5);
+  expect(video.currentTime).toBeCloseTo(localRate === null ? 5 : .025);
+  runtime.set({ ...settings, limitScrollToVideo: false }); tick(100);
+  const event = new WheelEvent('wheel', { deltaY: 1500, cancelable: true }); window.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  runtime.dispose(); delete (document.documentElement as any).scrollHeight;
+});
+
+it('stops a runtime seek at a reset anchor and resumes only with fresh scroll input', () => {
+  const { runtime, video, config } = setup();
+  runtime.enable(false);
+  const holder = document.createElement('div'); holder.innerHTML = '<section id="middle"></section>';
+  addComponentZoneFixtures(holder);
+  document.getElementById('end')!.closest('[data-component-scroll-zone]')!.before(holder.firstElementChild!);
+  vi.spyOn(document.getElementById('middle')!, 'getBoundingClientRect').mockImplementation(() => ({ top: 1500 - scroll } as DOMRect));
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(window, 'scrollTo').mockImplementation((options: ScrollToOptions | number) => { if (typeof options === 'object') scroll = options.top ?? scroll; });
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10000 });
+  runtime.set({ ...config, limitScrollToVideo: true, anchors: [
+    { ...config.anchors[0], maxScrollVideoRate: null },
+    { id: 'middle', name: 'Middle', time: 5, selector: '#middle', hold: 0, maxScrollVideoRate: null, accumulateScroll: false, resetScrollOnEnter: true },
+    config.anchors[1],
+  ] }); runtime.enable(true); tick();
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 9000, cancelable: true })); tick(50);
+  expect(scroll).toBe(1500); expect(video.currentTime).toBe(5);
+  tick(500); expect(scroll).toBe(1500);
+  vi.mocked(performance.now).mockReturnValue(500);
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 9000, cancelable: true })); tick(550);
+  expect(scroll).toBe(3000); expect(video.currentTime).toBe(10);
+  runtime.dispose(); delete (document.documentElement as any).scrollHeight;
+});

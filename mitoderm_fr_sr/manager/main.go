@@ -20,6 +20,7 @@ import (
 	"mitoderm.local/service/internal/componentscene"
 	"mitoderm.local/service/internal/componenttextlighting"
 	"mitoderm.local/service/internal/routing"
+
 	// JWT и локальное хранилище пользователей.
 	"mitoderm.local/service/internal/auth"
 	// Импорт: Разбор Host и порта.
@@ -94,6 +95,7 @@ func main() {
 	// Контекст версии доступен только авторизованному локальному редактору.
 	mux.Handle("/api/components/agent-context", localAgentOnly(authorization.RequireEditor(contextHandler)))
 	mux.Handle("/api/components/scene", localAgentOnly(authorization.RequireEditor(componentscene.NewHandler(workspace))))
+	mux.Handle("/api/components/scene/video", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(componentscene.NewHandler(workspace).UploadVideo))))
 	mux.Handle("/api/components/lighting", localAgentOnly(authorization.RequireEditor(componentlighting.NewHandler(workspace))))
 	mux.Handle("/api/components/text-lighting", localAgentOnly(authorization.RequireEditor(componenttextlighting.NewHandler(workspace))))
 	// Редактирование карты использует ту же JWT-защиту, что инструменты компонентов.
@@ -109,8 +111,8 @@ func main() {
 	mux.Handle("/api/components/versions/prepare", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.PrepareVersionHTTP))))
 	mux.Handle("/api/components/rename", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.RenameHTTP))))
 	mux.Handle("/api/components/delete", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.DeleteHTTP))))
-	// Запросы агента требуют локального адреса и действующего JWT редактора.
-	mux.Handle("/api/agent/", localAgentOnly(authorization.RequireEditor(codex)))
+	// Запросы агента требуют локального адреса, действующего JWT редактора и JSON в POST.
+	mux.Handle("/api/agent/", localAgentOnly(requiredJSON(authorization.RequireEditor(codex))))
 
 	// Начинает регистрацию HTTP-обработчика; ниже переданы метод/путь и функция.
 	mux.Handle(
@@ -225,49 +227,41 @@ func validateFrontend(path string) (string, error) {
 	return absolute, err
 }
 
-// localAgentOnly — Оборачивает маршруты агента локальной проверкой HTTP-запроса.
-func localAgentOnly(next http.Handler) http.Handler {
-	// Возвращает HTTP middleware: функцию, которая проверит запрос перед вызовом следующего обработчика.
+// requiredJSON ограничивает POST-/agent маршруты JSON-данными. Для бинарных uploads
+// этот фильтр не применяется, чтобы обработчик мог читать application/octet-stream.
+func requiredJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Разделяет Host на имя и порт. Порт для этой проверки не нужен и помещается в _.
-		host, _, err := net.SplitHostPort(r.Host)
-		// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
-		if err != nil {
-			// Если Host не удалось разделить, проверяет его как целую строку.
-			host = r.Host
-		}
-		// Разрешает только имена/адреса локального интерфейса; неизвестный Host отклоняется.
-		if host != "localhost" && host != "127.0.0.1" && host != "::1" {
-			// Отправляет клиенту ошибку:  "Local host required", 403. Последующий return прекращает обработку.
-			http.Error(w, "Local host required", 403)
+		if r.Method == http.MethodPost && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			http.Error(w, "JSON required", http.StatusUnsupportedMediaType)
 			return
 		}
-		// Получает origin страницы, отправившей запрос; у терминального клиента заголовок может отсутствовать.
+		next.ServeHTTP(w, r)
+	})
+}
+
+// localAgentOnly — проверяет, что запрос пришёл с локального host/origin.
+func localAgentOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = r.Host
+		}
+		if host != "localhost" && host != "127.0.0.1" && host != "::1" {
+			http.Error(w, "Local host required", http.StatusForbidden)
+			return
+		}
 		origin := r.Header.Get("Origin")
-		// Проверяет Origin только когда клиент его прислал.
 		if origin != "" {
-			// Разбирает Origin как URL, отдельно получая схему и hostname.
 			u, err := url.Parse(origin)
-			// Отклоняет невалидный URL, неподходящую схему или внешний hostname. Это локальный фильтр, не авторизация пользователей.
 			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" && u.Hostname() != "::1") {
-				// Отправляет клиенту ошибку:  "Local origin required", 403. Последующий return прекращает обработку.
-				http.Error(w, "Local origin required", 403)
+				http.Error(w, "Local origin required", http.StatusForbidden)
 				return
 			}
 		}
-		// Отклоняет запрос, который браузер пометил как пришедший с другого сайта.
 		if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-			// Отправляет клиенту ошибку:  "Cross-site request denied", 403. Последующий return прекращает обработку.
-			http.Error(w, "Cross-site request denied", 403)
+			http.Error(w, "Cross-site request denied", http.StatusForbidden)
 			return
 		}
-		// Требует JSON у POST агента. Обычная HTML-форма с text/plain этот фильтр не пройдёт.
-		if r.Method == "POST" && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-			// Отправляет клиенту ошибку:  "JSON required", 415. Последующий return прекращает обработку.
-			http.Error(w, "JSON required", 415)
-			return
-		}
-		// После проверок передаёт запрос настоящему обработчику агента.
 		next.ServeHTTP(w, r)
 	})
 }

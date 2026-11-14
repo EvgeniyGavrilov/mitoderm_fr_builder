@@ -23,6 +23,7 @@ export function LoginOverlay() {
 
   useEffect(() => {
     const open = (event: Event) => {
+      event.preventDefault(); // Acknowledge ownership of this login request.
       const next = (event as CustomEvent<LoginRequest>).detail;
       current.current = next;
       setError(next.message);

@@ -25,6 +25,12 @@
     "props": {}
   },
   {
+    "componentId": "component_3bbf792d5047c55b2f236cff71406d2d",
+    "key": "component_3bbf792d5047c55b2f236cff71406d2d",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "ProductHighlights",
     "dataSource": "highlights",
     "key": "highlights",
@@ -58,5 +64,11 @@
     "props": {
       "id": "exocell-mask-why"
     }
+  },
+  {
+    "componentId": "component_e78c88f39586af327b67abeeb0720437",
+    "key": "component_e78c88f39586af327b67abeeb0720437",
+    "label": "Новая секция",
+    "props": {}
   }
 ]

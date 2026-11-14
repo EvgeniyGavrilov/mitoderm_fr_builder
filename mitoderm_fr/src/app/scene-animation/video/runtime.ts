@@ -1,0 +1,151 @@
+import * as THREE from 'three';
+import { isSceneEditorScroll } from '../scrollAnchors';
+import type { SceneSource } from '../objectSchema';
+import { resolveVideoURL } from './media';
+import { advanceFromScroll, parseVideo, timeAtDistance, type SceneVideo } from './model';
+import { controlVideoLayout } from './layout';
+import { createVideoScrollLimit } from './scrollLimit';
+import { smoothVideoTime } from './smoothing';
+
+export interface VideoStatus { time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
+/** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
+export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
+  let config: SceneVideo | null = null, source: SceneSource | undefined, canvas: HTMLCanvasElement | undefined;
+  let video: HTMLVideoElement | undefined, texture: THREE.VideoTexture | undefined;
+  let mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | undefined;
+  let layout: ReturnType<typeof controlVideoLayout> | undefined;
+  let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
+  let frame = 0, disposed = false, enabled = true, layoutDirty = true, layoutError = '', mediaError = '', warning = '';
+  let preview: number | null = null, playing = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
+  let smoothingNow: number | null = null;
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach(fn => fn());
+  const schedule = () => { if (!disposed && !frame && active()) frame = requestAnimationFrame(update); };
+  const resized = () => { layoutDirty = true; schedule(); };
+  const active = () => !!config?.enabled && enabled;
+  const scroll = (e: Event) => { if (active() && !isSceneEditorScroll(e) && !(e.target instanceof Element && e.target.hasAttribute('data-scene-video-window'))) schedule(); };
+  function clearLayout() { scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; }
+  function seek() {
+    if (!video || video.readyState < 1 || video.seeking || playing) return;
+    const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target));
+    if (Math.abs(video.currentTime - clamped) > .008) video.currentTime = clamped;
+  }
+  function stop() { playing = false; video?.pause(); }
+  function update(now: number) {
+    frame = 0; if (disposed || !active() || !config || !video) return;
+    const snapToScroll = layoutDirty || previousDistance === null;
+    let catchingUp = false;
+    if (layoutDirty) {
+      layoutDirty = false;
+      try {
+        if (layout && (!layout.valid || layout.blocks.some(block => !block.isConnected))) { clearLayout(); }
+        if (!layout) layout = controlVideoLayout(config, resized, canvas);
+        warning = layout.refresh(); layoutError = ''; scrollLimit?.reset();
+      } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
+    }
+    if (config.limitScrollToVideo && layout && preview === null && !mediaError && !layoutError && video.readyState >= 1) {
+      scrollLimit ??= createVideoScrollLimit(layout.scrollDriver, schedule, config.maxScrollVideoRate ?? 1, config.accumulateScroll ?? true);
+    } else if (scrollLimit) { scrollLimit.dispose(); scrollLimit = undefined; }
+    const limiting = scrollLimit?.tick(now) ?? false;
+    if (preview !== null) { target = preview; rate = 0; }
+    else if (layout) {
+      const distance = layout.distance();
+      const sample = config.useScrollSpeed && previousDistance !== null ? advanceFromScroll(config, previousDistance, distance, now - previousNow) : { time: timeAtDistance(config, distance), rate: 0 };
+      target = snapToScroll || config.limitScrollToVideo ? sample.time : smoothVideoTime(target, sample.time, smoothingNow === null ? 0 : now - smoothingNow, config.smoothingMs ?? 0);
+      catchingUp = target !== sample.time;
+      rate = sample.rate; previousDistance = distance; previousNow = now;
+    }
+    if (playing) {
+      if (video.currentTime >= config.end) { stop(); preview = config.end; target = config.end; }
+      else { target = video.currentTime; preview = target; schedule(); }
+    }
+    layout?.updateBackdrop(preview !== null);
+    if (video.readyState >= 2 && !video.seeking) layout?.syncContent(video.currentTime);
+    seek(); updateFit(); if (playing) wake(); notify();
+    // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
+    smoothingNow = catchingUp ? now : null;
+    if (catchingUp || limiting || rate !== 0) schedule();
+  }
+  function updateFit() {
+    if (!texture || !video || !canvas || !config) return;
+    const displayAspect = (canvas.clientWidth || canvas.width || 1) / (canvas.clientHeight || canvas.height || 1);
+    const videoAspect = (video.videoWidth || 1) / (video.videoHeight || 1), ratio = displayAspect / videoAspect;
+    if (config.fit === 'cover') { mesh!.scale.set(1, 1, 1); texture.repeat.set(Math.min(1, ratio), Math.min(1, 1 / ratio)); }
+    else { mesh!.scale.set(Math.min(1, 1 / ratio), Math.min(1, ratio), 1); texture.repeat.set(1, 1); }
+    texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);
+  }
+  const ready = () => { mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule(); };
+  const decoded = () => { if (video) layout?.syncContent(video.currentTime); if (texture) texture.needsUpdate = true; seek(); wake(); notify(); };
+  const failed = () => { mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify(); };
+  function disposeMedia() {
+    if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); }
+    texture?.dispose(); mesh?.geometry.dispose(); mesh?.material.dispose(); mesh?.removeFromParent(); mesh = undefined; texture = undefined; video = undefined;
+  }
+  function load() {
+    disposeMedia(); mediaError = ''; if (!config) return;
+    try {
+      const src = resolveVideoURL(config.src, source);
+      video = document.createElement('video'); video.crossOrigin = 'anonymous'; video.preload = 'auto'; video.muted = true; video.playsInline = true;
+      video.addEventListener('loadedmetadata', ready); video.addEventListener('loadeddata', decoded); video.addEventListener('seeked', decoded); video.addEventListener('error', failed);
+      texture = new THREE.VideoTexture(video); texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.MeshBasicMaterial({ map: texture, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+      // Screen-aligned plane: the scene's camera position and animations cannot move the video.
+      material.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', 'gl_Position = vec4(position.xy * vec2(modelMatrix[0][0], modelMatrix[1][1]), 0.0, 1.0);'); };
+      material.customProgramCacheKey = () => 'scene-video-screen-plane-v1';
+      mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); mesh.frustumCulled = false; mesh.renderOrder = 100000; mesh.visible = false; scene.add(mesh);
+      video.src = src; video.load();
+    } catch (error) { mediaError = String(error); }
+  }
+  let canvasObserver: ResizeObserver | undefined, mutation: MutationObserver | undefined, connected = false;
+  function disconnect() {
+    connected = false; canvasObserver?.disconnect(); mutation?.disconnect();
+    window.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', resized);
+    cancelAnimationFrame(frame); frame = 0; smoothingNow = null;
+  }
+  function connect() {
+    disconnect(); if (!active()) return; connected = true;
+    window.addEventListener('scroll', scroll, true); window.addEventListener('resize', resized);
+    if (canvas && typeof ResizeObserver !== 'undefined') { canvasObserver = new ResizeObserver(resized); canvasObserver.observe(canvas); }
+    if (typeof MutationObserver !== 'undefined') {
+      mutation = new MutationObserver(records => {
+        if (records.some(r => !(r.target instanceof Element && r.target.closest('.scene-editor,[data-editor-tools],[data-scene-video-backdrop]')) && [...r.addedNodes, ...r.removedNodes].some(n => n instanceof Element && !n.matches('.scene-editor,[data-editor-tools],[data-scene-video-backdrop]')))) resized();
+      });
+      mutation.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  return {
+    active,
+    get: () => config ? structuredClone(config) : null,
+    status: (): VideoStatus => ({ time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning }),
+    subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    bind(next: HTMLCanvasElement) { if (canvas !== next) { clearLayout(); } canvas = next; if (active()) { connect(); resized(); } },
+    source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },
+    set(next: SceneVideo | null) {
+      const checked = next ? parseVideo(next) : null, reload = checked?.src !== config?.src;
+      stop(); smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0;
+      clearLayout(); layoutDirty = true; layoutError = ''; warning = '';
+      if (reload) load();
+      if (!checked) disposeMedia();
+      if (active() !== connected) connect();
+      schedule(); wake(); notify();
+    },
+    enable(value: boolean) {
+      if (enabled === value) return; enabled = value;
+      if (!enabled) { stop(); clearLayout(); disconnect(); } else { connect(); resized(); }
+    },
+    preview(time: number | null) { scrollLimit?.dispose(); scrollLimit = undefined; stop(); smoothingNow = null; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },
+    async play() {
+      if (!video || !config || !active()) return;
+      if (video.currentTime >= config.end) video.currentTime = config.start;
+      scrollLimit?.dispose(); scrollLimit = undefined; preview = video.currentTime; playing = true;
+      try { await video.play(); schedule(); } catch { playing = false; mediaError = 'Браузер не разрешил воспроизведение. Нажмите Play ещё раз.'; notify(); }
+    },
+    apply(): (() => void) | undefined {
+      if (!active() || !mesh) return;
+      updateFit(); const saved = scene.children.map(child => [child, child.visible] as const), background = scene.background;
+      scene.children.forEach(child => { child.visible = child === mesh; }); scene.background = new THREE.Color(0x000000);
+      return () => { saved.forEach(([child, visible]) => { child.visible = visible; }); scene.background = background; };
+    },
+    dispose() { disposed = true; disconnect(); clearLayout(); disposeMedia(); listeners.clear(); },
+  };
+}

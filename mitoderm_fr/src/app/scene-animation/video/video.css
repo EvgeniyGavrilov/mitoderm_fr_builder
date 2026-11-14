@@ -1,0 +1,22 @@
+.scene-video, .scene-video__add > div { display: grid; gap: 12px; }
+.scene-video__add { padding: 8px 0; border-bottom: 1px solid #ffffff18; }
+.scene-video__add button, .scene-video__anchor button { display: inline-flex; align-items: center; gap: 6px; }
+.scene-video__add > div { padding-top: 10px; }
+.scene-video small { color: #a9bdca; line-height: 1.5; }
+.scene-video__row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.scene-video__row > label { flex: 1; min-width: 120px; }
+.scene-video__anchor { display: grid; gap: 10px; border: 1px solid #ffffff20; border-radius: 10px; padding: 14px; }
+.scene-video__selector { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.scene-video__selector label { flex: 1; min-width: 150px; }
+.scene-video [role=alert] { color: #ffc198; }
+.scene-video__anchors, .scene-video__anchor-body, .scene-video__settings-body { display: grid; gap: 12px; }
+.scene-video__anchor { display: block; padding: 0; }
+.scene-video__anchor summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; cursor: pointer; }
+.scene-video__anchor[open] { border-color: #62c6b2; }
+.scene-video__anchor-body { padding: 0 12px 12px; }
+.scene-video__settings-body { padding: 12px 0; }
+.scene-video__timeline { min-width: 0; }
+.scene-video__timeline > label { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 11px; }
+.scene-editor .scene-video__timeline > label input { width: 90px; }
+.scene-video__duration { margin-top: 20px; white-space: nowrap; font-size: 11px; font-variant-numeric: tabular-nums; }
+.scene-video__timeline .scene-v2__frame-tick { pointer-events: auto; cursor: pointer; }

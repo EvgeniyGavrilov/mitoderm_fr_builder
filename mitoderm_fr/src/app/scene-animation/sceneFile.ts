@@ -7,7 +7,7 @@ import { TimelinePlayer } from './v2/runtime';
 
 export function sceneSnapshot(api: SceneEditorAPI | undefined, draft: SceneRevision): SceneRevision {
   const objectSettings = Object.fromEntries((api?.objects() ?? []).filter(object => object.fields?.length).map(object => [object.id, api?.readSettings?.(object.id) ?? {}]));
-  return { ...draft, objects: api?.addedObjects?.() ?? draft.objects, hierarchy: api?.hierarchy?.() ?? draft.hierarchy,
+  return { ...draft, ...(api?.video ? { video: api.video() } : {}), objects: api?.addedObjects?.() ?? draft.objects, hierarchy: api?.hierarchy?.() ?? draft.hierarchy,
     cameraViews: api?.cameraViews?.() ?? draft.cameraViews, objectSettings: api ? objectSettings : draft.objectSettings };
 }
 export function mergeSceneFile(original: unknown, revision: SceneRevision): unknown {
@@ -24,7 +24,9 @@ export async function saveSceneFile(source: SceneSource, document: unknown, expe
   if (!response.ok) throw new Error(response.status === 409 ? 'Файл изменился. Экспортируйте свои правки и обновите страницу перед сохранением.' : `Не удалось сохранить scene.json (${response.status}).`);
   return (await response.json()).document;
 }
-export function applySceneFile(api: SceneEditorAPI, revision: SceneRevision) {
+export function applySceneFile(api: SceneEditorAPI, revision: SceneRevision, source?: SceneSource) {
+  if (source) api.setVideoSource?.(source);
+  api.setVideo?.(revision.video ?? null);
   for (const object of revision.objects) api.addObject?.(object);
   if (revision.hierarchy) api.restoreHierarchy?.(revision.hierarchy);
   for (const [id, settings] of Object.entries(revision.objectSettings ?? {})) api.writeSettings?.(id, settings);

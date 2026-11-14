@@ -1,0 +1,8 @@
+.vtech-packaging-scene {
+  position: relative;
+  width: 100%;
+  min-height: 420px;
+  background: var(--mito-ink);
+}
+.vtech-packaging-scene canvas { display: block; max-width: 100%; }
+.vtech-packaging-scene p { padding: 1rem; color: var(--mito-paper); }

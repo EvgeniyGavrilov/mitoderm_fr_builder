@@ -1,3 +1,4 @@
+import { componentLayoutRoots } from '@app/component-layout/ComponentLayout';
 import { createContext, useContext, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 const Scope = createContext('site');
@@ -14,7 +15,7 @@ function tokens(element: Element, attribute: string, token: string, add: boolean
   if (value) { if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value); }
   else element.removeAttribute(attribute);
 }
-/** Marks existing roots; never inserts a layout wrapper around flex/grid children. */
+/** Marks content roots through neutral component zones, preserving existing selectors. */
 export function ComponentAnchors({ componentId, identity, children }: { componentId: string; identity?: string; children: ReactNode }) {
   const parent = useContext(Scope), instance = useId();
   const scope = `${parent}/${componentId}/${identity ?? 'singleton'}`;
@@ -25,10 +26,12 @@ export function ComponentAnchors({ componentId, identity, children }: { componen
       const current = new Map<Element, string>();
       let node = start.current?.nextElementSibling, index = 0;
       while (node && node !== end.current) {
-        if (!node.hasAttribute('data-scene-boundary') && !node.hasAttribute('hidden') && !node.hasAttribute('data-editor-tools')) {
-          const item = node.getAttribute('data-scene-item');
-          const token = anchorToken(`${scope}/${item ? `item:${item}` : `root:${index}`}`);
-          current.set(node, token); index++;
+        for (const root of componentLayoutRoots(node)) {
+          if (!root.hasAttribute('data-scene-boundary') && !root.hasAttribute('hidden') && !root.hasAttribute('data-editor-tools')) {
+            const item = root.getAttribute('data-scene-item');
+            const token = anchorToken(`${scope}/${item ? `item:${item}` : `root:${index}`}`);
+            current.set(root, token); index++;
+          }
         }
         node = node.nextElementSibling;
       }
@@ -45,8 +48,11 @@ export function ComponentAnchors({ componentId, identity, children }: { componen
       marked.clear(); current.forEach((token, element) => marked.set(element, token));
     };
     sync();
-    const observer = new MutationObserver(sync);
-    if (start.current?.parentNode) observer.observe(start.current.parentNode, { childList: true });
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.target === start.current?.parentNode ||
+        record.target instanceof Element && record.target.matches('[data-component-scroll-zone], [data-component-content-zone]'))) sync();
+    });
+    if (start.current?.parentNode) observer.observe(start.current.parentNode, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       for (const [element, token] of marked) {

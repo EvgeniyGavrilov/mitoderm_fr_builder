@@ -1,15 +1,16 @@
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown, FolderTree } from "lucide-react";
+import { ChevronDown, FolderTree, Plus } from "lucide-react";
 import { Link } from "react-router";
 import type { RouteTreeNode } from "./model";
 
 // Карточка управления и ветка дерева раскрываются независимо; маршруты не меняются.
-export function RouteCard({ node, page, version, treeInitiallyExpanded, editing, controls, children, onNavigate }: {
+export function RouteCard({ node, page, version, treeInitiallyExpanded, editing, canCreateChildren, controls, children, onNavigate }: {
   node: RouteTreeNode;
   page?: RouteTreeNode;
   version?: string;
   treeInitiallyExpanded: boolean;
   editing: boolean;
+  canCreateChildren?: boolean;
   controls: ReactNode;
   children: ReactNode;
   onNavigate: () => void;
@@ -35,6 +36,13 @@ export function RouteCard({ node, page, version, treeInitiallyExpanded, editing,
             : <span className="routing-map-url" dir="ltr">{node.url}</span>}
         </span>
         {page?.pageId && <span className="routing-map-card-preview">{page.pageId}{version && <span className="routing-map-version">{version}</span>}</span>}
+        {canCreateChildren && <button type="button" className="routing-map-edit focus-ring" aria-label={`Добавить subpath к ${node.id}`} title="Добавить вложенный маршрут" onClick={event => {
+          event.stopPropagation(); setTreeExpanded(true);
+          requestAnimationFrame(() => {
+            const field = document.getElementById(treeId)?.querySelector<HTMLInputElement>(':scope > ul > .routing-map-create-slot input');
+            field?.scrollIntoView?.({ block: 'nearest' }); field?.focus({ preventScroll: true });
+          });
+        }}><Plus size={16} aria-hidden="true" /></button>}
         {children && <button type="button" className="routing-map-tree-toggle focus-ring"
           aria-label={`Дочерние пути ${node.id}`} aria-expanded={treeExpanded} aria-controls={treeId}
           onClick={event => { event.stopPropagation(); setTreeExpanded(previous => !previous); }}>

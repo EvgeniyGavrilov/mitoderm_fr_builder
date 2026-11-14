@@ -11,6 +11,7 @@ import { VersionControl } from "./VersionControl";
 import { VersionControlOverlay } from "./VersionControlOverlay";
 import { EditingAvailabilityProvider } from "./EditingContext";
 import { ComponentAnchors, componentEntity } from "@app/scene-animation/anchors/ComponentAnchors";
+import { ComponentScrollZones } from '@app/component-layout/ComponentLayout';
 
 export type ComponentVersion<P extends object> = { Component: ComponentType<P>; dictionary?: Dictionary };
 export type VersionedOptions = { showVersionControl?: boolean; showEditControl?: boolean };
@@ -62,7 +63,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
     </VersionControlOverlay>
   ) : implementation;
   const anchorIdentity = placement ? `${placement.sourceFile}#${placement.blockKey}` : sceneKey ?? componentEntity(componentProps);
-  return <ComponentAnchors componentId={id} identity={anchorIdentity}>{content}</ComponentAnchors>;
+  return <ComponentAnchors componentId={id} identity={anchorIdentity}><ComponentScrollZones>{content}</ComponentScrollZones></ComponentAnchors>;
 }
 
 /** Lazy definitions avoid initialization cycles between components and i18n. */

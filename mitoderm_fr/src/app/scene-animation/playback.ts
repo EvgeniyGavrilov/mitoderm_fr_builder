@@ -9,4 +9,6 @@ export interface ScenePlayback {
   setProgress(name: string, progress: number): void;
   reset(): void;
   isRunning(now: number): boolean;
+  /** Omit for legacy players that need every page scroll notification. */
+  usesScroll?(): boolean;
 }

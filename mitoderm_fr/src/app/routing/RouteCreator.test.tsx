@@ -1,0 +1,40 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { RouteCreator } from './RouteCreator';
+import { buildRouteTree } from './model';
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+const routes = [{ id: 'products', label: 'Products', path: 'product', pageId: 'Home' }];
+const parent = buildRouteTree(routes)[0];
+it('creates a relative route from a preset only after the server confirms and retains the form on failure', async () => {
+  let complete!: (response: Response) => void;
+  const fetch = vi.fn((_url: string, init?: RequestInit) => init?.method === 'POST' ? new Promise<Response>(resolve => { complete = resolve; }) : Promise.resolve(new Response(JSON.stringify({ revision: 'r1', routes }))));
+  vi.stubGlobal('fetch', fetch); const saved = vi.fn();
+  render(<RouteCreator parent={parent} onSaved={saved} />);
+  const pathPattern = screen.getByLabelText('Новый путь').getAttribute('pattern')!;
+  const namePattern = screen.getByLabelText('Имя новой страницы').getAttribute('pattern')!;
+  expect(new RegExp(`^(?:${pathPattern})$`, 'v').test('test-product')).toBe(true);
+  expect(new RegExp(`^(?:${namePattern})$`, 'v').test('Product-Test')).toBe(true);
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Новый путь'), { target: { value: 'test-mask' } });
+  fireEvent.change(screen.getByLabelText('Имя новой страницы'), { target: { value: 'ProductTest' } });
+  expect(screen.getByText('/product/test-mask')).toBeInTheDocument();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Создать маршрут и страницу' })));
+  expect(saved).not.toHaveBeenCalled();
+  const request = JSON.parse(fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body as string);
+  expect(request).toEqual({ parentId: 'products', path: 'test-mask', pageName: 'ProductTest', preset: 'page', expectedRevision: 'r1' });
+  await act(async () => complete(new Response('URL already exists', { status: 409 })));
+  expect(screen.getByRole('alert')).toHaveTextContent('URL already exists'); expect(screen.getByLabelText('Новый путь')).toHaveValue('test-mask');
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Создать маршрут и страницу' })));
+  const result = [...routes, { id: 'new', path: 'test-mask', pageId: 'ProductTest', label: 'ProductTest' }];
+  await act(async () => complete(new Response(JSON.stringify({ routes: result, routeId: 'new', pageId: 'ProductTest' }), { status: 201 })));
+  expect(saved).toHaveBeenCalledWith(result); expect(screen.getByLabelText('Новый путь')).toHaveValue('');
+});
+it('does not create under a parent whose URL changed while the form was being filled', async () => {
+  const fetch = vi.fn(async () => new Response(JSON.stringify({ revision: 'r2', routes: [{ ...routes[0], path: 'renamed' }] })));
+  vi.stubGlobal('fetch', fetch); render(<RouteCreator parent={parent} onSaved={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('Новый путь'), { target: { value: 'test' } });
+  fireEvent.change(screen.getByLabelText('Имя новой страницы'), { target: { value: 'Test' } });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Создать маршрут и страницу' })));
+  expect(fetch).toHaveBeenCalledTimes(1); expect(screen.getByRole('alert')).toHaveTextContent('Родительский путь изменился');
+});

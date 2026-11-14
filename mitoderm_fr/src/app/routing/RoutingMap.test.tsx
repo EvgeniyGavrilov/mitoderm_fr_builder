@@ -10,6 +10,21 @@ const auth = vi.hoisted(() => ({ authenticated: true }));
 vi.mock("@app/auth/useEditorAuthenticated", () => ({ useEditorAuthenticated: () => auth.authenticated }));
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); auth.authenticated = true; });
 
+it("offers an empty creator at every expandable level and focuses it from the plus button", async () => {
+  const user = userEvent.setup(); const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+  render(<MemoryRouter><RoutingMap /></MemoryRouter>);
+  await user.click(screen.getByRole('button', { name: 'Открыть карту страниц' }));
+  expect(screen.getByRole('form', { name: 'Создать маршрут: root' })).toBeInTheDocument();
+  expect(screen.getByRole('form', { name: 'Создать маршрут: site' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Добавить subpath к products' }));
+  const products = screen.getByRole('form', { name: 'Создать маршрут: products' });
+  await vi.waitFor(() => expect(within(products).getByLabelText('Новый путь')).toHaveFocus());
+  await user.click(screen.getByRole('button', { name: 'Добавить subpath к product-exocell-mask' }));
+  expect(screen.getByRole('form', { name: 'Создать маршрут: product-exocell-mask' })).toBeInTheDocument();
+  expect(screen.queryByRole('form', { name: 'Создать маршрут: products-index' })).not.toBeInTheDocument();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it("opens a full-screen map, displays nested pages and highlights the active route", async () => {
   const user = userEvent.setup();
   render(<MemoryRouter><RoutingMap activeRouteId="specialist-detail" /></MemoryRouter>);
@@ -165,7 +180,7 @@ it("makes path the parent row and shows its assigned Page separately with its ve
   const pageSlot = route.querySelector(":scope > .routing-map-card-body > .routing-map-page")! as HTMLElement;
   expect(within(pageSlot).getByRole("link",{name:"Journal"})).toHaveAttribute("href","/journal");
   expect(within(pageSlot).getByText("v1")).toBeInTheDocument();
-  expect(within(route).getByRole("button",{name:"Добавить subpath к journal"})).toBeDisabled();
+  expect(within(route).getByRole("button",{name:"Добавить subpath к journal"})).toBeEnabled();
 });
 
 it("exposes page tools without sending requests until the user chooses an action", async () => {
@@ -234,7 +249,7 @@ it("toggles the child tree with the arrow independently of the edit card", async
   await user.click(arrow);
   expect(screen.getByRole("button", { name: "Управление path article-detail" })).toBeInTheDocument();
   expect(card).toHaveAttribute("aria-expanded", "true");
-  expect(screen.queryByRole("button", { name: "Дочерние пути events" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Дочерние пути events" })).toHaveAttribute("aria-expanded", "false");
 });
 
 it("navigates by the URL link without opening the edit card", async () => {

@@ -1,4 +1,5 @@
-import { Pencil, Plus } from "lucide-react";
+import { RouteCreator } from "./RouteCreator";
+import { Pencil } from "lucide-react";
 import { RouteCard } from "./RouteCard";
 import { RouteEditor } from "./RouteEditor";
 import { RoutePageSlot } from "./RoutePageSlot";
@@ -6,6 +7,7 @@ import type { RouteDefinition, RouteTreeNode } from "./model";
 
 type Props = {
   nodes: readonly RouteTreeNode[];
+  parent?: RouteTreeNode;
   activeRouteId?: string;
   versions: Record<string, string>;
   onNavigate: () => void;
@@ -37,6 +39,7 @@ export function RouteBranch(props: Props) {
           <RouteCard node={node} page={page} version={page?.pageId ? page.version ?? versions[page.pageId] : undefined}
             onNavigate={onNavigate}
             editing={editingId === node.id}
+            canCreateChildren={!node.index && node.path !== "*"}
             treeInitiallyExpanded={Boolean(node.layoutId) || containsRoute(children, activeRouteId)}
             controls={<>
             <div className="routing-map-path-actions">
@@ -44,21 +47,19 @@ export function RouteBranch(props: Props) {
                 onClick={() => onEdit(node.id)} disabled={Boolean(node.layoutId)} title={node.layoutId ? "Путь layout фиксирован" : "Изменить path"}>
                 <Pencil size={16} aria-hidden="true" />
               </button>
-              <button type="button" className="routing-map-edit focus-ring" aria-label={`Добавить subpath к ${node.id}`}
-                disabled title="Добавление subpath — следующий этап">
-                <Plus size={16} aria-hidden="true" />
-              </button>
+
             </div>
           {editingId === node.id && <RouteEditor key={node.id} node={node} onLoaded={onLoaded} onSaved={onSaved} onCancel={() => onEdit(null)} />}
           {node.layoutId && <div className="routing-map-layout"><span>Layout</span><strong>{node.layoutId}</strong></div>}
           {page && <RoutePageSlot node={page} version={page.pageId ? page.version ?? versions[page.pageId] : undefined} onNavigate={onNavigate} />}
             </>}
           >
-            {children.length > 0 && <RouteBranch {...props} nodes={children} />}
+            {!node.index && node.path !== "*" && <RouteBranch {...props} nodes={children} parent={node} />}
           </RouteCard>
         </li>
       );
       })}
+      <li className="routing-map-create-slot"><RouteCreator parent={props.parent} onSaved={onSaved} /></li>
     </ul>
   );
 }

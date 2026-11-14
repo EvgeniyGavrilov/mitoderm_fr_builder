@@ -8,7 +8,7 @@ export interface EditorExtensions {
   sceneId?: string;
   versionControl?: ReactNode;
   renderObjectSettings?: (id: string) => ReactNode;
-  objectContext?: (id: string) => Pick<SceneObjectReference, 'settings' | 'definition'>;
+  objectContext?: (id: string) => Pick<SceneObjectReference, 'settings' | 'definition' | 'video'>;
 }
 export const EditorExtensionsContext = createContext<EditorExtensions>({});
 export const useEditorExtensions = () => useContext(EditorExtensionsContext);

@@ -135,10 +135,31 @@
           },
           {
             "edge": "start",
+            "id": "fc56e465-0c2f-4304-abd0-e656c6c269de",
+            "name": "MaskTechnology",
+            "selector": "#exocell-mask-technology",
+            "viewport": 0
+          },
+          {
+            "edge": "start",
+            "id": "dc9aee3b-ff30-457d-a2da-d7eb0220d8aa",
+            "name": "MaskWhy",
+            "selector": "#exocell-mask-why",
+            "viewport": 0
+          },
+          {
+            "edge": "start",
+            "id": "6a237dc7-6cf9-4fa0-9d1f-c914ca8d46e9",
+            "name": "MaskSpacer",
+            "selector": "#exocell-mask-spacer",
+            "viewport": 0
+          },
+          {
+            "edge": "end",
             "id": "footer",
             "name": "Footer",
             "selector": "footer[data-version]",
-            "viewport": 1
+            "viewport": 0
           }
         ],
         "objects": {
@@ -286,36 +307,6 @@
                   "ry": 0,
                   "rz": 0,
                   "x": 0,
-                  "y": 1.6,
-                  "z": -2
-                }
-              }
-            ],
-            "id": "cf64388a-812d-4ae1-b5bb-f73181bf6102",
-            "name": "Шаг 2"
-          },
-          {
-            "duration": 1200,
-            "easing": "smooth",
-            "frames": [
-              {
-                "at": 0,
-                "values": {
-                  "rx": 0,
-                  "ry": 0,
-                  "rz": 0,
-                  "x": 0,
-                  "y": 0,
-                  "z": 6
-                }
-              },
-              {
-                "at": 1,
-                "values": {
-                  "rx": 0,
-                  "ry": 0,
-                  "rz": 0,
-                  "x": 0,
                   "y": 0,
                   "z": 2
                 }
@@ -345,13 +336,13 @@
                   "rx": 0,
                   "ry": 0,
                   "rz": 0,
-                  "x": -1,
+                  "x": -1.5,
                   "y": 0,
-                  "z": 6.25
+                  "z": 8
                 }
               }
             ],
-            "id": "66959f44-dad1-40c3-b8c0-6282d189de28",
+            "id": "59d32c55-e663-41cc-a245-d53b701d4bb7",
             "name": "Шаг 2"
           },
           {
@@ -364,13 +355,32 @@
                   "rx": 0,
                   "ry": 0,
                   "rz": 0,
-                  "x": 0,
+                  "x": -1.5,
                   "y": 0,
-                  "z": 2
+                  "z": 8
                 }
               },
               {
                 "at": 1,
+                "values": {
+                  "rx": 12,
+                  "ry": 4,
+                  "rz": 6,
+                  "x": -2,
+                  "y": 2,
+                  "z": 0
+                }
+              }
+            ],
+            "id": "7164bea2-2135-4c51-8fd4-1c41fe914410",
+            "name": "Шаг 3"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
                 "values": {
                   "rx": 0,
                   "ry": 0,
@@ -379,10 +389,111 @@
                   "y": 0,
                   "z": 8
                 }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 10,
+                  "ry": 2,
+                  "rz": 4,
+                  "x": -2,
+                  "y": 1,
+                  "z": 0
+                }
               }
             ],
-            "id": "f853f518-458f-4557-9afb-9a5bf3de3a21",
-            "name": "Шаг 2"
+            "id": "ddb54d6e-fa3a-40fe-b04c-b3490dab3262",
+            "name": "Шаг 3"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 10,
+                  "ry": 2,
+                  "rz": 4,
+                  "x": -2,
+                  "y": 1,
+                  "z": 0
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 6,
+                  "ry": -3,
+                  "rz": 4,
+                  "x": 0,
+                  "y": 1.6,
+                  "z": -3.2
+                }
+              }
+            ],
+            "id": "10525d92-a371-4edf-9734-5a4bfa498eac",
+            "name": "Шаг 4"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 10,
+                  "ry": 2,
+                  "rz": 4,
+                  "x": -2,
+                  "y": 1,
+                  "z": 0
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 6,
+                  "ry": -3,
+                  "rz": 4,
+                  "x": 0,
+                  "y": 2.5,
+                  "z": -3.2
+                }
+              }
+            ],
+            "id": "67cbb63a-adbe-4ac5-ab29-8bf90d508108",
+            "name": "Шаг 41"
+          },
+          {
+            "duration": 1200,
+            "easing": "smooth",
+            "frames": [
+              {
+                "at": 0,
+                "values": {
+                  "rx": 6,
+                  "ry": -3,
+                  "rz": 4,
+                  "x": 0,
+                  "y": 2.5,
+                  "z": -3.2
+                }
+              },
+              {
+                "at": 1,
+                "values": {
+                  "rx": 4,
+                  "ry": 0,
+                  "rz": 1,
+                  "x": 0.2,
+                  "y": 0,
+                  "z": 3.6
+                }
+              }
+            ],
+            "id": "62f9aeef-88ca-4454-a3f9-4af1bf9e4d6b",
+            "name": "Шаг 5"
           }
         ],
         "tracks": [
@@ -420,6 +531,126 @@
             "pin": false,
             "source": "invitation:open",
             "steps": {
+              "4c9a3066-a220-42fd-93e0-a13bc772a5b2": {
+                "duration": 1200,
+                "easing": "smooth",
+                "frames": [
+                  {
+                    "at": 0,
+                    "values": {
+                      "rx": 0,
+                      "ry": 0,
+                      "rz": 0,
+                      "x": 0,
+                      "y": 0,
+                      "z": 2
+                    }
+                  },
+                  {
+                    "at": 1,
+                    "values": {
+                      "rx": 0,
+                      "ry": 0,
+                      "rz": 0,
+                      "x": -1.5,
+                      "y": 0,
+                      "z": 8
+                    }
+                  }
+                ],
+                "id": "59d32c55-e663-41cc-a245-d53b701d4bb7",
+                "name": "Шаг 2"
+              },
+              "dc9aee3b-ff30-457d-a2da-d7eb0220d8aa": {
+                "duration": 1200,
+                "easing": "smooth",
+                "frames": [
+                  {
+                    "at": 0,
+                    "values": {
+                      "rx": 6,
+                      "ry": -3,
+                      "rz": 4,
+                      "x": 0,
+                      "y": 2.5,
+                      "z": -3.2
+                    }
+                  },
+                  {
+                    "at": 1,
+                    "values": {
+                      "rx": 4,
+                      "ry": 0,
+                      "rz": 1,
+                      "x": 0.2,
+                      "y": 0,
+                      "z": 3.6
+                    }
+                  }
+                ],
+                "id": "62f9aeef-88ca-4454-a3f9-4af1bf9e4d6b",
+                "name": "Шаг 5"
+              },
+              "fc56e465-0c2f-4304-abd0-e656c6c269de": {
+                "duration": 1200,
+                "easing": "smooth",
+                "frames": [
+                  {
+                    "at": 0,
+                    "values": {
+                      "rx": 10,
+                      "ry": 2,
+                      "rz": 4,
+                      "x": -2,
+                      "y": 1,
+                      "z": 0
+                    }
+                  },
+                  {
+                    "at": 1,
+                    "values": {
+                      "rx": 6,
+                      "ry": -3,
+                      "rz": 4,
+                      "x": 0,
+                      "y": 2.5,
+                      "z": -3.2
+                    }
+                  }
+                ],
+                "id": "67cbb63a-adbe-4ac5-ab29-8bf90d508108",
+                "name": "Шаг 41"
+              },
+              "ff9af953-d263-4c5c-b820-36097305a1f5": {
+                "duration": 1200,
+                "easing": "smooth",
+                "frames": [
+                  {
+                    "at": 0,
+                    "values": {
+                      "rx": 0,
+                      "ry": 0,
+                      "rz": 0,
+                      "x": -1.5,
+                      "y": 0,
+                      "z": 8
+                    }
+                  },
+                  {
+                    "at": 1,
+                    "values": {
+                      "rx": 10,
+                      "ry": 2,
+                      "rz": 4,
+                      "x": -2,
+                      "y": 1,
+                      "z": 0
+                    }
+                  }
+                ],
+                "id": "ddb54d6e-fa3a-40fe-b04c-b3490dab3262",
+                "name": "Шаг 3"
+              },
               "header": {
                 "duration": 1200,
                 "easing": "smooth",
@@ -455,6 +686,49 @@
           }
         ],
         "version": 2
+      },
+      "video": {
+        "anchors": [
+          {
+            "hold": 0,
+            "id": "video-start",
+            "maxScrollVideoRate": 2,
+            "name": "Начало",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-1yvvbgmgij3j3\"]",
+            "time": 0
+          },
+          {
+            "hold": 0,
+            "id": "video-04c317fb-5340-489d-b655-5560568ceef8",
+            "maxScrollVideoRate": 0.5,
+            "name": "Новая точка",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-2mem9mocv4is5\"]",
+            "time": 10.933219
+          },
+          {
+            "hold": 0,
+            "id": "video-end",
+            "name": "Конец",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-odwot94gpv0j\"]",
+            "time": 13.866438
+          }
+        ],
+        "duration": 13.866438,
+        "enabled": true,
+        "end": 13.866438,
+        "fit": "contain",
+        "limitScrollToVideo": true,
+        "maxScrollVideoRate": 1.5,
+        "name": "video_1.mp4",
+        "pixelsPerSecond": 300,
+        "scrollContainer": "",
+        "smoothingMs": 100,
+        "src": "./media/7ff70023b74f3fdc5b7f6f7f59c3d4af996f90cb241b6b4a7956a778f6cae3dc.mp4",
+        "start": 0,
+        "stickyExit": true,
+        "useScrollSpeed": true,
+        "version": 1,
+        "wrapper": ".mito-site"
       }
     }
   ],

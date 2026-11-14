@@ -1,3 +1,5 @@
+import { videoBackdropViewport, VIDEO_VIEWPORT_EVENT } from "@app/scene-animation/video/backdrop";
+import { observeSceneVisibility } from "@app/scene-animation/sceneVisibility";
 import sceneDocument from './scene.json';
 import { readSceneDefinition } from '@app/scene-animation/sceneDocument';
 import { applySceneFile } from '@app/scene-animation/sceneFile';
@@ -102,6 +104,8 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
       window.matchMedia("(max-width: 480px)").matches, viewport.width / (host.clientWidth || viewport.width || 1));
   };
   const resize = () => {
+    const videoViewport = videoBackdropViewport(renderer.domElement);
+    if (videoViewport) { renderer.setSize(videoViewport.width || 1, videoViewport.height || 1); return; }
     const width = host.clientWidth || 640, height = host.clientHeight || 600;
     renderer.setSize(width, height);
     const viewport = host.getBoundingClientRect();
@@ -127,7 +131,28 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     frame = 0;
     if (disposed || document.hidden || contextLost) return;
     bridge.prepare(now, motionPreference.matches);
-    scrollOverlay.update(bridge.getPin()?.viewport ?? null);
+    if (!videoBackdropViewport(renderer.domElement)) scrollOverlay.update(bridge.getPin()?.viewport ?? null);
+    if (!(videoBackdropViewport(renderer.domElement)?.visible ?? visibility.visible) && !bridge.getPin()) {
+      previousFrame = null;
+      // Complete the invitation handoff on time even if it leaves the viewport.
+      // Geometry, lighting and both WebGL passes stay paused while offscreen.
+      if (opening !== null && onSettled) {
+        progress = reduced ? 1 : Math.min((now - opening) / 3400, 1);
+        if (progress >= 1) { const reveal = onSettled; onSettled = null; bridge.api.emit("invitation:ready"); reveal(); }
+        else if (!frame) frame = requestAnimationFrame(render);
+      }
+      return;
+    }
+    if (bridge.videoActive()) {
+      // Video replaces the procedural scene; do not update particles, text or reflection passes.
+      previousFrame = null; bridge.apply(); renderer.render(scene, camera);
+      if (opening !== null && onSettled) {
+        progress = reduced ? 1 : Math.min((now - opening) / 3400, 1);
+        if (progress >= 1) { const reveal = onSettled; onSettled = null; bridge.api.emit("invitation:ready"); reveal(); }
+        else if (!frame) frame = requestAnimationFrame(render);
+      }
+      return;
+    }
     const delta = previousFrame === null ? 0 : Math.min((now - previousFrame) / 1000, 0.1);
     if (!motionPreference.matches) particleTime += delta * particleSettings.speed;
     previousFrame = now;
@@ -174,6 +199,7 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     if (disposed || document.hidden || contextLost) { cancelAnimationFrame(frame); frame = 0; previousFrame = null; return; }
     if (!frame) frame = requestAnimationFrame(render);
   };
+  const visibility = observeSceneVisibility(host, wake);
   bridge = createSceneBridge(scene, [
     { id: "envelope", name: "Конверт", object: envelope },
     { id: "card", name: "Карточка", object: cardFrame },
@@ -189,11 +215,12 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     { id: "camera", name: "Камера", object: camera },
   ], wake, particleSettings, false);
   bridge.api.bindViewport?.(camera, renderer.domElement);
-  applySceneFile(bridge.api, readSceneDefinition(sceneDocument));
+  applySceneFile(bridge.api, readSceneDefinition(sceneDocument), { componentId: 'SpecialistsInvitation', version: 'v53', sourceFile: 'scene.json' });
   hinge.name = "Клапан"; logo.name = "Логотип";
   // Also reveal static particles when reduced motion stops the continuous RAF.
   const particleRevealTimer = window.setTimeout(wake, 1000);
   const onResize = () => { bridge.restoreBase(); resize(); wake(); };
+  renderer.domElement.addEventListener(VIDEO_VIEWPORT_EVENT, onResize);
   const resizeObserver = new ResizeObserver(onResize); resizeObserver.observe(host); resizeObserver.observe(stage); resizeObserver.observe(formCard);
   document.addEventListener("visibilitychange", wake);
   const onContextLost = (event: Event) => { event.preventDefault(); contextLost = true; cancelAnimationFrame(frame); frame = 0; previousFrame = null; };
@@ -212,8 +239,9 @@ export function createEnvelopeScene(host: HTMLElement, stage: HTMLElement, formC
     setLight(settings) { if (disposed) return; bridge.restoreBase(); sceneLightSettings = { ...settings }; applyLightSettings(lighting.key, settings); welcome.setSceneLight(lighting.key); wake(); },
     open(skip, reveal) { if (opening !== null) return; bridge.restoreBase(); bridge.api.emit("invitation:open"); onSettled = reveal; reduced = skip; opening = performance.now(); resize(); wake(); },
     dispose() {
-      disposed = true; onSettled = null; cancelAnimationFrame(frame); resizeObserver.disconnect();
+      disposed = true; onSettled = null; cancelAnimationFrame(frame); resizeObserver.disconnect(); visibility.dispose();
       window.clearTimeout(particleRevealTimer);
+      renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, onResize);
       document.removeEventListener("visibilitychange", wake);
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);

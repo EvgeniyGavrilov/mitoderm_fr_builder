@@ -4,6 +4,34 @@ import { getVersionOverrides } from "@app/versioning/versions";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { AgentChat, type AgentState } from "./AgentChat";
+import { sceneGenerationRequest } from '../scene-animation/sceneDocument';
+
+it('shows a removable 3D chip and sends its scene rules without HTML mode instructions', async () => {
+ const bodies: any[] = [];
+ const state: AgentState = { threadId:'t',connected:true,busy:false,messages:[],activities:[],approvals:[] };
+ vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+  if (url.endsWith('/message')) { bodies.push(JSON.parse(String(init?.body))); return new Response(JSON.stringify({ok:true})); }
+  if (url.includes('/agent-context')) return new Response(JSON.stringify({revision:'r1',context:{componentId:'Example',version:'v1',componentPath:'Example/v1',prompts:[]}}));
+  if (url.includes('/versions/prepare')) return new Response(JSON.stringify({nextVersion:'v2'}));
+  return new Response(JSON.stringify(url.endsWith('/state') ? state : {sources:[]}));
+ }));
+ render(<AgentChat />);
+ act(() => window.dispatchEvent(new CustomEvent('mitoderm-agent-open', {detail:{componentId:'Example',version:'v1',sceneGeneration:sceneGenerationRequest('Example','v1')}})));
+ const editor = screen.getByRole('textbox', {name:'Запрос Codex'});
+ expect(editor.querySelector('[data-template-key="scene_3d"]')).toHaveTextContent('3D');
+ expect(editor.textContent).not.toMatch(/HTML|переключател|ревизи/);
+ await waitFor(() => expect(screen.getByRole('button',{name:'Отправить'})).toBeEnabled());
+ fireEvent.click(screen.getByRole('button',{name:'Отправить'}));
+ await waitFor(() => expect(bodies).toHaveLength(1));
+ expect(bodies[0].text).toContain('OBJECT_STANDARD.md'); expect(bodies[0].text).toContain('scene.json');
+ expect(bodies[0].text).not.toMatch(/HTML|переключател|ревизи/);
+ expect(bodies[0].context.sceneGeneration).not.toHaveProperty('reference');
+ setMessage('Измени цвет');
+ await waitFor(() => expect(screen.getByRole('button',{name:'Отправить'})).toBeEnabled());
+ fireEvent.click(screen.getByRole('button',{name:'Отправить'}));
+ await waitFor(() => expect(bodies).toHaveLength(2));
+ expect(bodies[1].text).toBe('Измени цвет'); expect(bodies[1].context).not.toHaveProperty('sceneGeneration');
+});
 
 it("connects, submits messages, renders replies, and interrupts a running turn", async () => {
   let state: AgentState = { account: { type: "chatgpt", email: "one@example.com" }, threadId: "thread", connected: true, busy: false, messages: [], approvals: [], activities: [] };

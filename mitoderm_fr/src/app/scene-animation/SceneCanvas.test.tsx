@@ -1,0 +1,97 @@
+import { ComponentScrollZones } from '@app/component-layout/ComponentLayout';
+import { mockVideoFrameRects } from '@test/mockVideoFrameRects';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SceneCanvas } from './SceneCanvas';
+import { initialTimeline, newTrack, zoomSpin } from './v2/model';
+const renderers = vi.hoisted(() => [] as any[]);
+vi.mock('three', async importOriginal => {
+  const actual = await importOriginal<typeof import('three')>();
+  return { ...actual, WebGLRenderer: class {
+    domElement = document.createElement('canvas');
+    setPixelRatio = vi.fn(); setSize = vi.fn(); render = vi.fn(); dispose = vi.fn();
+    constructor() { renderers.push(this); }
+  } };
+});
+vi.mock('./SceneEditor', () => ({ SceneEditor: () => null }));
+vi.mock('./viewportGizmo', () => ({ createViewportGizmo: () => ({ select() {}, sync() {}, setVisible() {}, dispose() {} }) }));
+const source = { componentId: 'Example', version: 'v1', sourceFile: 'scene.json' };
+const frames = new Map<number, FrameRequestCallback>();
+let observer: IntersectionObserverCallback, observedHost: Element, disconnect: ReturnType<typeof vi.fn>, nextFrame = 0;
+beforeEach(() => {
+  mockVideoFrameRects();
+  frames.clear(); renderers.length = 0;
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frames.set(++nextFrame, callback); return nextFrame; });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  disconnect = vi.fn();
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: IntersectionObserverCallback) { observer = callback; }
+    observe(host: Element) { observedHost = host; } disconnect = disconnect;
+  });
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+function tick(now = 0) { act(() => { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback(now)); }); }
+function visibility(isIntersecting: boolean) { act(() => observer([{ target: observedHost, isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver)); }
+it('does not redraw static canvases for rapid page scrolling and releases scheduled work on unmount', () => {
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [] }} />);
+  tick(); const renderer = renderers[0]; renderer.render.mockClear();
+  for (let i = 0; i < 100; i++) fireEvent.scroll(window);
+  tick(); expect(renderer.render).not.toHaveBeenCalled(); expect(frames.size).toBe(0);
+  visibility(false); tick(); expect(renderer.render).not.toHaveBeenCalled();
+  visibility(true); tick(); expect(renderer.render).toHaveBeenCalledOnce();
+  fireEvent.resize(window); view.unmount(); expect(frames.size).toBe(0);
+  expect(disconnect).toHaveBeenCalledOnce(); expect(renderer.dispose).toHaveBeenCalledOnce();
+});
+it('coalesces scroll bursts, skips invisible WebGL work and resumes at current scroll progress', () => {
+  const timeline = initialTimeline();
+  timeline.anchors = ['start', 'end'].map(id => ({ id, name: id, selector: `#${id}`, edge: 'start' as const, viewport: 0 }));
+  timeline.tracks = [{ ...newTrack('camera'), steps: { start: { ...zoomSpin, spin: undefined, frames: [{ at: 0, values: { x: 0 } }, { at: 1, values: { x: 10 } }] } } }];
+  render(<><section id="start" /><section id="end" /><SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], timeline }} /></>);
+  let scroll = 0;
+  vi.spyOn(document.querySelector('#start')!, 'getBoundingClientRect').mockImplementation(() => ({ top: -scroll, height: 100 } as DOMRect));
+  vi.spyOn(document.querySelector('#end')!, 'getBoundingClientRect').mockImplementation(() => ({ top: 1000 - scroll, height: 100 } as DOMRect));
+  tick(); const renderer = renderers[0]; renderer.render.mockClear();
+  for (let i = 0; i < 100; i++) fireEvent.scroll(window);
+  expect(frames.size).toBe(1); tick(); expect(renderer.render).toHaveBeenCalledOnce();
+  visibility(false); tick(); renderer.render.mockClear(); scroll = 1000;
+  fireEvent.scroll(window); tick(); expect(renderer.render).not.toHaveBeenCalled();
+  visibility(true); tick(); expect(renderer.render).toHaveBeenCalledOnce();
+  expect(renderer.render.mock.calls[0][1].position.x).toBeCloseTo(10);
+});
+
+it('renders and resizes the video backdrop even when its original component slot is offscreen', async () => {
+  const { createVideo } = await import('./video/model');
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const video = createVideo('/video.mp4', 'Video', 10);
+  video.anchors[0].selector = '#a'; video.anchors[1].selector = '#b';
+  const view = render(<main><section id="source"><SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video }} /></section><ComponentScrollZones><section id="a" /></ComponentScrollZones><ComponentScrollZones><section id="b" /></ComponentScrollZones></main>);
+  vi.spyOn(view.container.querySelector('main')!, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 1000, top: 0, bottom: 4000 } as DOMRect);
+  vi.spyOn(view.container.querySelector('#a')!, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 3000 } as DOMRect);
+  vi.spyOn(view.container.querySelector('#b')!, 'getBoundingClientRect').mockReturnValue({ top: 3000, bottom: 4000 } as DOMRect);
+  visibility(false); tick(); tick();
+  const renderer = renderers[0];
+  expect(renderer.domElement.closest('[data-scene-video-backdrop]')).not.toBeNull();
+  expect(renderer.setSize).toHaveBeenCalledWith(1000, window.innerHeight);
+  expect(renderer.render).toHaveBeenCalled();
+  view.unmount(); expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  expect(frames.size).toBe(0);
+});
+
+it('restores neutral zones around surviving content when React deletes the video component', async () => {
+  const { createVideo } = await import('./video/model');
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const video = createVideo('/video.mp4', 'Video', 10); video.anchors[0].selector = '#a'; video.anchors[1].selector = '#b';
+  const revision = { id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video };
+  function View({ show }: { show: boolean }) { return <main>{show && <section><SceneCanvas source={source} revision={revision} /></section>}<ComponentScrollZones><section id="a"><input defaultValue="Keep this" /></section></ComponentScrollZones><ComponentScrollZones><section id="b" /></ComponentScrollZones></main>; }
+  const view = render(<View show />), first = document.getElementById('a')!;
+  vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({ top: 0 } as DOMRect);
+  vi.spyOn(document.getElementById('b')!, 'getBoundingClientRect').mockReturnValue({ top: 3000 } as DOMRect);
+  tick(); expect(document.querySelectorAll('[data-scene-video-section]')).toHaveLength(2);
+  view.rerender(<View show={false} />);
+  expect(document.querySelector('[data-scene-video-section]')).toBeNull();
+  expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  expect(document.getElementById('a')).toBe(first); expect(first.querySelector('input')!.value).toBe('Keep this');
+});

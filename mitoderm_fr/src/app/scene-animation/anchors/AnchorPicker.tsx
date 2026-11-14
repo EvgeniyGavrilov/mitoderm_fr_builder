@@ -1,3 +1,4 @@
+import { isSceneEditorScroll } from '../scrollAnchors';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EDITOR_SELECTOR, targetAt, type AnchorTarget, type PickMode } from './targets';
@@ -8,9 +9,10 @@ export function AnchorHighlight({ element }: { element?: Element | null }) {
   useEffect(() => {
     if (!element) { setRect(null); return; }
     const measure = () => setRect(element.isConnected ? element.getBoundingClientRect() : null);
-    measure(); window.addEventListener('scroll', measure, true); window.addEventListener('resize', measure);
+    const onScroll = (event: Event) => { if (!isSceneEditorScroll(event)) measure(); };
+    measure(); window.addEventListener('scroll', onScroll, true); window.addEventListener('resize', measure);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure); observer?.observe(element);
-    return () => { window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure); observer?.disconnect(); };
+    return () => { window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', measure); observer?.disconnect(); };
   }, [element]);
   return rect ? createPortal(<div data-editor-tools aria-hidden="true" className="scene-anchor-highlight" style={{ left: rect.left, top: rect.top, width: rect.width, height: Math.max(3, rect.height) }} />, document.body) : null;
 }

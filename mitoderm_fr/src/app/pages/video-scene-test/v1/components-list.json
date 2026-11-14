@@ -1,0 +1,37 @@
+[
+  {
+    "componentId": "TestAnimationComponent",
+    "key": "component_cef287e1dd2a940ba093996c14893a2e",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_983d456621ee842db2827782bd14f7df",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_956c1457d578d1442343816a274f319c",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_01da66823e0825278add94cd42e6378f",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_915a9d4cb123e728ad3a0406881fa0a8",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  }
+]

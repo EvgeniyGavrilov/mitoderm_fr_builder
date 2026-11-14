@@ -17,6 +17,7 @@ export function ObjectSettingsPanel({ api, object }: { api?: SceneEditorAPI; obj
     catch (cause) { setError(String(cause)); }
   };
   return <fieldset><legend>Исходные свойства объекта</legend>
+    {object.copyable && api.duplicateObject && <button type="button" onClick={() => { try { api.duplicateObject!(object.id); setError(''); } catch (cause) { setError(String(cause)); } }}>Копировать флакон</button>}
     {object.fields.map(field => field.type === 'number' ? <NumberField key={field.key} label={field.label} value={Number(values[field.key])} min={field.min} max={field.max} step={field.step} onChange={value => write(field.key, value)} />
       : <label key={field.key}>{field.label}{field.type === 'select' ? <select value={String(values[field.key])} onChange={event => write(field.key, event.target.value)}>{field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         : field.type === 'boolean' ? <input type="checkbox" checked={Boolean(values[field.key])} onChange={event => write(field.key, event.target.checked)} />

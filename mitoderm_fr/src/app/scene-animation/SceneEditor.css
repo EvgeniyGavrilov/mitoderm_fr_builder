@@ -1,4 +1,4 @@
-.scene-editor { position: fixed; bottom: 16px; left: 16px; z-index: 150; color: #edf3f2; font: 12px/1.45 system-ui, sans-serif; text-align: left; pointer-events: auto; }
+.scene-editor { position: fixed; bottom: 16px; left: 16px; z-index: 2147483000; color: #edf3f2; font: 12px/1.45 system-ui, sans-serif; text-align: left; pointer-events: auto; }
 .scene-editor *, .scene-editor *::before, .scene-editor *::after { box-sizing: border-box; }
 .scene-editor button, .scene-editor input, .scene-editor select { font: inherit; }
 .scene-editor button { color: #e4eeed; border: 1px solid #384a49; background: rgb(36 51 50 / var(--scene-editor-bg-opacity, 1)); border-radius: 6px; padding: 6px 9px; cursor: pointer; }
@@ -82,7 +82,7 @@
 .scene-editor__asset-tools label { display: grid; }
 .scene-editor__asset-tools input, .scene-editor__asset-tools select { width: 100%; min-width: 0; }
 
-.scene-editor.scene-editor__launcher-inline { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.scene-editor.scene-editor__launcher-inline {  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
 
 .scene-editor__workspace > aside { min-width: 0; }
 .scene-editor__sidebar-resize { cursor: col-resize; touch-action: none; position: relative; background: #203532; }

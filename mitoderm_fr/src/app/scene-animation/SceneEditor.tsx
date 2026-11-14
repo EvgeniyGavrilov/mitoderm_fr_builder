@@ -27,7 +27,7 @@ function Versions(props: Props) {
       try { if (!file) localStorage.setItem(key, next); } catch { /* Keep switching available without storage. */ }
     }}><option value="1">v1 · клипы и привязки</option><option value="2">v2 · путь по якорям</option></select></label>;
   return <EditorExtensionsContext.Provider value={{ source: props.source, launcherHost: props.launcherHost, sceneId: props.sceneId ?? props.storageKey, renderObjectSettings: props.renderObjectSettings, versionControl,
-    objectContext: id => ({ settings: props.api?.readSettings?.(id), definition: props.api?.addedObjects?.().find(item => item.id === id) }),
+    objectContext: id => ({ ...(id === 'scene-video' ? { video: props.api?.video?.() } : {}), settings: props.api?.readSettings?.(id), definition: props.api?.addedObjects?.().find(item => item.id === id) }),
   }}>
     {version === '1' ? <SceneEditorV1 {...props} /> : <SceneEditorV2 {...props} />}
   </EditorExtensionsContext.Provider>;

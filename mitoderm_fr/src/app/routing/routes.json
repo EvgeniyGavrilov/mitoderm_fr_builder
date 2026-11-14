@@ -93,6 +93,13 @@
             "label": "ProductDetail",
             "pageId": "ProductDetail",
             "path": ":id"
+          },
+          {
+            "id": "route-83e43819673dd197c7c84fb065160067",
+            "label": "video-scene-test",
+            "pageId": "video-scene-test",
+            "path": "videoSceneTest",
+            "version": "v1"
           }
         ],
         "id": "products",

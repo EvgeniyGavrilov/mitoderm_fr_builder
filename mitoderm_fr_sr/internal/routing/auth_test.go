@@ -22,7 +22,7 @@ func TestRequiresEditorJWT(t *testing.T) {
 	mux := http.NewServeMux()
 	authorization.Register(mux)
 	mux.Handle("/api/routes", authorization.RequireEditor(h))
-	for _, method := range []string{"GET", "PATCH"} {
+	for _, method := range []string{"GET", "PATCH", "POST"} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest(method, "/api/routes", strings.NewReader("{}")))
 		if w.Code != 401 {

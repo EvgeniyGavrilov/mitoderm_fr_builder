@@ -1,7 +1,10 @@
+import { createVideoRuntime, type VideoStatus } from './video/runtime';
+import { VIDEO_ID, type SceneVideo } from './video/model';
+import type { SceneSource } from './objectSchema';
 import { applyCameraView, readCameraView, validateCameraView, type CameraView } from './cameraView';
 import { createViewportGizmo, type GizmoMode } from './viewportGizmo';
 import * as THREE from 'three';
-import { readAnchor, type ScrollViewport } from './scrollAnchors';
+import { isSceneEditorScroll, readAnchor, type ScrollViewport } from './scrollAnchors';
 import { samplePath, pathResolution, type MotionPath } from './motion';
 import { AnimationPlayer, uid, type Property, type SceneProject, type Values } from './model';
 import type { ScenePlayback } from './playback';
@@ -10,12 +13,19 @@ import { parseSceneObjects, type SceneObjectDefinition } from './sceneObjects';
 import { createSceneObject } from './sceneObjectFactory';
 import { createSceneHierarchy, type SceneHierarchyState } from './sceneHierarchy';
 
-export interface SceneObjectInfo { id: string; name: string; depth: number; channels: Property[]; sourceFile?: string; fields?: ObjectField[]; added?: boolean; parentId?: string | null; group?: boolean; camera?: boolean }
+export interface SceneObjectInfo { id: string; name: string; depth: number; channels: Property[]; sourceFile?: string; fields?: ObjectField[]; copyable?: boolean; added?: boolean; parentId?: string | null; group?: boolean; camera?: boolean; video?: boolean }
 export interface PageRuntime {
   project: SceneProject; playback: ScenePlayback | null; enabled: boolean;
   cameraViews: Record<string, CameraView>; hidden: string[];
 }
 export interface SceneEditorAPI {
+  video?(): SceneVideo | null;
+  setVideo?(video: SceneVideo | null): void;
+  setVideoSource?(source: SceneSource): void;
+  videoStatus?(): VideoStatus;
+  onVideoStatus?(listener: () => void): () => void;
+  previewVideo?(time: number | null): void;
+  playVideo?(): Promise<void>;
   editSession?(active: boolean): void;
   setPageRuntime?(runtime: PageRuntime): void;
   bindViewport?(camera: THREE.Camera, canvas: HTMLCanvasElement): void;
@@ -35,6 +45,7 @@ export interface SceneEditorAPI {
   writeSettings?(id: string, values: ObjectSettings): void;
   addObject?(definition: SceneObjectDefinition): void;
   removeObject?(id: string): void;
+  duplicateObject?(id: string): string;
   addedObjects?(): SceneObjectDefinition[];
   setEnabled(enabled: boolean): void;
   /** Editor visibility mask; applied after procedural poses and animations. */
@@ -53,7 +64,7 @@ export interface SceneEditorAPI {
   onEvent?(listener: (name: string) => void): () => void;
   setProgress(name: string, progress: number): void;
 }
-export interface SceneRoot { id: string; name: string; object: THREE.Object3D; sourceFile?: string; settings?: ObjectSettingsAdapter }
+export interface SceneRoot { templateKind?: 'vial'; id: string; name: string; object: THREE.Object3D; sourceFile?: string; settings?: ObjectSettingsAdapter }
 const transformChannels: Property[] = ['x', 'y', 'z', 'rx', 'ry', 'rz', 'sx', 'sy', 'sz', 'visible'];
 export const SCENE_EVENT = 'mitoderm:scene-event';
 export const SCENE_PROGRESS = 'mitoderm:scene-progress';
@@ -64,6 +75,7 @@ export const sceneAnimation = {
 };
 
 export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: () => void, particleSettings: { speed: number; density: number; particleSize: number }, enabled = true) {
+  const videoRuntime = createVideoRuntime(scene, wake);
   const added = new Map<string, { definition: SceneObjectDefinition; root: ReturnType<typeof createSceneObject> }>();
   const objectListeners = new Set<() => void>();
   const changed = () => { objectListeners.forEach(listener => listener()); wake(); };
@@ -95,7 +107,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
   const sceneInverse = new THREE.Matrix4(), parentToScene = new THREE.Matrix4();
   let pending: Record<string, Values> = {};
   const clones = new Map<THREE.Mesh, { original: THREE.Material | THREE.Material[]; edited: THREE.Material | THREE.Material[] }>();
-  const identities = new WeakMap<THREE.Object3D, { id: string; name: string; sourceFile?: string; settings?: ObjectSettingsAdapter }>();
+  const identities = new WeakMap<THREE.Object3D, { id: string; name: string; sourceFile?: string; settings?: ObjectSettingsAdapter; templateKind?: 'vial' }>();
   const hierarchy = createSceneHierarchy(scene, () => registry());
   type RuntimeState = { player: AnimationPlayer; playback: ScenePlayback | null; enabled: boolean; cameras: Map<string, CameraView>; hidden: Set<string>; soloId: string | null };
   let pageRuntime: RuntimeState | null = null;
@@ -125,7 +137,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       if (id === 'particles') channels.push('speed', 'density', 'particleSize');
       const settings = identity.settings;
       for (const field of settings?.fields ?? []) if (field.channel && !channels.includes(field.channel)) channels.push(field.channel);
-      result.set(id, { object, settings, info: { id, name: identity.name, depth: 0, channels, parentId: null, group: object instanceof THREE.Group, camera: object instanceof THREE.PerspectiveCamera, ...(identity.sourceFile ? { sourceFile: identity.sourceFile } : {}), ...(settings ? { fields: settings.fields } : {}), ...(added.has(id) ? { added: true } : {}) } });
+      result.set(id, { object, settings, info: { id, name: identity.name, depth: 0, channels, parentId: null, group: object instanceof THREE.Group, camera: object instanceof THREE.PerspectiveCamera, ...(identity.sourceFile ? { sourceFile: identity.sourceFile } : {}), ...(identity.templateKind === 'vial' ? { copyable: true } : {}), ...(settings ? { fields: settings.fields } : {}), ...(added.has(id) ? { added: true } : {}) } });
       object.children.forEach((child, index) => walk(child, `${id}/${child.userData.sceneObjectId ?? index}`, child.name || `${child.type} ${index + 1}`, identity.sourceFile));
     };
     allRoots.forEach(root => walk(root.object, root.id, root.name, root.sourceFile));
@@ -136,9 +148,21 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
         if (identity && result.has(identity.id)) { entry.info.parentId = identity.id; break; }
       }
     }
-    const ordered = new Map<string, typeof result extends Map<string, infer Entry> ? Entry : never>();
+    // Procedural objects (for example letters) may be replaced outside the editor.
+    // Their animation-only materials must not retain the old meshes until unmount.
+    for (const [mesh, clone] of clones) if (!visited.has(mesh)) {
+      (Array.isArray(clone.edited) ? clone.edited : [clone.edited]).forEach(material => material.dispose());
+      mesh.material = clone.original; clones.delete(mesh);
+    }
+    type Entry = typeof result extends Map<string, infer Item> ? Item : never;
+    const children = new Map<string | null, [string, Entry][]>();
+    for (const [id, entry] of result) {
+      const parent = entry.info.parentId ?? null;
+      const siblings = children.get(parent) ?? []; siblings.push([id, entry]); children.set(parent, siblings);
+    }
+    const ordered = new Map<string, Entry>();
     const append = (parentId: string | null, depth: number) => {
-      for (const [id, entry] of result) if (entry.info.parentId === parentId) { entry.info.depth = depth; ordered.set(id, entry); append(id, depth + 1); }
+      for (const [id, entry] of children.get(parentId) ?? []) { entry.info.depth = depth; ordered.set(id, entry); append(id, depth + 1); }
     };
     append(null, 0); return ordered;
   };
@@ -172,22 +196,22 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       const { original, edited } = clones.get(object)!;
       const sources = Array.isArray(original) ? original : [original];
       const materials = Array.isArray(edited) ? edited : [edited];
+      const transparentModes = materials.map(material => material.transparent);
       materials.forEach((material, index) => { material.copy(sources[index]); material.onBeforeCompile = sources[index].onBeforeCompile; material.customProgramCacheKey = sources[index].customProgramCacheKey; });
       object.material = edited;
       restore.push(() => { object.material = original; });
-      materials.forEach(material => {
+      materials.forEach((material, index) => {
         for (const channel of ['opacity', 'roughness', 'metalness'] as const) {
           if (values[channel] === undefined || !(channel in material)) continue;
-          const target = material as THREE.MeshStandardMaterial, before = target[channel];
-          restore.push(() => { target[channel] = before; }); target[channel] = values[channel]!;
+          const target = material as THREE.MeshStandardMaterial; target[channel] = values[channel]!;
         }
         if (values.opacity !== undefined) {
-          const transparent = material.transparent, depthWrite = material.depthWrite;
-          restore.push(() => { if (material.transparent !== transparent) material.needsUpdate = true; material.transparent = transparent; material.depthWrite = depthWrite; });
-          const next = transparent || values.opacity < 1;
-          if (material.transparent !== next) material.needsUpdate = true;
-          material.transparent = next; if (values.opacity < 1) material.depthWrite = false;
+          material.transparent = material.transparent || values.opacity < 1;
+          if (values.opacity < 1) material.depthWrite = false;
         }
+        // The clone is off-scene between frames; don't toggle its shader mode back
+        // to the source mode on restore and invalidate shader state every frame.
+        if (transparentModes[index] !== material.transparent) material.needsUpdate = true;
         if ('color' in material) applyColor((material as THREE.MeshStandardMaterial).color, values);
       });
     }
@@ -207,7 +231,9 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
   const anchors = () => {
     const values: Record<string, number> = {};
     pin = null;
+    const used = new Set(player.project.bindings.filter(binding => binding.enabled && binding.driver === 'scroll').map(binding => binding.source));
     for (const anchor of player.project.anchors) {
+      if (!used.has(anchor.id)) continue;
       const reading = readAnchor(anchor);
       if (!reading) continue;
       values[anchor.id] = reading.progress;
@@ -223,6 +249,9 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     return values;
   };
   const api: SceneEditorAPI = {
+    video: videoRuntime.get, setVideoSource: videoRuntime.source, videoStatus: videoRuntime.status,
+    onVideoStatus: videoRuntime.subscribe, previewVideo: videoRuntime.preview, playVideo: videoRuntime.play,
+    setVideo(value) { restoreBase(); videoRuntime.set(value); changed(); },
     editSession(active) {
       if (active && !pageRuntime) {
         restoreBase(); pageRuntime = captureRuntime();
@@ -236,7 +265,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       const state: RuntimeState = { player: next, playback: runtime.playback, enabled: runtime.enabled, cameras: new Map(Object.entries(runtime.cameraViews)), hidden: new Set(runtime.hidden), soloId: null };
       if (pageRuntime) pageRuntime = state; else restoreRuntime(state);
     },
-    bindViewport(camera, canvas) { gizmo?.dispose(); gizmo = createViewportGizmo(scene, camera, canvas, wake, (id, values) => transformListeners.forEach(fn => fn(id, values))); },
+    bindViewport(camera, canvas) { videoRuntime.bind(canvas); gizmo?.dispose(); gizmo = createViewportGizmo(scene, camera, canvas, wake, (id, values) => transformListeners.forEach(fn => fn(id, values))); },
     setGizmo(id, mode) { gizmoId = id; gizmoMode = mode; gizmo?.select(enabled ? id : null, mode); },
     onTransform(listener) { transformListeners.add(listener); return () => { transformListeners.delete(listener); }; },
     cameraViews: () => Object.fromEntries([...cameraViews].map(([id, view]) => [id, validateCameraView(view)])),
@@ -290,11 +319,35 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
       if (registry().has(definition.id) || added.size >= 200) throw new Error('ID уже занят или достигнут лимит объектов.');
       const root = createSceneObject(definition); scene.add(root.object); added.set(root.id, { definition, root }); changed();
     },
+    duplicateObject(id) {
+      restoreBase();
+      const entry = registry().get(id);
+      if (!entry?.info.copyable || !entry.settings) throw new Error('У объекта нет шаблона для копирования.');
+      if (added.size >= 200) throw new Error('Достигнут лимит объектов.');
+      entry.object.updateWorldMatrix(true, false);
+      const position = new THREE.Vector3(), quaternion = new THREE.Quaternion(), scale = new THREE.Vector3();
+      entry.object.matrixWorld.decompose(position, quaternion, scale);
+      if (Math.max(Math.abs(scale.x-scale.y), Math.abs(scale.x-scale.z)) > 1e-5) throw new Error('Для копирования флакона задайте одинаковый масштаб XYZ.');
+      const angles = new THREE.Euler().setFromQuaternion(quaternion);
+      const definition: SceneObjectDefinition = { id: `asset-${uid()}`, name: `${entry.info.name.slice(0,105)} — копия`, kind: 'vial', settings: {
+        ...entry.settings.read(), x: position.x+.65, y: position.y, z: position.z, size: scale.x,
+        rx: THREE.MathUtils.radToDeg(angles.x), ry: THREE.MathUtils.radToDeg(angles.y), rz: THREE.MathUtils.radToDeg(angles.z),
+      }};
+      api.addObject!(definition); return definition.id;
+    },
     removeObject(id) {
+      if (id === VIDEO_ID) { api.setVideo!(null); return; }
       restoreBase(); const item = added.get(id); if (!item) return;
       const entries = registry(), parentId = entries.get(id)?.info.parentId ?? null;
       // Removing a container dissolves it; its existing scene objects stay alive.
-      for (const entry of entries.values()) if (entry.info.parentId === id) hierarchy.move(entry.info.id, parentId);
+      const owned = (entryId: string) => item.definition.kind === 'vial' && entryId.startsWith(`${id}/`);
+      for (const entry of entries.values()) {
+        if (!owned(entry.info.id) && (entry.info.parentId === id || (entry.info.parentId && owned(entry.info.parentId)))) hierarchy.move(entry.info.id, parentId);
+      }
+      // Native bottle layers belong to the asset, even if dragged out in the editor.
+      for (const entry of entries.values()) if (owned(entry.info.id)) {
+        hierarchy.forget(entry.info.id); item.root.object.add(entry.object);
+      }
       item.root.object.traverse(object => {
         if (!(object instanceof THREE.Mesh)) return;
         const clone = clones.get(object); if (!clone) return;
@@ -327,7 +380,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     setPlayback(next) { restoreBase(); playback?.reset(); playback = next; pending = {}; pin = null; playbackGuide = undefined; pathGuide.visible = false; wake(); },
     showAxes(id) { axesTarget = id; if (!id) axes.visible = false; wake(); },
     refresh: wake,
-    objects: () => [...registry().values()].map(entry => entry.info),
+    objects: () => [...registry().values()].map(entry => entry.info).concat(videoRuntime.get() ? [{ id: VIDEO_ID, name: videoRuntime.get()!.name, depth: 0, channels: [], parentId: null, video: true, added: true }] : []),
     configure(project) { restoreBase(); player.setProject(project); wake(); },
     highlight(id) { highlighted = enabled ? id : null; if (!highlighted) outline.visible = false; wake(); },
     preview(clipId, targetId, progress) { if (!enabled) return; player.preview = { clipId, targetId, progress }; wake(); },
@@ -347,9 +400,15 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
   const progress = (event: Event) => { const detail = (event as CustomEvent).detail; if (detail && typeof detail.name === 'string' && typeof detail.value === 'number') api.setProgress(detail.name, detail.value); };
   window.addEventListener(SCENE_EVENT, event); window.addEventListener(SCENE_PROGRESS, progress);
   // Scroll capture also observes nested overflow containers used in the page editor.
-  window.addEventListener('scroll', wake, true); window.addEventListener('resize', wake);
+  const onScroll = (event: Event) => {
+    if (!enabled || videoRuntime.active() || isSceneEditorScroll(event)) return;
+    const needsScroll = playback ? playback.usesScroll?.() ?? true : player.project.bindings.some(binding => binding.enabled && binding.driver === 'scroll');
+    if (needsScroll) wake();
+  };
+  window.addEventListener('scroll', onScroll, true); window.addEventListener('resize', wake);
   return {
     api, restoreBase,
+    videoActive: videoRuntime.active,
     getPin: () => pin,
     renderPinned(render: () => void) {
       if (!pin) { render(); return; }
@@ -363,12 +422,14 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     },
     prepare(now: number, reduced = false) {
       restoreBase();
+      videoRuntime.enable(enabled);
+      if (videoRuntime.active()) { pending = {}; pin = null; playbackGuide = undefined; return; }
       if (enabled && playback) {
         const evaluation = playback.evaluate(now, reduced);
         pending = evaluation.values;
         playbackGuide = evaluation.guide;
-        const objects = registry();
-        pin = evaluation.pin ? { viewport: evaluation.pin.viewport, targets: evaluation.pin.targetIds.flatMap(id => { const target = objects.get(id)?.object; return target ? [target] : []; }) } : null;
+        const objects = evaluation.pin ? registry() : undefined;
+        pin = evaluation.pin ? { viewport: evaluation.pin.viewport, targets: evaluation.pin.targetIds.flatMap(id => { const target = objects!.get(id)?.object; return target ? [target] : []; }) } : null;
       } else pending = enabled ? player.evaluate(now, anchors(), reduced) : {};
       if (pin && (hidden.size || soloId)) {
         const objects = registry(), masked = new Set([...hidden].map(id => objects.get(id)?.object));
@@ -386,6 +447,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     },
     apply() {
       if (!enabled) return;
+      if (videoRuntime.active()) { const reset = videoRuntime.apply(); if (reset) restore.push(reset); return; }
       if (!highlighted && !axesTarget && !gizmoId && !cameraViews.size && !hidden.size && !soloId && Object.keys(pending).length === 0) { outline.visible = false; pathGuide.visible = false; axes.visible = false; return; }
       const objects = registry();
       const solo = soloId ? objects.get(soloId)?.object : undefined;
@@ -493,17 +555,18 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
         });
       }
     },
-    isRunning: (now: number) => enabled && (playback ? playback.isRunning(now) : player.isRunning(now)),
+    isRunning: (now: number) => enabled && !videoRuntime.active() && (playback ? playback.isRunning(now) : player.isRunning(now)),
     dispose() {
-      restoreBase(); pageRuntime?.playback?.reset(); pageRuntime = null;
+      restoreBase(); videoRuntime.dispose(); pageRuntime?.playback?.reset(); pageRuntime = null;
       objectListeners.clear(); hierarchy.dispose(); added.forEach(item => item.root.dispose()); added.clear();
       eventListeners.clear();
       gizmo?.dispose(); transformListeners.clear(); cameraViews.clear(); playback?.reset(); axes.removeFromParent(); axes.geometry.dispose(); (axes.material as THREE.Material).dispose();
       window.removeEventListener(SCENE_EVENT, event); window.removeEventListener(SCENE_PROGRESS, progress);
-      window.removeEventListener('scroll', wake, true); window.removeEventListener('resize', wake);
+      window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', wake);
       pathGuide.removeFromParent(); pathGuide.geometry.dispose(); pathGuide.material.dispose();
       outline.removeFromParent(); outline.geometry.dispose(); (outline.material as THREE.Material).dispose();
       clones.forEach(({ original, edited }, mesh) => { const current = Array.isArray(edited) ? edited : [edited]; current.forEach(material => material.dispose()); mesh.material = original; });
+      clones.clear();
     },
   };
 }

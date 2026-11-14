@@ -1,0 +1,8 @@
+{
+  "entityId": "video-scene-test",
+  "entityPath": "video-scene-test/v1",
+  "guidelinePath": "src/app/pages/GUIDELINES.md",
+  "kind": "page",
+  "prompts": [],
+  "version": "v1"
+}

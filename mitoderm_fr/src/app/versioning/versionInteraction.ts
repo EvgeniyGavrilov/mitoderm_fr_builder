@@ -30,7 +30,13 @@ function find(node: Node | null) {
 
 /** Selection owns Ctrl+E over a component, even if an insertion button retained hover/focus. */
 export function isPointerOverVersionTarget() {
-  return find(pointer) !== null;
+  return find(currentPointer()) !== null;
+}
+function currentPointer() {
+  if (pointerPosition && typeof document.elementFromPoint === "function") {
+    pointer = document.elementFromPoint(pointerPosition.x, pointerPosition.y);
+  }
+  return pointer?.isConnected ? pointer : null;
 }
 function move(event: PointerEvent) {
   if (event.type === "pointerdown" && event.button !== 0) return;
@@ -51,7 +57,7 @@ function refreshPointer() {
 function key(event: KeyboardEvent) {
   if (event.type === "keydown" && event.ctrlKey && (event.code === "KeyE" || event.key.toLowerCase() === "e")) {
     if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.metaKey) return;
-    const target = find(pointer);
+    const target = find(currentPointer());
     if (!target) return;
     event.preventDefault();
     // Other window listeners must not turn the same shortcut into an insertion.
@@ -68,10 +74,12 @@ function key(event: KeyboardEvent) {
   }
   if (event.key !== "Control") return;
   controlHeld = event.type === "keydown";
-  hovered = controlHeld ? find(pointer) : null;
+  hovered = controlHeld ? find(currentPointer()) : null;
   notify();
 }
 function leave(event?: PointerEvent) {
+  // Captured blur from a field is not the browser window losing focus.
+  if (event?.type === "blur" && event.target !== window) return;
   if (event?.relatedTarget) return;
   pointer = null;
   pointerPosition = null;

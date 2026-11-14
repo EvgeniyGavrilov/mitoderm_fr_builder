@@ -1,3 +1,5 @@
+import { AddVideo, VideoPanel } from '../video/VideoPanel';
+import { isSceneEditorScroll } from '../scrollAnchors';
 import { useEditorRuntime } from '../useEditorRuntime';
 import { useSceneFile } from '../SceneFileContext';
 import { CameraControls, useCameraViews } from '../CameraControls';
@@ -15,7 +17,7 @@ import { parsePresets, PRESET_STORAGE_KEY } from '../presets';
 import { NumberField } from '../NumberField';
 import { ObjectTree, useSceneVisibility } from '../ObjectTree';
 import { ClipEditor, ValuesEditor } from './ClipEditor';
-import { initialTimeline, newClip, newTrack, parseTimeline, PRESETS_KEY, putTrack, rebaseClip, stepStart, timePosition, validateClip, withAnchors, type TimelineProject, type Track } from './model';
+import { initialTimeline, newClip, newTrack, savePreset, deletePreset, parseTimeline, PRESETS_KEY, putTrack, rebaseClip, stepStart, timePosition, validateClip, withAnchors, type TimelineProject, type Track } from './model';
 import { readRoute, TimelinePlayer } from './runtime';
 import { AnchorHighlight, AnchorPicker } from '../anchors/AnchorPicker';
 import { discoverTargets, resolvePageTarget, type AnchorTarget } from '../anchors/targets';
@@ -47,6 +49,7 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
   const [picking, setPicking] = useState<{ replace?: string; index: number } | null>(null), [highlight, setHighlight] = useState<Element | null>(null);
   const history = useRef<{ undo: TimelineProject[]; redo: TimelineProject[] }>({ undo: [], redo: [] });
   const file = useRef<HTMLInputElement>(null);
+  const videoConfig = api?.video?.();
   const object = objects.find(item => item.id === targetId), track = project.tracks.find(item => item.targetId === targetId);
   const channels = object?.channels ?? Object.keys(properties) as Property[];
   const player = useMemo(() => new TimelinePlayer({ ...project, objects: applyObjects ? project.objects : initialProject?.objects ?? {} }), [project, applyObjects, initialProject]);
@@ -81,8 +84,12 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
       const next = reading ? { index: reading.index, percent: Math.round(reading.progress * 100) } : null;
       setScrollPosition(previous => previous?.index === next?.index && previous?.percent === next?.percent ? previous : next);
     };
-    check(); window.addEventListener('scroll', check, true); window.addEventListener('resize', check);
-    return () => { window.removeEventListener('scroll', check, true); window.removeEventListener('resize', check); };
+    let frame = 0;
+    const onScroll = (event: Event) => {
+      if (!isSceneEditorScroll(event) && !frame) frame = requestAnimationFrame(() => { frame = 0; check(); });
+    };
+    check(); window.addEventListener('scroll', onScroll, true); window.addEventListener('resize', check);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', check); };
   }, [project.anchors, open]);
   function stopPreview() {
     if (player.preview) setPreviewReset(value => value + 1);
@@ -138,21 +145,21 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
   }
   async function saveClip(clip: AnimationClip, step?: string) {
     try {
-      const saved = validateClip({ ...clip, id: uid() });
+      const saved = validateClip(clip);
+      const updated = savePreset(project, saved);
       if (fileScene) {
-        let next = { ...project, presets: [...project.presets, saved] };
-        if (step) next = putTrack(next, { ...(track ?? newTrack(targetId)), steps: { ...track?.steps, [step]: saved } });
+        let next = updated;
+        if (step) next = putTrack(next, { ...(track ?? newTrack(targetId)), steps: { ...next.tracks.find(item => item.targetId === targetId)?.steps, [step]: saved } });
         await fileScene.save({ timeline: next }); change(next); setDraft(null); setStatus('Анимация сохранена в scene.json.'); return;
       }
       const library = localStorage.getItem(PRESETS_KEY);
       const existing = library ? parseTimeline(JSON.stringify({ ...initialTimeline(), presets: JSON.parse(library) })).presets : [];
-      const presets = [...project.presets, saved];
       // Commit a named preset before assigning it. A failed save never changes playback.
       const libraryNext = [...existing.filter(item => item.id !== saved.id), saved];
       parseTimeline(JSON.stringify({ ...initialTimeline(), presets: libraryNext }));
       localStorage.setItem(PRESETS_KEY, JSON.stringify(libraryNext));
-      let next = { ...project, presets };
-      if (step) next = putTrack(next, { ...(track ?? newTrack(targetId)), steps: { ...track?.steps, [step]: saved } });
+      let next = updated;
+      if (step) next = putTrack(next, { ...(track ?? newTrack(targetId)), steps: { ...next.tracks.find(item => item.targetId === targetId)?.steps, [step]: saved } });
       localStorage.setItem(key, JSON.stringify(parseTimeline(JSON.stringify(next))));
       change(next); setDraft(null); setStatus(step ? 'Анимация сохранена в пресеты и назначена шагу.' : 'Пресет сохранён. Его можно выбрать в любом шаге.');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Не удалось сохранить анимацию. Шаг не изменён.'); }
@@ -190,27 +197,28 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
     </EditorLauncher>
     {open && canvasOnly && <div className="scene-editor__canvas-toolbar"><strong>{object?.name}</strong><TransformToolbar mode={gizmoMode} onMode={setGizmoMode} compact onCompact={() => setCanvasOnly(false)} camera={object?.camera} /></div>}
     {open && !canvasOnly && !picking && <section className="scene-editor__panel" aria-label="Редактор анимаций 3D v2" style={{ '--scene-editor-bg-opacity': opacity / 100 } as CSSProperties}>
-      <header>{extensions.versionControl}<div><strong>Путь сцены</strong><small>Общие якоря → одна последовательность на объект</small></div><button type="button" aria-label="Закрыть редактор" onClick={close}>×</button></header>
-      <div className="scene-editor__toolbar"><button type="button" disabled={!history.current.undo.length} onClick={() => undo()}>↶ Отменить</button><button type="button" disabled={!history.current.redo.length} onClick={() => undo(true)}>↷ Повторить</button>
+      <header>{extensions.versionControl}<div><strong>{object?.video ? 'Путь видео' : 'Путь сцены'}</strong><small>{object?.video ? 'Таймкоды → секции страницы' : 'Общие якоря → одна последовательность на объект'}</small></div><button type="button" aria-label="Закрыть редактор" onClick={close}>×</button></header>
+      {!object?.video && <div className="scene-editor__toolbar"><button type="button" disabled={!history.current.undo.length} onClick={() => undo()}>↶ Отменить</button><button type="button" disabled={!history.current.redo.length} onClick={() => undo(true)}>↷ Повторить</button>
         <button type="button" onClick={() => { try { download(parseTimeline(JSON.stringify(project)), 'scene-animation-v2.json'); } catch (error) { setStatus(String(error)); } }}>Экспорт JSON</button>
         <button type="button" onClick={() => file.current?.click()}>Импорт v2</button>
         <input ref={file} hidden type="file" accept=".json,application/json" aria-label="Импорт проекта v2" onChange={async event => { const selected = event.target.files?.[0]; event.target.value = ''; if (!selected) return; try { if (selected.size > 2_000_000) throw new Error('Максимум 2 МБ.'); const next = parseTimeline(await selected.text()); setDraft(null); change(next); } catch (error) { setStatus(String(error)); } }} />
-      </div>
+      </div>}
       <label className="scene-editor__background-control"><span>Прозрачность фона</span><input type="range" aria-label="Прозрачность фона редактора" min={0} max={100} value={100 - opacity} onChange={event => { const value = Number(event.target.value); setOpacity(100 - value); try { localStorage.setItem(`${storageKey}:background-transparency`, String(value)); } catch { /* Current value still applies. */ } }} /><output>{100 - opacity}%</output></label>
       {!api && <p>Сцена загружается или WebGL недоступен.</p>}
       {status && <p role="status" aria-label="Состояние проекта">{status}</p>}
-      <div className="scene-editor__viewport-tools"><TransformToolbar mode={gizmoMode} onMode={setGizmoMode} compact={false} onCompact={() => setCanvasOnly(true)} camera={object?.camera} /><label className="scene-editor__axes-control"><input type="checkbox" checked={axes} onChange={event => setAxes(event.target.checked)} /> Оси объекта <span className="scene-editor__axis-key"><span className="axis-x">X</span> — красный · <span className="axis-y">Y</span> — зелёный · <span className="axis-z">Z</span> — синий</span></label></div>
-      <ResizableWorkspace storageKey={storageKey}><aside aria-label="Объекты сцены"><strong>Объекты</strong>
-        <ObjectTree onGroup={api?.groupObjects ? (id, targetId) => { stopPreview(); setDraft(null); return api.groupObjects!(id, targetId); } : undefined} onRenameGroup={api?.renameGroup} onReparent={api?.reparent ? (id, parentId) => { stopPreview(); setDraft(null); api.reparent!(id, parentId); } : undefined} onRemove={api?.removeObject ? id => { stopPreview(); setDraft(null); api.highlight(null); if (visibility.solo === id) visibility.toggleSolo(id); api.removeObject!(id); } : undefined} objects={objects} selected={targetId} hidden={visibility.hidden} onToggle={visibility.toggle} canToggle={Boolean(api?.setHidden)} solo={visibility.solo} onSolo={visibility.toggleSolo} canSolo={Boolean(api?.setSolo)} onHighlight={id => api?.highlight(id)} onSelect={id => { stopPreview(); setDraft(null); setTarget(id); if (objects.find(item => item.id === id)?.camera) setTab('object'); }} animated={project.tracks.filter(t => Object.keys(t.steps).length).map(t => t.targetId)} />
-      </aside><main><div className="scene-editor__tabs" role="tablist" aria-label="Раздел редактора">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setDraft(null); setHighlight(null); stopPreview(); }}>{label}</button>)}</div>
+      {!object?.video && <div className="scene-editor__viewport-tools"><TransformToolbar mode={gizmoMode} onMode={setGizmoMode} compact={false} onCompact={() => setCanvasOnly(true)} camera={object?.camera} /><label className="scene-editor__axes-control"><input type="checkbox" checked={axes} onChange={event => setAxes(event.target.checked)} /> Оси объекта <span className="scene-editor__axis-key"><span className="axis-x">X</span> — красный · <span className="axis-y">Y</span> — зелёный · <span className="axis-z">Z</span> — синий</span></label></div>}
+      <ResizableWorkspace storageKey={storageKey}><aside aria-label="Объекты сцены"><strong>Объекты</strong><AddVideo api={api} source={fileScene ? extensions.source : undefined} onSelect={id => { setTarget(id); setTab('object'); }} />
+        <ObjectTree onGroup={api?.groupObjects ? (id, targetId) => { stopPreview(); setDraft(null); return api.groupObjects!(id, targetId); } : undefined} onRenameGroup={api?.renameGroup} onReparent={api?.reparent ? (id, parentId) => { stopPreview(); setDraft(null); api.reparent!(id, parentId); } : undefined} onRemove={api?.removeObject ? id => { stopPreview(); setDraft(null); api.highlight(null); if (visibility.solo === id) visibility.toggleSolo(id); api.removeObject!(id); } : undefined} objects={objects} inactive={videoConfig?.enabled ? objects.filter(item => !item.video).map(item => item.id) : []} selected={targetId} hidden={videoConfig && !videoConfig.enabled ? [...visibility.hidden, 'scene-video'] : visibility.hidden.filter(id => id !== 'scene-video')} onToggle={id => { if (id === 'scene-video' && videoConfig) api?.setVideo?.({ ...videoConfig, enabled: !videoConfig.enabled }); else visibility.toggle(id); }} canToggle={Boolean(api?.setHidden)} solo={visibility.solo} onSolo={visibility.toggleSolo} canSolo={Boolean(api?.setSolo) && !videoConfig?.enabled} onHighlight={id => api?.highlight(id)} onSelect={id => { stopPreview(); setDraft(null); setTarget(id); if (objects.find(item => item.id === id)?.camera || objects.find(item => item.id === id)?.video) setTab('object'); }} animated={project.tracks.filter(t => Object.keys(t.steps).length).map(t => t.targetId)} />
+      </aside><main><div className="scene-editor__tabs" role="tablist" aria-label="Раздел редактора">{(object?.video ? [['anchors', 'Якоря']] as [Tab, string][] : tabs).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={object?.video ? id === 'anchors' : tab === id} onClick={() => { setTab(id); setDraft(null); setHighlight(null); stopPreview(); }}>{label}</button>)}</div>
         <div className="scene-v2__playback-status" role="status" aria-label="Состояние воспроизведения">
-          {!api ? 'Ожидание подключения 3D-сцены.' : previewActive ? <>Ручной предпросмотр: скролл временно не управляет выбранным объектом. <button type="button" onClick={stopPreview}>Вернуться к скроллу / источнику</button></> : !track ? 'У выбранного объекта нет назначенных анимаций. Выберите пресет для шага или сохраните новую анимацию.' : !track.enabled ? 'Последовательность объекта выключена.' : track.driver === 'scroll' || track.driver === 'enter' ? diagnostic || (scrollPosition ? <>
+          {object?.video ? 'Видео использует отдельные таймкоды и высоты секций.' : !api ? 'Ожидание подключения 3D-сцены.' : previewActive ? <>Ручной предпросмотр: скролл временно не управляет выбранным объектом. <button type="button" onClick={stopPreview}>Вернуться к скроллу / источнику</button></> : !track ? 'У выбранного объекта нет назначенных анимаций. Выберите пресет для шага или сохраните новую анимацию.' : !track.enabled ? 'Последовательность объекта выключена.' : track.driver === 'scroll' || track.driver === 'enter' ? diagnostic || (scrollPosition ? <>
             {track.driver === 'scroll' ? 'Скролл' : 'Положение в пути'} · шаг {scrollPosition.index + 1} · {scrollPosition.percent}%: {project.anchors[scrollPosition.index]?.name} → {project.anchors[scrollPosition.index + 1]?.name}.
             {' '}{track.steps[project.anchors[scrollPosition.index]?.id]?.name ?? 'Пустой шаг: положение объекта удерживается.'}
           </> : 'Измерение якорей…') : track.driver === 'event' ? `Ожидание события «${track.source}»; скролл не является источником.` : `Источник — внешний прогресс «${track.source}»; скролл не является источником.`}
         </div>
-        <div className="scene-editor__content" role="tabpanel"><p className="scene-v2__context">{object?.name ?? targetId} · {tab === 'anchors' ? 'Якоря общие для всей сцены' : 'Одна последовательность, без конкурирующих привязок'}</p>
-          {tab === 'anchors' && <>
+        <div className="scene-editor__content" role="tabpanel"><p className="scene-v2__context">{object?.name ?? targetId} · {object?.video ? 'Отдельный путь видео' : tab === 'anchors' ? 'Якоря общие для всей сцены' : 'Одна последовательность, без конкурирующих привязок'}</p>
+          {object?.video && api && <VideoPanel api={api} />}
+          {!object?.video && tab === 'anchors' && <>
             <p>Задайте точки пути сверху вниз. Конец шага автоматически становится началом следующего. Пустой шаг удерживает предыдущее состояние.</p>
             {diagnostic && <p className="scene-v2__warning" role="alert">{diagnostic}</p>}
             <div className="scene-v2__anchor-search">
@@ -235,7 +243,7 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
             {project.anchors.length < 2 && <button type="button" onClick={() => addAnchor(project.anchors.length)}>Добавить якорь</button>}
             <p className="scene-editor__muted">При вставке, удалении или перестановке точки изменившиеся интервалы очищаются у всех объектов. Пресеты остаются в библиотеке. Можно отменить действие.</p>
           </>}
-          {tab === 'animations' && <>
+          {!object?.video && tab === 'animations' && <>
             <label>Источник прогресса<select aria-label="Источник прогресса" value={track?.driver ?? 'scroll'} onChange={event => updateTrack({ driver: event.target.value as Track['driver'] })}><option value="scroll">Прокрутка между якорями</option><option value="progress">Внешний прогресс 0–100%</option><option value="event">Событие</option><option value="enter">Появление пути в окне</option></select></label>
             {track && <><label><input type="checkbox" checked={track.enabled} onChange={event => updateTrack({ enabled: event.target.checked })} /> Последовательность активна</label>
               {['event', 'progress'].includes(track.driver) && <label>Имя источника<input aria-label="Имя источника" value={track.source} onChange={event => updateTrack({ source: event.target.value || 'invitation:open' })} /></label>}
@@ -264,18 +272,19 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
             })}
             {track && <button type="button" onClick={() => { setDraft(null); change({ ...project, tracks: project.tracks.filter(item => item.targetId !== targetId) }); }}>Удалить последовательность объекта</button>}
           </>}
-          {tab === 'presets' && <>
-            <p>Пресет хранит движение без объекта, якорей и источника прогресса. При назначении создаётся копия; начало переносится в конец предыдущего шага.</p>
+          {!object?.video && tab === 'presets' && <>
+            <p>Пресет хранит движение без объекта, якорей и источника прогресса. Изменения пресета применяются ко всем использующим его шагам; начало каждого шага остаётся продолжением предыдущего. Удаление пресета очищает эти шаги.</p>
             <button type="button" onClick={() => setDraft({ clip: newClip(), index: 0 })}>＋ Новый пресет</button>
             <button type="button" onClick={() => { try { const saved = fileScene ? JSON.stringify({ version: 1, presets: fileScene.initial.presetsV1 ?? [] }) : localStorage.getItem(PRESET_STORAGE_KEY); if (!saved) throw new Error('Сохранённых пресетов v1 нет.'); const imported = parsePresets(saved).flatMap(p => p.project.clips).map(clip => ({ ...clip, id: uid() })); change({ ...project, presets: [...project.presets, ...imported] }); setStatus('Пресеты v1 скопированы без привязок. Исходная библиотека сохранена.'); } catch (error) { setStatus(String(error)); } }}>Скопировать мои пресеты v1</button>
             <button type="button" onClick={() => { try { const saved = fileScene ? JSON.stringify(fileScene.initial.animations ?? emptyProject()) : localStorage.getItem(storageKey); if (!saved) throw new Error('Локального проекта v1 нет.'); const legacy = JSON.parse(saved); const imported = parseTimeline(JSON.stringify({ ...initialTimeline(), presets: legacy.clips })).presets.map(clip => ({ ...clip, id: uid() })); change({ ...project, presets: [...project.presets, ...imported] }); } catch (error) { setStatus(String(error)); } }}>Скопировать клипы проекта v1</button>
             <div className="scene-v2__preset-list">{project.presets.map(preset => <details key={preset.id}><summary>{preset.name}</summary><p>{preset.duration} мс · {preset.path?.type ?? 'ключевые кадры'}{preset.spin ? ` · вращение ${preset.spin.turns} оборотов` : ''}</p>
-              <button type="button" onClick={() => setDraft({ index: 0, clip: { ...structuredClone(preset), id: uid(), name: `${preset.name} · копия` } })}>Редактировать копию</button>
-              <button type="button" onClick={() => { try { const library = fileScene ? null : localStorage.getItem(PRESETS_KEY); if (library) localStorage.setItem(PRESETS_KEY, JSON.stringify(JSON.parse(library).filter((clip: AnimationClip) => clip.id !== preset.id))); change({ ...project, presets: project.presets.filter(item => item.id !== preset.id) }); } catch { setStatus('Не удалось удалить пресет.'); } }}>Удалить из библиотеки</button>
+              <button type="button" onClick={() => { stopPreview(); setDraft({ index: 0, clip: structuredClone(preset) }); }}>Редактировать</button>
+              <button type="button" onClick={() => { stopPreview(); setDraft({ index: 0, clip: { ...structuredClone(preset), id: uid(), name: `${preset.name} · копия` } }); }}>Создать копию</button>
+              <button type="button" onClick={() => { try { const library = fileScene ? null : localStorage.getItem(PRESETS_KEY); if (library) localStorage.setItem(PRESETS_KEY, JSON.stringify(JSON.parse(library).filter((clip: AnimationClip) => clip.id !== preset.id))); setDraft(null); change(deletePreset(project, preset.id)); } catch { setStatus('Не удалось удалить пресет.'); } }}>Удалить из библиотеки</button>
             </details>)}</div>
             {draft && !draft.step && <ClipEditor key={draft.clip.id} initial={draft.clip} previewReset={previewReset} channels={channels} onSave={clip => saveClip(clip)} onPreview={(clip, progress) => preview(clip, progress, 0)} onStop={stopPreview} onCancel={() => { stopPreview(); setDraft(null); }} />}
           </>}
-          {tab === 'object' && <>
+          {!object?.video && tab === 'object' && <>
             {object.camera && api && <CameraControls api={api} id={object.id} manual={cameraViews.views[object.id]} onChange={view => cameraViews.setView(object.id, view)} />}<ObjectSettingsPanel api={api} object={object} />
             <label><input type="checkbox" checked={applyObjects} onChange={event => setApplyObjects(event.target.checked)} /> Применять настройки объектов</label>
             <p>Это постоянные поправки к исходной сцене: XYZ — смещение, поворот — градусы, масштаб — множитель. Включите флажок, чтобы применять их. Анимации рассчитываются поверх этих значений. Выключение возвращает исходную сцену, сохраняя ваши настройки.</p>

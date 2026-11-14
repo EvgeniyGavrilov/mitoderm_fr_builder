@@ -1,6 +1,6 @@
 import { useSceneFile } from './SceneFileContext';
 import { useEffect, useId, useState, type DragEvent } from 'react';
-import { Eye, Bot, Link, Trash2, Folder } from 'lucide-react';
+import { Eye, Bot, Link, Trash2, Folder, Film } from 'lucide-react';
 import type { SceneEditorAPI, SceneObjectInfo } from './sceneBridge';
 import { useEditorExtensions } from './EditorExtensions';
 import { isSceneDescendant } from './sceneTree';
@@ -28,8 +28,8 @@ export function useSceneVisibility(api: SceneEditorAPI | undefined, storageKey: 
   return { hidden, toggle, solo, toggleSolo: (id: string) => setSolo(current => current === id ? null : id) };
 }
 
-export function ObjectTree({ objects, selected, hidden, onToggle, onSelect, onHighlight, canToggle, solo, onSolo, canSolo, animated = [], onRemove, onReparent, onGroup, onRenameGroup }: {
-  objects: SceneObjectInfo[]; selected: string; hidden: string[]; animated?: string[]; canToggle: boolean;
+export function ObjectTree({ objects, selected, hidden, onToggle, onSelect, onHighlight, canToggle, solo, onSolo, canSolo, animated = [], inactive = [], onRemove, onReparent, onGroup, onRenameGroup }: {
+  inactive?: string[]; objects: SceneObjectInfo[]; selected: string; hidden: string[]; animated?: string[]; canToggle: boolean;
   solo: string | null; onSolo(id: string): void; canSolo: boolean;
   onToggle(id: string): void; onSelect(id: string): void; onHighlight(id: string | null): void;
   onRemove?(id: string): void;
@@ -69,27 +69,27 @@ export function ObjectTree({ objects, selected, hidden, onToggle, onSelect, onHi
     const ownHidden = hidden.includes(item.id);
     const inherited = hidden.some(id => isSceneDescendant(item.id, id, objects));
     const masked = ownHidden || inherited;
-    const muted = solo ? !(item.id === solo || isSceneDescendant(item.id, solo, objects)) : masked;
+    const muted = inactive.includes(item.id) || (solo ? !(item.id === solo || isSceneDescendant(item.id, solo, objects)) : masked);
     return <div key={item.id} data-scene-object-id={item.id} className={`scene-editor__object-row${muted ? ' scene-editor__object-row--hidden' : ''}`} style={{ paddingInlineStart: item.depth * 12 }}>
       <span className={`scene-editor__icon-drop${dropTarget === `group:${item.id}` ? ' scene-editor__group-drop--active' : ''}`}
         title="Перетащите сюда объект, чтобы создать общую группу"
-        onDragOver={event => { if (onGroup) dragOver(event, `group:${item.id}`); }} onDragLeave={() => setDropTarget(null)} onDrop={event => { if (onGroup) drop(event, item.id, true); }}>
+        onDragOver={event => { if (onGroup && !item.video) dragOver(event, `group:${item.id}`); }} onDragLeave={() => setDropTarget(null)} onDrop={event => { if (onGroup && !item.video) drop(event, item.id, true); }}>
         <button type="button" className={`scene-editor__visibility${masked ? ' scene-editor__visibility--masked' : ''}`} aria-label={`${ownHidden ? 'Показать' : 'Скрыть'} ${item.name}`} aria-pressed={ownHidden}
           disabled={!canToggle || inherited} title={inherited ? 'Скрыто родительской веткой. Перетащите сюда объект для создания группы.' : 'Нажатие: видимость ветки. Перетаскивание: создать группу.'}
-          onClick={() => onToggle(item.id)}><span aria-hidden="true">{masked ? '×' : item.group ? <Folder size={15} /> : '↳'}</span></button>
+          onClick={() => onToggle(item.id)}><span aria-hidden="true">{masked ? '×' : item.group ? <Folder size={15} /> : item.video ? <Film size={15} /> : '↳'}</span></button>
       </span>
       {editing?.id === item.id ? <input className="scene-editor__group-name" aria-label="Название группы" autoFocus maxLength={120} value={editing.name}
         onFocus={event => event.target.select()} onChange={event => setEditing({ id: item.id, name: event.target.value })}
         onBlur={saveName} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); saveName(); } if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setEditing(null); } }} /> :
       <button type="button" className={`scene-editor__object-select${dropTarget === `nest:${item.id}` ? ' scene-editor__group-drop--active' : ''}`} aria-label={item.name} aria-pressed={selected === item.id}
         title="Перетащите сюда объект, чтобы вложить его в эту ветку"
-        onDragOver={event => { if (onReparent) dragOver(event, `nest:${item.id}`); }} onDragLeave={() => setDropTarget(null)} onDrop={event => { if (onReparent) drop(event, item.id); }}
-        draggable={Boolean(onReparent)} onDragStart={event => { event.dataTransfer.setData(dragType, JSON.stringify({ tree: treeId, id: item.id })); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDropTarget(null)}
+        onDragOver={event => { if (onReparent && !item.video) dragOver(event, `nest:${item.id}`); }} onDragLeave={() => setDropTarget(null)} onDrop={event => { if (onReparent && !item.video) drop(event, item.id); }}
+        draggable={Boolean(onReparent) && !item.video} onDragStart={event => { event.dataTransfer.setData(dragType, JSON.stringify({ tree: treeId, id: item.id })); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDropTarget(null)}
         onMouseEnter={() => onHighlight(muted ? null : item.id)} onFocus={() => onHighlight(muted ? null : item.id)} onBlur={() => onHighlight(null)}
         onDoubleClick={() => { if (item.added && item.group && onRenameGroup) setEditing({ id: item.id, name: item.name }); }}
         onClick={() => onSelect(item.id)}>{item.name}{animated.includes(item.id) ? ' ●' : ''}</button>}
       <button type="button" className="scene-editor__solo" aria-label={solo === item.id ? `Завершить просмотр: ${item.name}` : `Смотреть только: ${item.name}`} aria-pressed={solo === item.id}
-        disabled={!canSolo} title={solo === item.id ? 'Вернуться к видимости дерева' : 'Показать только эту ветку, даже если она скрыта крестиком'} onClick={() => onSolo(item.id)}><Eye size={15} aria-hidden="true" /></button>
+        disabled={!canSolo || item.video} title={solo === item.id ? 'Вернуться к видимости дерева' : 'Показать только эту ветку, даже если она скрыта крестиком'} onClick={() => onSolo(item.id)}><Eye size={15} aria-hidden="true" /></button>
       {source && <>
         <button type="button" className="scene-editor__object-action" aria-label={`Ссылка на объект: ${item.name}`} title="Скопировать ссылку для агента" onClick={() => {
           const value = `scene://${encodeURIComponent(sceneId ?? `${source.componentId}/${source.version}`)}/${encodeURIComponent(item.id)}\n${item.sourceFile ?? source.sourceFile}`;

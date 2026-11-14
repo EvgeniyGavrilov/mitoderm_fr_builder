@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createVideo } from '../video/model';
 import { SceneEditorV2 } from './SceneEditor';
 import { SceneEditor } from '../SceneEditor';
 import { PRESETS_KEY, parseTimeline, initialTimeline, newTrack, zoomSpin } from './model';
@@ -46,7 +47,7 @@ it('previews the entire path across unequal durations and empty steps, and still
   fireEvent.click(screen.getByRole('button', { name: 'Вернуться к источнику' }));
   expect(playback.evaluate(0, false).values.envelope).toBeUndefined();
 });
-it('shows live scroll progress and the precise conflicting anchors without discarding saved steps', () => {
+it('shows live scroll progress and the precise conflicting anchors without discarding saved steps', async () => {
   render(<><section id="start" /><section id="end" /></>);
   let offset = 0;
   vi.spyOn(document.querySelector('#start')!, 'getBoundingClientRect').mockImplementation(() => ({ top: -offset, height: 200 } as DOMRect));
@@ -59,7 +60,7 @@ it('shows live scroll progress and the precise conflicting anchors without disca
   const status = screen.getByRole('status', { name: 'Состояние воспроизведения' });
   expect(status).toHaveTextContent('Скролл · шаг 1 · 0%');
   offset = 500; fireEvent.scroll(window);
-  expect(status).toHaveTextContent('Скролл · шаг 1 · 50%');
+  await waitFor(() => expect(status).toHaveTextContent('Скролл · шаг 1 · 50%'));
   fireEvent.click(screen.getByRole('button', { name: 'Поднять якорь 2' }));
   expect(status).toHaveTextContent('1 «end»'); expect(status).toHaveTextContent('2 «start»');
   expect(status).toHaveTextContent('-1000 px');
@@ -214,4 +215,59 @@ it('does not expose either editor version to unauthenticated visitors', () => {
   vi.mocked(useEditorAuthenticated).mockReturnValue(false);
   render(<SceneEditor api={api()} />);
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+});
+
+it('does not measure page anchors when scrolling the editor settings or tree', async () => {
+  render(<div data-testid="page-scroll"><section id="start" /><section id="end" /></div>);
+  const measure = vi.spyOn(document.querySelector('#start')!, 'getBoundingClientRect').mockReturnValue({ top: 0, height: 200 } as DOMRect);
+  vi.spyOn(document.querySelector('#end')!, 'getBoundingClientRect').mockReturnValue({ top: 1000, height: 200 } as DOMRect);
+  const project = initialTimeline();
+  project.anchors = ['start', 'end'].map(id => ({ id, name: id, selector: `#${id}`, edge: 'start', viewport: 0 }));
+  localStorage.setItem('test:v2', JSON.stringify(project)); open(); measure.mockClear();
+  fireEvent.scroll(screen.getByRole('tabpanel')); fireEvent.scroll(document.querySelector('.scene-editor__objects')!);
+  expect(measure).not.toHaveBeenCalled();
+  for (let i = 0; i < 100; i++) fireEvent.scroll(screen.getByTestId('page-scroll'));
+  expect(measure).not.toHaveBeenCalled();
+  await waitFor(() => expect(measure).toHaveBeenCalledOnce());
+  fireEvent.scroll(window); await waitFor(() => expect(measure).toHaveBeenCalledTimes(2));
+});
+
+it('edits an assigned preset in place, retains an explicit copy action, and clears every matching step on delete', () => {
+  const project = initialTimeline();
+  project.anchors = ['a', 'b', 'c'].map(id => ({ id, name: id, selector: `#${id}`, edge: 'start', viewport: 0 }));
+  project.presets = [structuredClone(zoomSpin)];
+  project.tracks = [{ ...newTrack('envelope'), steps: { a: zoomSpin, b: zoomSpin } }, { ...newTrack('card'), steps: { a: zoomSpin } }];
+  localStorage.setItem('test:v2', JSON.stringify(project)); open();
+  fireEvent.click(screen.getByRole('tab', { name: '2 · Анимации' }));
+  fireEvent.click(within(screen.getByRole('article', { name: 'Шаг 1' })).getByRole('button', { name: 'Изменить анимацию' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Название анимации' }), { target: { value: 'Обновлённый пресет' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить и применить шаг' }));
+  expect(stored().presets).toHaveLength(1); expect(stored().presets[0].id).toBe(zoomSpin.id);
+  expect(stored().tracks.every(track => Object.values(track.steps).every(clip => clip.name === 'Обновлённый пресет'))).toBe(true);
+  fireEvent.click(screen.getByRole('tab', { name: 'Пресеты' }));
+  fireEvent.click(screen.getByText('Обновлённый пресет', { selector: 'summary' }));
+  expect(screen.getByRole('button', { name: 'Редактировать', exact: true })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Создать копию' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить пресет' }));
+  expect(stored().presets).toHaveLength(2); expect(stored().presets[1].id).not.toBe(zoomSpin.id);
+  const original = screen.getByText('Обновлённый пресет', { selector: 'summary' }).closest('details')!;
+  fireEvent.click(within(original).getByRole('button', { name: 'Удалить из библиотеки' }));
+  expect(stored().presets).toHaveLength(1); expect(stored().tracks.every(track => Object.keys(track.steps).length === 0)).toBe(true);
+  fireEvent.click(screen.getByRole('tab', { name: '2 · Анимации' }));
+  expect(screen.getAllByText('Пустой шаг · удержание предыдущего состояния')).toHaveLength(2);
+});
+
+it('shows only the anchors tab for video and restores the full menu for 3D objects', () => {
+  const bridge = api(), objects = bridge.objects();
+  bridge.objects = () => [...objects, { id: 'scene-video', name: 'Видео', depth: 0, channels: [], video: true }];
+  bridge.video = () => createVideo('/video.mp4', 'Видео', 10);
+  bridge.previewVideo = vi.fn();
+  open(bridge);
+  fireEvent.click(screen.getByRole('button', { name: 'Видео' }));
+  expect(screen.getAllByRole('tab')).toHaveLength(1);
+  expect(screen.getByRole('tab', { name: 'Якоря' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' })).toBeInTheDocument();
+  expect(screen.queryByRole('checkbox', { name: /Оси объекта/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Конверт' }));
+  expect(screen.getAllByRole('tab')).toHaveLength(4);
 });

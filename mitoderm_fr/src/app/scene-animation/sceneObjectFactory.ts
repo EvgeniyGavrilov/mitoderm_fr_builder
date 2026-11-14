@@ -1,3 +1,4 @@
+import { createVialObject } from './vialObject';
 import * as THREE from 'three';
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
@@ -5,6 +6,7 @@ import fontData from 'three/examples/fonts/helvetiker_regular.typeface.json';
 import type { SceneRoot } from './sceneBridge';
 import { assetFields, type SceneObjectDefinition } from './sceneObjects';
 export function createSceneObject(definition: SceneObjectDefinition): SceneRoot & { dispose(): void } {
+  if (definition.kind === 'vial') return createVialObject(definition);
   let values = { x: 0, y: 0, z: 0, size: 1, color: '#72ead0', roughness: .4, metalness: .1, intensity: 30, text: 'WELCOME', depth: .15, ...definition.settings };
   const geometry = () => {
     const size = Number(values.size);

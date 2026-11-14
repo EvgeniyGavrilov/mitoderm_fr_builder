@@ -11,6 +11,7 @@ it("resolves template imports and renders the public v1 wrapper", () => {
   applyVersionConfig({ ...configuredVersions, [COMPONENT_ID]: "v1" });
   const view = render(<Component />);
   expect(view.container.querySelector("section")).toBeInTheDocument();
+  expect(view.container.querySelectorAll('[data-component-scroll-zone]')).toHaveLength(1);
   expect(getVersions()).toEqual(["v1"]);
   expect(getDictionary()).toEqual({});
 });

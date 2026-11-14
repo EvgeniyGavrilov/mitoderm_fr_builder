@@ -17,8 +17,8 @@ type Handler struct {
 
 func NewHandler(frontendRoot string) *Handler { return &Handler{root: frontendRoot} }
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodPatch {
-		w.Header().Set("Allow", "GET, PATCH")
+	if r.Method != http.MethodGet && r.Method != http.MethodPatch && r.Method != http.MethodPost {
+		w.Header().Set("Allow", "GET, PATCH, POST")
 		http.Error(w, "Method not allowed", 405)
 		return
 	}
@@ -58,6 +58,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), 409)
 			return
 		}
+	}
+	if r.Method == http.MethodPost {
+		var request createRequest
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&request) != nil || decoder.Decode(new(any)) != io.EOF || request.ExpectedRevision == "" {
+			http.Error(w, "Некорректный запрос создания маршрута", 400)
+			return
+		}
+		result, err := createPageRoute(root, config, state, request)
+		if err != nil {
+			http.Error(w, err.Error(), 409)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(result)
+		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(state)

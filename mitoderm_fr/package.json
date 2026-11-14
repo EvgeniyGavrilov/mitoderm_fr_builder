@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:i18n": "vitest run src/app src/test",
+    "test:video-layout:browser": "node --test integration/videoSections.browser.test.mjs",
     "test:rename:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {

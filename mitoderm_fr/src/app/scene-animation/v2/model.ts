@@ -22,6 +22,20 @@ export function newTrack(targetId: string): Track { return { targetId, name: 'П
 export function putTrack(project: TimelineProject, track: Track): TimelineProject {
   return { ...project, tracks: [...project.tracks.filter(item => item.targetId !== track.targetId), track] };
 }
+/** Assigned snapshots retain their preset id, including in older scene files. */
+export function savePreset(project: TimelineProject, clip: AnimationClip): TimelineProject {
+  const saved = validateClip(clip);
+  const exists = project.presets.some(preset => preset.id === saved.id);
+  return { ...project,
+    presets: exists ? project.presets.map(preset => preset.id === saved.id ? saved : preset) : [...project.presets, saved],
+    tracks: project.tracks.map(track => ({ ...track, steps: Object.fromEntries(Object.entries(track.steps).map(([anchor, assigned]) => [anchor, assigned.id === saved.id ? saved : assigned])) })),
+  };
+}
+export function deletePreset(project: TimelineProject, id: string): TimelineProject {
+  return { ...project, presets: project.presets.filter(preset => preset.id !== id),
+    tracks: project.tracks.map(track => ({ ...track, steps: Object.fromEntries(Object.entries(track.steps).filter(([, assigned]) => assigned.id !== id)) })),
+  };
+}
 /** Keep only intervals whose two endpoints survived unchanged; split/new intervals are empty. */
 export function withAnchors(project: TimelineProject, anchors: Waypoint[]): TimelineProject {
   const previousEnds = new Map(project.anchors.slice(0, -1).map((anchor, index) => [anchor.id, project.anchors[index + 1].id]));

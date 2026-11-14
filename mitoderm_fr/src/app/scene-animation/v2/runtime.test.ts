@@ -80,3 +80,15 @@ it('previews an exact rebased path with a stable guide and resumes scroll after 
   expect(runtime.evaluate(2, false).guide).toBeUndefined();
   expect(runtime.evaluate(2, false).values.card.x).toBe(5);
 });
+
+it('does not query page anchors for static, disabled or external-progress tracks', () => {
+  const runtime = player(), track = runtime.project.tracks[0];
+  const query = vi.spyOn(document, 'querySelectorAll');
+  try {
+    track.driver = 'progress'; runtime.setProgress('upload', .5); runtime.evaluate(0, false);
+    expect(runtime.usesScroll()).toBe(false); expect(query).not.toHaveBeenCalled();
+    track.driver = 'scroll'; track.enabled = false; runtime.evaluate(1, false);
+    expect(query).not.toHaveBeenCalled();
+    track.enabled = true; runtime.evaluate(2, false); expect(query).toHaveBeenCalled();
+  } finally { query.mockRestore(); }
+});

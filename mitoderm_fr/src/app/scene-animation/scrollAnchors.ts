@@ -36,3 +36,8 @@ export function readAnchor(anchor: Anchor): { progress: number; viewport: Scroll
     return progress !== undefined && Number.isFinite(progress) ? { progress, viewport } : undefined;
   } catch { return; }
 }
+
+/** Settings/tree scrolling does not move page anchors. Keep nested page scrollports working. */
+export function isSceneEditorScroll(event: Event): boolean {
+  return event.target instanceof Element && Boolean(event.target.closest('.scene-editor'));
+}
