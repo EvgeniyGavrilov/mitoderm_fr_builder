@@ -4,6 +4,19 @@ import { applyVersionConfig } from "@app/versioning/versions";
 import configuredVersions from "@app/versioning/component-versions.json";
 import { Page, PAGE_ID, getVersions } from "../index";
 import sections from "./components-list.json";
+import scene from "@components/TestAnimationComponent/v1/scene.json";
+import { readSceneDefinition } from "@app/scene-animation/sceneDocument";
+import { resolvePageTarget } from "@app/scene-animation/anchors/targets";
+
+it("assigns every text block to its own video anchor in page order", () => {
+  applyVersionConfig({ ...configuredVersions, [PAGE_ID]: "v1" });
+  const view = renderWithLanguage(<div id="root"><Page /></div>);
+  const textBlocks = [...view.target.querySelectorAll('.component-cef287-placeholder')];
+  const video = readSceneDefinition(scene).video!;
+  expect(textBlocks).toHaveLength(4);
+  expect(video.anchors.map(anchor => resolvePageTarget(anchor.selector))).toEqual(textBlocks);
+  expect(video.anchors.map(anchor => anchor.time)).toEqual([0, 10.933219, 12.4, 13.866438]);
+});
 
 it("renders ordinary component composition through the public v1 wrapper", () => {
   // В приложении эту запись добавляет шаг создания копии, а не сама страница.

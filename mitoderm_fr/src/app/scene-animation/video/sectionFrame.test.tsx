@@ -5,6 +5,38 @@ import { createSectionFrame } from './sectionFrame';
 import { ComponentAnchors } from '../anchors/ComponentAnchors';
 
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
+it.each([300, 0])('disables native content scrolling for distance=%i without swallowing page input', (distance) => {
+  render(<ComponentScrollZones><section id="content" /></ComponentScrollZones>);
+  const section = document.getElementById('content')!, viewport = section.parentElement!;
+  viewport.style.overflowY = 'auto';
+  const frame = createSectionFrame(section, vi.fn());
+  const wheel = vi.fn(); window.addEventListener('wheel', wheel);
+  try {
+    frame.resize(distance, 800, 0);
+    expect(viewport.style.overflowY).toBe('hidden');
+    const event = new WheelEvent('wheel', { deltaY: 200, bubbles: true, cancelable: true });
+    section.dispatchEvent(event);
+    expect(wheel).toHaveBeenCalledOnce(); expect(event.defaultPrevented).toBe(false);
+    Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 2400 } });
+    frame.place(800, 0, 0, 800); expect(viewport.scrollTop).toBe(800);
+  } finally { window.removeEventListener('wheel', wheel); frame.dispose(); }
+  expect(viewport.style.overflowY).toBe('auto');
+});
+
+it('reserves terminal text height before the footer and updates it when the content changes', () => {
+  render(<ComponentScrollZones><section id="terminal" /></ComponentScrollZones>);
+  const frame = createSectionFrame(document.getElementById('terminal')!, vi.fn());
+  let contentHeight = 2400;
+  Object.defineProperty(frame.viewport, 'scrollHeight', { get: () => contentHeight });
+  frame.resize(0, 800, 0);
+  expect(frame.track.style.height).toBe('2400px');
+  expect(frame.viewport.style.height).toBe('800px');
+  contentHeight = 3200; frame.resize(0, 500, 0);
+  expect(frame.track.style.height).toBe('3200px');
+  contentHeight = 200; frame.resize(0, 500, 0);
+  expect(frame.track.style.height).toBe('500px');
+  frame.dispose(); expect(frame.track.style.height).toBe('');
+});
 it('preserves React content on reorder and releases the layout on unmount', () => {
   function View({ show = true, reverse = false }) {
     const a = <ComponentScrollZones key="a"><section id="a"><input defaultValue="draft" /></section></ComponentScrollZones>, b = <section key="b" id="b" />;
@@ -16,9 +48,9 @@ it('preserves React content on reorder and releases the layout on unmount', () =
   expect(frame.track.style.height).toBe('2000px'); expect(frame.track.style.marginBottom).toBe('0px');
   expect(frame.viewport).toContainElement(element); expect(element.style.height).toBe('');
   Object.defineProperties(frame.viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 1200 } });
-  frame.progress(.5); expect(frame.viewport.scrollTop).toBe(200);
-  frame.progress(1); expect(frame.viewport.scrollTop).toBe(400);
-  frame.progress(0); expect(frame.viewport.scrollTop).toBe(0);
+  frame.place(200, 0, 0, 800); expect(frame.viewport.scrollTop).toBe(200);
+  frame.place(400, -400, 0, 800); expect(frame.viewport.scrollTop).toBe(400);
+  frame.place(0, 0, 0, 800); expect(frame.viewport.scrollTop).toBe(0);
   view.rerender(<View reverse />);
   expect(frame.valid).toBe(true);
   expect(document.getElementById('a')).toBe(element); expect(element.querySelector('input')!.value).toBe('draft');
@@ -52,7 +84,7 @@ it('restores neutral zones without changing DOM parents or their native methods'
   render(<main><ComponentScrollZones><section id="a">Short content</section></ComponentScrollZones></main>);
   const element = document.getElementById('a')!, parent = element.parentElement!, remove = parent.removeChild;
   const frame = createSectionFrame(element, vi.fn());
-  frame.resize(2000, 800, 0); frame.progress(.5);
+  frame.resize(2000, 800, 0); frame.place(0, -400, 0, 800);
   expect(frame.viewport.scrollTop).toBe(0);
   expect(parent.removeChild).toBe(remove);
   frame.dispose(); frame.dispose();
@@ -63,17 +95,24 @@ it('restores neutral zones without changing DOM parents or their native methods'
   expect(document.querySelector('[data-scene-video-section]')).toBeNull();
 });
 
-it('keeps short content windows within their scroll zones and recalculates them on resize', () => {
+it('keeps a full viewport throughout a short scroll interval and releases styles on cleanup', () => {
   render(<ComponentScrollZones><section id="short" /></ComponentScrollZones>);
   const frame = createSectionFrame(document.getElementById('short')!, vi.fn());
   frame.resize(300, 800, 0);
   expect(frame.track.style.height).toBe('300px');
-  expect(frame.viewport.style.height).toBe('300px');
-  expect(frame.viewport.style.maxHeight).toBe('300px');
+  expect(frame.viewport.style.height).toBe('800px');
+  expect(frame.viewport.style.maxHeight).toBe('800px');
+  expect(frame.viewport.style.marginBottom).toBe('0px');
   expect(frame.track.style.marginBottom).toBe('0px');
   frame.resize(300, 200, 0);
   expect(frame.track.style.height).toBe('300px'); expect(frame.viewport.style.height).toBe('200px');
+  expect(frame.viewport.style.marginBottom).toBe('0px');
+  frame.place(0, 800, 0, 800); expect(frame.viewport.style.opacity).toBe(''); expect(frame.viewport.inert).toBe(true);
+  frame.place(0, 0, 0, 800); expect(frame.viewport.style.opacity).toBe('');
   frame.resize(0, 500, 0);
   expect(frame.track.style.height).toBe('500px'); expect(frame.viewport.style.height).toBe('500px');
-  expect(frame.viewport.style.overflowY).toBe('auto'); frame.dispose();
+  expect(frame.viewport.style.overflowY).toBe('hidden'); expect(frame.viewport.style.marginBottom).toBe('0px');
+  frame.place(0, 800, 0, 800); frame.dispose();
+  expect(frame.viewport.style.opacity).toBe(''); expect(frame.viewport.style.marginBottom).toBe('');
+  expect(frame.viewport.inert).not.toBe(true);
 });

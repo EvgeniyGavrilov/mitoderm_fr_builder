@@ -13,6 +13,46 @@ function setup() {
   ] };
   return { config, blocks: ['a', 'b', 'c'].map(id => document.getElementById(id)!) };
 }
+
+it.each([400, 800, 2000])('maps local video progress to the full scroll range of %i px content', (contentHeight) => {
+  const { config, blocks } = setup();
+  const layout = controlVideoLayout(config, vi.fn());
+  const first = blocks[0].parentElement!, content = blocks[1].parentElement!;
+  Object.defineProperties(first, { clientHeight: { value: 700 }, scrollHeight: { value: 1000 } });
+  Object.defineProperties(content, { clientHeight: { value: 800 }, scrollHeight: { value: contentHeight } });
+  const range = Math.max(0, contentHeight - 800);
+  vi.stubGlobal('innerHeight', 800);
+  try {
+    // The second interval is 2–10 s: 6 s means 50%, not 60% of this content.
+    for (const [time, progress] of [[0, 0], [2, 0], [6, .5], [10, 1], [12, 1], [4, .25], [1, 0]]) {
+      layout.syncContent(time);
+      expect(content.scrollTop).toBe(Math.min(range, Math.max(800, contentHeight) * progress));
+      expect(first.scrollTop).toBe(Math.min(200, Math.max(0, time / 2) * 1000));
+    }
+    expect(blocks[1].style.height).toBe('');
+  } finally { layout.dispose(); }
+});
+
+it('retains decoded progress when the viewport or content height changes', () => {
+  const { config, blocks } = setup();
+  const layout = controlVideoLayout(config, vi.fn());
+  const viewport = blocks[1].parentElement!;
+  let windowHeight = 800, contentHeight = 2000;
+  Object.defineProperties(viewport, {
+    clientHeight: { get: () => windowHeight }, scrollHeight: { get: () => contentHeight },
+  });
+  [0, 700, 3100].forEach((top, i) => vi.spyOn(blocks[i], 'getBoundingClientRect').mockReturnValue({ top } as DOMRect));
+  try {
+    layout.syncContent(6);
+    expect(viewport.scrollTop).toBe(1000);
+    windowHeight = 500; vi.stubGlobal('innerHeight', windowHeight);
+    layout.refresh(); expect(viewport.scrollTop).toBe(1000);
+    contentHeight = 3000;
+    layout.refresh(); expect(viewport.scrollTop).toBe(1500);
+    contentHeight = 300;
+    layout.refresh(); expect(viewport.scrollTop).toBe(0);
+  } finally { layout.dispose(); }
+});
 it('owns inline heights, updates terminal viewport space and restores original values and priorities', () => {
   const { config, blocks } = setup(); const layout = controlVideoLayout(config, vi.fn());
   expect(blocks[0].style.height).toBe('70px'); expect(blocks[1].style.height).toBe('');

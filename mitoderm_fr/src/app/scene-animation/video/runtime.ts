@@ -60,7 +60,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       else { target = video.currentTime; preview = target; schedule(); }
     }
     layout?.updateBackdrop(preview !== null);
-    if (video.readyState >= 2 && !video.seeking) layout?.syncContent(video.currentTime);
+    layout?.syncContent(video.readyState >= 2 && !video.seeking ? video.currentTime : undefined);
     seek(); updateFit(); if (playing) wake(); notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
     smoothingNow = catchingUp ? now : null;

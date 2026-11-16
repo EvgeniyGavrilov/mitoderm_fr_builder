@@ -6,6 +6,7 @@ import { createVideo } from './model';
 
 let frames: Map<number, FrameRequestCallback>, id = 0, videos: HTMLVideoElement[], scroll = 0;
 beforeEach(() => {
+  vi.stubGlobal('innerHeight', 800);
   mockVideoFrameRects();
   frames = new Map(); videos = []; scroll = 0;
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.set(++id, fn); return id; });
@@ -146,12 +147,51 @@ it('synchronizes inner content with decoded video time and restores neutral perm
   const viewport = section.parentElement as HTMLElement;
   expect(viewport).toHaveAttribute('data-scene-video-window');
   Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 1200 } });
-  video.currentTime = 5; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(200);
-  video.currentTime = 2; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(80);
+  video.currentTime = 5; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(400);
+  video.currentTime = 2; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(240);
   runtime.set(null);
   expect(document.querySelector('[data-scene-video-section]')).toBeNull();
   expect(section.parentElement).not.toHaveAttribute('data-scene-video-window');
   expect(section).toBeInTheDocument(); runtime.dispose();
+});
+
+it('keeps responding to page scroll after video end so terminal text reaches the footer', () => {
+  const { runtime, video } = setup();
+  const viewport = document.querySelector('#end')!.parentElement!;
+  Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 2400 } });
+  try {
+    scroll = 3000; window.dispatchEvent(new Event('resize')); tick(100);
+    expect(video.currentTime).toBe(10);
+    expect(viewport.parentElement!.style.height).toBe('2400px');
+    for (const [position, expected] of [[3800, 800], [4600, 1600], [5000, 1600], [3800, 800], [3000, 0]]) {
+      scroll = position; window.dispatchEvent(new Event('scroll')); tick(position);
+      expect(video.currentTime).toBe(10);
+      expect(viewport.scrollTop).toBe(expected);
+    }
+  } finally { runtime.dispose(); }
+});
+
+it('keeps content on the decoded frame during rapid seeks and follows the latest reverse seek', () => {
+  const { runtime, video } = setup();
+  const viewport = document.querySelector('#start')!.parentElement!;
+  Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 2000 } });
+  try {
+    video.currentTime = 5; video.dispatchEvent(new Event('seeked'));
+    expect(viewport.scrollTop).toBe(1000);
+    Object.assign(video, { seeking: true });
+    scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(runtime.status().target).toBe(9);
+    expect(viewport.scrollTop).toBe(1000);
+    scroll = 600; window.dispatchEvent(new Event('scroll')); tick(200);
+    expect(runtime.status().target).toBe(2);
+    expect(viewport.scrollTop).toBe(1000);
+    Object.assign(video, { seeking: false });
+    video.currentTime = 9; video.dispatchEvent(new Event('seeked'));
+    expect(viewport.scrollTop).toBe(1200);
+    expect(video.currentTime).toBe(2);
+    video.dispatchEvent(new Event('seeked'));
+    expect(viewport.scrollTop).toBe(400);
+  } finally { runtime.dispose(); }
 });
 
 it('updates accumulation live without leaving pending scroll when it is switched off', () => {

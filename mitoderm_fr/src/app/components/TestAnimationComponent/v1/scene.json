@@ -707,6 +707,14 @@
           },
           {
             "hold": 0,
+            "id": "video-text-third",
+            "maxScrollVideoRate": 0.5,
+            "name": "Текст 3",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-1otszyp2p5ao3\"]",
+            "time": 12.4
+          },
+          {
+            "hold": 0,
             "id": "video-end",
             "name": "Конец",
             "selector": "[id=\"root\"] [data-scene-node~=\"node-odwot94gpv0j\"]",

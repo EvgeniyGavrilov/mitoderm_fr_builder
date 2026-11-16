@@ -1,16 +1,16 @@
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render } from "@testing-library/react";
+import { expect, it } from "vitest";
 import { Component } from "./Component";
+import { Component as PublicComponent } from "..";
 
-afterEach(cleanup);
-
-// Replace this placeholder assertion with behavior tests when adding content.
-it("renders an empty section", () => {
-  const view = render(<Component />);
-  expect(view.container.querySelector("section")).toBeEmptyDOMElement();
-});
-
-it("sets the section height to the viewport height", () => {
-  const view = render(<Component />);
-  expect(view.container.querySelector("section")).toHaveClass("h-screen");
-});
+for (const [name, Target] of [["implementation", Component], ["public component", PublicComponent]] as const) {
+  it(`${name} renders substantial placeholder copy in paragraphs without a viewport height`, () => {
+    const { container } = render(<Target />);
+    const section = container.querySelector("section")!;
+    expect(section.querySelectorAll("p").length).toBeGreaterThanOrEqual(12);
+    expect(section.textContent!.length).toBeGreaterThan(4000);
+    expect(section).not.toHaveClass("h-screen");
+    expect(section.style.height).toBe("");
+    expect(section.style.minHeight).toBe("");
+  });
+}

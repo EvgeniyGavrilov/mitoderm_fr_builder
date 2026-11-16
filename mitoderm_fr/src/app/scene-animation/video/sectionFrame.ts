@@ -10,6 +10,7 @@ export function createSectionFrame(element: HTMLElement, removed: () => void) {
   const parent = track.parentElement;
   if (!parent) throw new Error('Компонент ещё не подключён к странице.');
   const trackStyle = track.getAttribute('style'), viewportStyle = viewport.getAttribute('style'), scrollTop = viewport.scrollTop;
+  const inert = viewport.inert;
   let disposed = false, observer: MutationObserver | undefined;
   const unlease = leaseComponentZone(track, () => release(true));
   function restoreStyle(node: HTMLElement, value: string | null) {
@@ -19,13 +20,14 @@ export function createSectionFrame(element: HTMLElement, removed: () => void) {
     if (disposed) return;
     disposed = true; observer?.disconnect(); unlease();
     restoreStyle(track!, trackStyle); restoreStyle(viewport!, viewportStyle);
+    viewport!.inert = inert;
     viewport!.scrollTop = scrollTop;
     track!.removeAttribute('data-scene-video-section'); viewport!.removeAttribute('data-scene-video-window');
     if (notify) removed();
   }
   track.dataset.sceneVideoSection = 'true'; viewport.dataset.sceneVideoWindow = 'true';
   Object.assign(track.style, { position: 'relative', display: 'flow-root', flexShrink: '0', boxSizing: 'border-box', minWidth: '0' });
-  Object.assign(viewport.style, { position: 'sticky', top: '0px', overflow: 'hidden', boxSizing: 'border-box', display: 'flow-root', scrollBehavior: 'auto', overflowAnchor: 'none' });
+  Object.assign(viewport.style, { position: 'absolute', top: '0px', width: '100%', overflow: 'hidden', boxSizing: 'border-box', display: 'flow-root', scrollBehavior: 'auto', overflowAnchor: 'none' });
   observer = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(() => {
     if (element.parentElement !== viewport || !track.isConnected) release(true);
   });
@@ -35,20 +37,27 @@ export function createSectionFrame(element: HTMLElement, removed: () => void) {
     get valid() { return !disposed && element.parentElement === viewport && track.isConnected; },
     resize(distance: number, height: number, zIndex: number) {
       if (disposed) return;
-      // Contain sticky inside its own interval: overlapping tails also overlap the text.
-      // Short intervals get a smaller window rather than spilling into the next section.
-      const trackHeight = distance > 0 ? distance : height;
-      const windowHeight = Math.min(height, trackHeight);
-      track.style.height = `${trackHeight}px`;
+      // Physical tracks keep anchor distances; content follows a virtual document.
       track.style.marginBottom = '0px';
       track.style.zIndex = String(zIndex);
-      viewport.style.overflowY = distance > 0 ? 'hidden' : 'auto';
-      viewport.style.height = `${windowHeight}px`; viewport.style.maxHeight = `${windowHeight}px`;
+      // Only video progress writes scrollTop. Never create a native inner scroller,
+      // including at the terminal anchor; wheel/touch continue to the outer scroller.
+      viewport.style.overflowY = 'hidden';
+      viewport.style.height = `${height}px`; viewport.style.maxHeight = `${height}px`;
+      viewport.style.marginBottom = '0px';
+      // After the final video time, reserve natural space for ALL remaining text
+      // before ordinary page content. Measure after setting the window size.
+      track.style.height = `${distance > 0 ? distance : Math.max(height, viewport.scrollHeight)}px`;
     },
-    progress(value: number) {
+    place(scroll: number, top: number, origin: number, height: number) {
       if (disposed) return;
-      const top = Math.max(0, Math.min(1, value)) * Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-      if (Math.abs(viewport.scrollTop - top) > .1) viewport.scrollTop = top;
+      const y = Math.max(-height, Math.min(height, top));
+      viewport.style.transform = `translateY(${origin + y}px)`;
+      // Clip only what has physically passed the shared viewport edge. No fades
+      // or visibility switches: outgoing and incoming windows can coexist.
+      viewport.style.clipPath = `inset(${Math.max(0, -y)}px 0px ${Math.max(0, y)}px 0px)`;
+      viewport.inert = Math.abs(top) >= height ? true : inert;
+      if (Math.abs(viewport.scrollTop - scroll) > .1) viewport.scrollTop = scroll;
     },
     dispose: () => release(false),
   };

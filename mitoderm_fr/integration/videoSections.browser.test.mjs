@@ -15,7 +15,7 @@ const chrome = process.env.CHROME_BIN || [
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
 ].find(existsSync);
 
-test('video section windows do not overlap during scroll, reverse and resize', { timeout: 30000 }, async () => {
+test('video content enters and leaves continuously across anchors without fades or overlaps', { timeout: 30000 }, async () => {
   assert.ok(chrome, 'Set CHROME_BIN to a Chrome/Chromium executable');
   const directory = await mkdtemp(path.join(tmpdir(), 'mito-video-layout-'));
   try {

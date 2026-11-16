@@ -1,4 +1,5 @@
 import { createSectionFrame } from './sectionFrame';
+import { contentFlow } from './contentFlow';
 import type { ScrollTimePoint } from './scrollLimit';
 import { createVideoBackdrop } from './backdrop';
 import { resolvePageTarget } from '../anchors/targets';
@@ -66,13 +67,21 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   } catch (error) { backdrop?.dispose(); frames.reverse().forEach(frame => frame.dispose()); throw error; }
   const tracks = frames.map(frame => frame.track);
   let contentTime = video.start;
-  const syncContent = (time: number) => {
+  const syncContent = (time = contentTime) => {
     contentTime = time;
+    const height = viewportHeight();
+    const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
+    const tops = tracks.map(track => track.getBoundingClientRect().top);
+    const tailScroll = Math.max(0, viewportTop - tops.at(-1)!);
+    const flow = contentFlow(frames.map(frame => frame.viewport.scrollHeight), video.anchors.map(anchor => anchor.time), time, height, tailScroll);
+    // Before the first anchor content enters with the document. After the last,
+    // page scroll advances through the final text while video time stays fixed.
+    const shift = Math.max(0, tops[0] - viewportTop);
     frames.forEach((frame, i) => {
-      const end = video.anchors[i + 1]?.time;
-      if (end !== undefined) frame.progress((time - video.anchors[i].time) / (end - video.anchors[i].time));
+      frame.place(flow[i].scroll, flow[i].top + shift, viewportTop - tops[i], height);
     });
   };
+  syncContent(contentTime);
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resized) : null;
   observer?.observe(parent); if (scrollport && scrollport !== parent) observer?.observe(scrollport);
   const observed = new Set<HTMLElement>();

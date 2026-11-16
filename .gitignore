@@ -27,3 +27,4 @@ Desktop.ini
 
 # Снимки контекста агента (могут содержать приватные макеты).
 .agent-context/
+/application-template
