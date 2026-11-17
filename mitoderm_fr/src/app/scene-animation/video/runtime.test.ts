@@ -316,3 +316,30 @@ it.each([false, true])('seeks video throughout the final content interval after 
     }
   } finally { runtime.dispose(); }
 });
+
+it('keeps scrolling text while video waits and restores physical progress after manual preview', () => {
+  const { runtime, config, video } = setup();
+  const first = document.querySelector('#start')!, second = document.querySelector('#end')!;
+  Object.defineProperty(first.parentElement!, 'scrollHeight', { value: 3200 });
+  Object.defineProperty(second.parentElement!, 'scrollHeight', { value: 1200 });
+  vi.spyOn(second, 'getBoundingClientRect').mockImplementation(() => ({ top: parseFloat(first.parentElement!.parentElement!.style.height) - scroll } as DOMRect));
+  runtime.set({ ...config, contentMode: 'switch', independentContentScroll: true, contentScrollSpeed: 1,
+    anchors: [config.anchors[0], { ...config.anchors[1], time: 2 }] }); tick();
+  try {
+    for (const position of [600, 1200, 1800, 1200]) {
+      scroll = position; window.dispatchEvent(new Event('scroll')); tick(position);
+      expect(video.currentTime).toBe(2);
+      expect(first.parentElement!.scrollTop).toBe(position);
+      expect(first.parentElement!.dataset.sceneAnchorState).toBe('active');
+      expect(second.parentElement!.dataset.sceneAnchorState).toBe('before');
+    }
+    runtime.preview(6); tick(2000);
+    expect(video.currentTime).toBe(6);
+    expect(second.parentElement!.scrollTop).toBe(400);
+    runtime.preview(null); tick(2100);
+    expect(video.currentTime).toBe(2);
+    expect(first.parentElement!.scrollTop).toBe(1200);
+    runtime.set({ ...config, contentMode: 'switch' }); tick(2200);
+    expect(first.parentElement!.parentElement!.style.height).toBe('3000px');
+  } finally { runtime.dispose(); }
+});

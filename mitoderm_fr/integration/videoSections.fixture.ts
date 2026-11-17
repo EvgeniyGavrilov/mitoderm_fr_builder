@@ -1,5 +1,6 @@
 import { controlVideoLayout } from '../src/app/scene-animation/video/layout';
 import { createVideo, timeAtDistance } from '../src/app/scene-animation/video/model';
+import { independentSectionChecks } from './independentSections.fixture';
 
 // Actual browser geometry: jsdom cannot detect a sticky window leaving too early.
 const results: { name: string; error?: string }[] = [];
@@ -153,5 +154,6 @@ for (const finalInterval of [false, true]) for (const contentMode of ['continuou
   } catch (error) { results.push({ name, error: String(error) }); }
   finally { layout?.dispose(); }
 }
+results.push(...independentSectionChecks());
 document.body.innerHTML = '<pre id="result"></pre>';
 document.getElementById('result')!.textContent = JSON.stringify(results);

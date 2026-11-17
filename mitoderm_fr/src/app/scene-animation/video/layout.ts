@@ -2,6 +2,7 @@ import { createSectionFrame } from './sectionFrame';
 import { contentFlowAtOffset, contentOffset } from './contentFlow';
 import { smoothContentOffset } from './smoothing';
 import { switchContentTarget, switchContentAtOffset } from './switchContent';
+import { planIndependentSection, sampleIndependentSection, type IndependentSection } from './independentScroll';
 import type { ScrollTimePoint } from './scrollLimit';
 import { createVideoBackdrop } from './backdrop';
 import { resolvePageTarget } from '../anchors/targets';
@@ -62,7 +63,17 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   const frames: ReturnType<typeof createSectionFrame>[] = [];
   let backdrop: ReturnType<typeof createVideoBackdrop> | undefined;
   const viewportHeight = () => scrollport?.clientHeight || window.innerHeight;
-  const resizeFrames = () => frames.forEach((frame, i) => frame.resize((segments[i]?.distance ?? 0) + (finalSegment && i === frames.length - 1 ? viewportHeight() : 0), viewportHeight(), video.anchors[i].zIndex ?? 0));
+  const contentSpeed = video.contentScrollSpeed ?? 1;
+  let independentPlans: IndependentSection[] | undefined;
+  const resizeFrames = () => {
+    // Size the windows before measuring text: responsive wrapping changes its range.
+    frames.forEach((frame, i) => frame.resize((segments[i]?.distance ?? 0) + (finalSegment && i === frames.length - 1 ? viewportHeight() : 0), viewportHeight(), video.anchors[i].zIndex ?? 0));
+    if (video.independentContentScroll) {
+      independentPlans = frames.map((frame, i) => planIndependentSection(segments[i]?.distance ?? 0, frame.viewport.scrollHeight, viewportHeight(), contentSpeed,
+        video.contentMode !== 'switch' || i === frames.length - 1 ? viewportHeight() : 0));
+      frames.forEach((frame, i) => { frame.track.style.height = `${independentPlans![i].distance}px`; });
+    }
+  };
   try {
     for (const block of blocks) frames.push(createSectionFrame(block, resized));
     resizeFrames();
@@ -74,14 +85,16 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   // one viewport after it for the final window to leave naturally before footer.
   const timingTops = () => {
     const tops = tracks.map(track => track.getBoundingClientRect().top);
-    if (finalSegment) tops.push(tops.at(-1)! + finalSegment.distance);
+    if (finalSegment) tops.push(tops.at(-1)! + (independentPlans?.at(-1)?.readyDistance ?? finalSegment.distance));
     return tops;
   };
   let contentTime = video.start;
   let displayedOffset: number | undefined;
   let displayedAnchor: number | undefined;
-  const syncContent = (time = contentTime, elapsedMs = 0, responseMs = 0) => {
+  let contentPreview = false;
+  const syncContent = (time = contentTime, elapsedMs = 0, responseMs = 0, preview = false) => {
     contentTime = time;
+    contentPreview = preview;
     const height = viewportHeight();
     const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
     const rects = tracks.map(track => track.getBoundingClientRect());
@@ -90,8 +103,20 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     const heights = frames.map(frame => frame.viewport.scrollHeight);
     const times = video.anchors.map(anchor => anchor.time);
     const endTime = finalSegment ? video.end : undefined;
-    const switched = video.contentMode === 'switch' ? switchContentTarget(heights, times, time, height, tailScroll, endTime) : undefined;
-    const destination = switched?.offset ?? contentOffset(heights, times, time, height, tailScroll, endTime);
+    const locals = independentPlans?.map((plan, i) => {
+      if (!preview) return viewportTop - tops[i];
+      const end = times[i + 1] ?? video.end;
+      return end > times[i] ? (time - times[i]) / (end - times[i]) * plan.readyDistance : time < times[i] ? -1 : 0;
+    });
+    const samples = independentPlans?.map((plan, i) => sampleIndependentSection(plan, locals![i], contentSpeed));
+    let active = 0;
+    if (samples) while (active + 1 < frames.length && (preview ? time >= times[active + 1] : viewportTop >= tops[active + 1])) active++;
+    const switched = video.contentMode === 'switch'
+      ? samples ? { active, offset: samples[active].contentOffset } : switchContentTarget(heights, times, time, height, tailScroll, endTime)
+      : undefined;
+    const destination = switched?.offset ?? (samples
+      ? heights.slice(0, active).reduce((sum, h) => sum + Math.max(height, h), 0) + samples[active].contentOffset
+      : contentOffset(heights, times, time, height, tailScroll, endTime));
     // A different anchor is a new content window, never an interpolation from
     // the previous section's local scroll position (also when scrolling back).
     const changedAnchor = switched !== undefined && displayedAnchor !== switched.active;
@@ -106,8 +131,8 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
       // Logical scroll progress, independent of decoder latency and presentation
       // smoothing. Legacy anchors exactly at video end use a natural scroll tail.
       const end = times[i + 1] ?? endTime;
-      const progress = end === undefined ? tailScroll / Math.max(1, parseFloat(tracks[i].style.height)) : (time - times[i]) / (end - times[i]);
-      const before = time < times[i] || (i === 0 && shift > 0);
+      const progress = samples ? samples[i].progress : end === undefined ? tailScroll / Math.max(1, parseFloat(tracks[i].style.height)) : (time - times[i]) / (end - times[i]);
+      const before = locals ? locals[i] < 0 : time < times[i] || (i === 0 && shift > 0);
       frame.publishProgress(progress, before ? 'before' : progress >= 1 ? 'after' : 'active', video.contentMode ?? 'continuous');
       frame.place(flow[i].scroll, flow[i].top + shift, viewportTop, height, visibleHeight, rects[i].left, rects[i].width);
     });
@@ -127,6 +152,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     if (viewportTop <= tops[0]) return 0;
     for (let i = 0; i < segments.length; i++) {
       if (viewportTop < tops[i + 1]) {
+        if (independentPlans) return segments[i].offset + Math.min(segments[i].distance, Math.max(0, viewportTop - tops[i]));
         const fraction = Math.max(0, Math.min(1, (viewportTop - tops[i]) / (tops[i + 1] - tops[i])));
         return segments[i].offset + fraction * segments[i].distance;
       }
@@ -147,6 +173,24 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
       const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
       const position = scrollport?.scrollTop ?? window.scrollY;
       const tops = timingTops().map(top => position + top - viewportTop);
+      if (independentPlans) {
+        const points: ScrollTimePoint[] = [];
+        video.anchors.forEach((anchor, i) => {
+          const segment = segments[i];
+          const policy = { maxRate: anchor.maxScrollVideoRate, accumulate: anchor.accumulateScroll };
+          const start = tops[i], finish = i + 1 < frames.length ? tops[i + 1] : start + independentPlans![i].readyDistance;
+          points.push({ scroll: start, time: anchor.time, ...policy, resetOnEnter: anchor.resetScrollOnEnter });
+          if (segment) {
+            if (anchor.hold > 0) points.push({ scroll: start + anchor.hold, time: anchor.time, ...policy });
+            if (start + segment.distance < finish) points.push({ scroll: start + segment.distance, time: segment.end.time, ...policy });
+          }
+          if (i === frames.length - 1) {
+            if (finish > points.at(-1)!.scroll) points.push({ scroll: finish, time: video.end, resetOnEnter: true });
+            else points.at(-1)!.resetOnEnter = true;
+          }
+        });
+        return points;
+      }
       const points: ScrollTimePoint[] = video.anchors.flatMap((anchor, i) => {
         const point = { scroll: tops[i], time: anchor.time, maxRate: anchor.maxScrollVideoRate, accumulate: anchor.accumulateScroll, resetOnEnter: !finalSegment && i === video.anchors.length - 1 ? true : anchor.resetScrollOnEnter };
         // The end of a legacy hold is a timing point, not a second anchor entry.
@@ -159,12 +203,12 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   return { distance, scrollport, blocks, tracks, scrollDriver, syncContent, get valid() { return frames.every(frame => frame.valid); }, updateBackdrop: (preview = false) => backdrop?.update(preview),
     refresh() {
       resizeFrames();
-      syncContent(contentTime);
+      syncContent(contentTime, 0, 0, contentPreview);
       // Heights are controlled, but component wrappers may add padding or gaps.
       // Map the measured interval to the planned interval so every anchor stays exact.
       const tops = timingTops();
       for (let i = 0; i < segments.length; i++) if (tops[i + 1] <= tops[i]) throw new Error('Точки секций должны идти сверху вниз. Проверьте порядок и расположение блоков.');
-      const adjusted = segments.some((segment, i) => Math.abs(tops[i + 1] - tops[i] - segment.distance) > 2);
+      const adjusted = segments.some((segment, i) => Math.abs(tops[i + 1] - tops[i] - (independentPlans ? i === frames.length - 1 ? independentPlans[i].readyDistance : independentPlans[i].distance : segment.distance)) > 2);
       return adjusted ? 'Учтены отступы и обёртки между секциями: таймкоды привязаны к фактическим позициям блоков.' : '';
     },
     dispose() { observer?.disconnect(); backdrop?.dispose(); for (const b of blocks) if (owners.get(b) === token) owners.delete(b); frames.forEach(frame => frame.dispose()); },

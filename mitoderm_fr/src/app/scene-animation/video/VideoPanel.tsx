@@ -149,10 +149,16 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       <small>{video.contentMode === 'switch' ? 'Текст прокручивается в закреплённом окне. На следующем якоре предыдущий блок скрывается и появляется новый.' : 'Блоки плавно идут друг за другом, как при обычной прокрутке.'}</small>
       <Numeric label="Плавность текста, мс" value={video.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS} max={2000} onChange={contentSmoothingMs => change({ contentSmoothingMs })} />
       <small>Смягчает движение текста, включая последний блок. 0 — без сглаживания. Работает независимо от ограничения скорости видео.</small>
+      <label><input type="checkbox" checked={video.independentContentScroll ?? false} onChange={event => change({ independentContentScroll: event.target.checked })} /> Своя скорость прокрутки контента</label>
+      {video.independentContentScroll && <>
+        <Numeric label="Скорость контента, ×" value={video.contentScrollSpeed ?? 1} min={.1} max={10} onChange={contentScrollSpeed => change({ contentScrollSpeed })} />
+        <small>1× — пиксель текста на пиксель прокрутки страницы; 0.5× — вдвое медленнее. Видео и текст идут каждый в своём темпе. Закончивший раньше ждёт второй; высота участка рассчитывается автоматически. Видео во время ожидания стоит на конечном кадре участка.</small>
+        {video.contentMode !== 'switch' && <small>В непрерывном потоке после завершения видео и текста остаётся один экран прокрутки для плавного перехода к следующему блоку.</small>}
+      </>}
       {video.limitScrollToVideo && <small>При ограничении скорости дополнительное сглаживание отключено, чтобы видео не ускорялось при догонянии.</small>}
       <label><input type="checkbox" checked={video.useScrollSpeed} onChange={e => change({ useScrollSpeed: e.target.checked })} /> Расчёт по скорости скролла</label>
       <small>Скорость = изменение таймкода / прошедшее время. Быстрый скролл ускоряет видео; обратный — перематывает назад. Привязка к якорям сохраняется. Предел скорости задаётся галочкой и числовым лимитом выше.</small>
-      <p>Расстояние пути: <strong>{Math.round(total)} px</strong>. Последний участок продолжается до конца видео; после него остаётся высота окна для выхода контента.</p>
+      <p>{video.independentContentScroll ? 'Путь видео без ожидания контента' : 'Расстояние пути'}: <strong>{Math.round(total)} px</strong>. Последний участок продолжается до конца видео; после него остаётся высота окна для выхода контента.</p>
     </div></details>
     <div className="scene-video__anchors">
       {video.anchors.map((a, i) => <details className="scene-video__anchor" key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }} open={selected === a.id}>
@@ -181,7 +187,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
           </select></label>
           <small>{!video.limitScrollToVideo ? 'Сейчас не применяется: включите ограничения скорости в разделе «Видео и прокрутка».' : 'Действует на этом участке в обоих направлениях.'}</small>
         </fieldset>}
-        {segments[i] && <small>Прокрутка участка: {Math.round(segments[i].distance)} px · от {a.time} до {segments[i].end.time} с.</small>}
+        {segments[i] && <small>{video.independentContentScroll ? 'Прокрутка видео без ожидания контента' : 'Прокрутка участка'}: {Math.round(segments[i].distance)} px · от {a.time} до {segments[i].end.time} с.</small>}
       </div></details>)}
     </div>
 

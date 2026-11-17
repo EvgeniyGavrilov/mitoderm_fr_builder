@@ -235,3 +235,21 @@ it('editing the last anchor preserves video end and exposes its outgoing segment
   expect(bridge.video!()!.end).toBe(9);
   expect(bridge.video!()!.anchors[1].time).toBe(6);
 });
+
+it('enables independent content speed without changing anchor times and preserves its value when disabled', () => {
+  const bridge = api(); const anchors = structuredClone(bridge.video!()!.anchors);
+  render(<VideoPanel api={bridge} />);
+  fireEvent.click(screen.getByText('Видео и прокрутка'));
+  const toggle = screen.getByRole('checkbox', { name: 'Своя скорость прокрутки контента' });
+  expect(toggle).not.toBeChecked(); fireEvent.click(toggle);
+  const speed = screen.getByLabelText('Скорость контента, ×');
+  expect(speed).toHaveValue(1);
+  fireEvent.change(speed, { target: { value: '' } }); expect(bridge.video!()!.contentScrollSpeed).toBeUndefined();
+  fireEvent.change(speed, { target: { value: '.5' } }); fireEvent.blur(speed);
+  expect(bridge.video!()!.contentScrollSpeed).toBe(.5);
+  expect(bridge.video!()!.independentContentScroll).toBe(true);
+  expect(bridge.video!()!.anchors).toEqual(anchors);
+  fireEvent.click(toggle);
+  expect(bridge.video!()!.independentContentScroll).toBe(false);
+  expect(bridge.video!()!.contentScrollSpeed).toBe(.5);
+});

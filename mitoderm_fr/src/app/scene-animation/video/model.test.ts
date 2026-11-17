@@ -159,3 +159,15 @@ it('removes video anchors, joins adjacent intervals and preserves range boundari
   expect(() => removeVideoAnchor(middle, 'video-start')).toThrow('две');
   expect(() => removeVideoAnchor(video, 'missing')).toThrow('найдена');
 });
+
+it('round-trips independent content speed while keeping legacy scenes in synchronized mode', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(video.independentContentScroll ?? false).toBe(false);
+  for (const contentScrollSpeed of [.1, .5, 1, 2, 10]) {
+    const next = parseVideo(JSON.parse(JSON.stringify({ ...video, independentContentScroll: true, contentScrollSpeed })));
+    expect(next.contentScrollSpeed).toBe(contentScrollSpeed);
+    expect(next.independentContentScroll).toBe(true);
+  }
+  for (const contentScrollSpeed of [0, -.5, 11, NaN, '1']) expect(() => parseVideo({ ...video, contentScrollSpeed })).toThrow();
+  expect(() => parseVideo({ ...video, independentContentScroll: 'true' })).toThrow();
+});

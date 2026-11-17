@@ -62,10 +62,11 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       else { target = video.currentTime; preview = target; schedule(); }
     }
     layout?.updateBackdrop(preview !== null);
-    // One logical clock drives video seeks and text. Media decoding is asynchronous
-    // and must never write an older position back into the scroll presentation.
+    // Content follows the scroll presentation (or an explicit manual preview).
+    // Decoder callbacks must never write stale positions back into it. Independent
+    // text can keep moving while the video target holds at an interval boundary.
     const contentMoving = layout?.syncContent(target,
-      contentNow === null ? 0 : now - contentNow, snapToScroll ? 0 : contentResponse()) ?? false;
+      contentNow === null ? 0 : now - contentNow, snapToScroll ? 0 : contentResponse(), preview !== null) ?? false;
     contentNow = contentMoving ? now : null;
     seek(); updateFit(); if (playing) wake(); notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.

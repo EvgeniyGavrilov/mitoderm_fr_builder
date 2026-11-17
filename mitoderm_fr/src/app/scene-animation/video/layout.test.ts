@@ -272,3 +272,45 @@ it.each(['continuous', 'switch'] as const)('plays the final anchor interval thro
     expect(blocks[2].parentElement!.scrollTop).toBe(950);
   } finally { layout.dispose(); }
 });
+
+it.each(['continuous', 'switch'] as const)('waits for both independently scrolled content and video in %s mode', contentMode => {
+  const { config, blocks } = setup();
+  config.contentMode = contentMode; config.independentContentScroll = true; config.contentScrollSpeed = 1;
+  config.end = config.duration = 14; config.anchors[0].hold = 0;
+  vi.stubGlobal('innerHeight', 800);
+  let scroll = 0;
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  blocks.forEach((block, i) => {
+    vi.spyOn(block, 'getBoundingClientRect').mockImplementation(() => ({ top: blocks.slice(0, i).reduce((sum, previous) => sum + parseFloat(previous.parentElement!.parentElement!.style.height || '0'), 0) - scroll } as DOMRect));
+    Object.defineProperty(block.parentElement!, 'scrollHeight', { value: [3200, 1200, 2400][i] });
+  });
+  const layout = controlVideoLayout(config, vi.fn());
+  const show = (position: number) => {
+    scroll = position; const time = timeAtDistance(config, layout.distance()); layout.syncContent(time); return time;
+  };
+  try {
+    expect(layout.tracks[0].style.height).toBe(contentMode === 'switch' ? '2400px' : '3200px');
+    expect(show(1200)).toBe(2); // Video finished, text only half-way; still first block.
+    expect(blocks[0].parentElement!.scrollTop).toBe(1200);
+    expect(blocks[0].parentElement!.dataset.sceneAnchorState).toBe('active');
+    expect(blocks[0].parentElement!.style.getPropertyValue('--scene-anchor-progress')).toBe('0.5');
+    expect(blocks[1].parentElement!.dataset.sceneAnchorState).toBe('before');
+    const second = parseFloat(layout.tracks[0].style.height);
+    expect(show(second + 1200)).toBe(6); // Text finished early, video only half-way.
+    expect(blocks[1].parentElement!.scrollTop).toBe(400);
+    expect(blocks[1].parentElement!.style.transform).toBe('translateY(0px)');
+    expect(show(second + 1800)).toBe(8);
+    expect(blocks[1].parentElement!.scrollTop).toBe(400);
+    expect(show(1200)).toBe(2); expect(blocks[0].parentElement!.scrollTop).toBe(1200);
+    const route = layout.scrollDriver.route();
+    expect(route.find(point => point.scroll === 600)?.time).toBe(2);
+    expect(route.find(point => point.scroll === second)?.time).toBe(2);
+    expect(route.at(-1)?.resetOnEnter).toBe(true);
+    layout.syncContent(6, 0, 0, true); // Manual preview ignores physical scroll, Stop restores it.
+    expect(blocks[1].parentElement!.dataset.sceneAnchorState).toBe('active');
+    expect(show(1200)).toBe(2); expect(blocks[0].parentElement!.dataset.sceneAnchorState).toBe('active');
+    vi.stubGlobal('innerHeight', 500); layout.refresh();
+    expect(layout.tracks[0].style.height).toBe(contentMode === 'switch' ? '2700px' : '3200px');
+  } finally { layout.dispose(); }
+  expect(blocks.every(block => block.parentElement!.style.position === '')).toBe(true);
+});
