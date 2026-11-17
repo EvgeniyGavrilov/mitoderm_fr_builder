@@ -4,7 +4,7 @@ import type { SceneEditorAPI } from '../sceneBridge';
 import type { SceneSource } from '../objectSchema';
 import { AnchorPicker } from '../anchors/AnchorPicker';
 import { discoverTargets } from '../anchors/targets';
-import { createVideo, parseVideo, VIDEO_ID, videoSegments, type SceneVideo } from './model';
+import { createVideo, parseVideo, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, videoSegments, type SceneVideo } from './model';
 import { uploadVideo, videoMetadata } from './media';
 import './video.css';
 
@@ -133,6 +133,13 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
         <small>Включено — быстрые жесты догоняются постепенно. Выключено — лишнее движение отбрасывается после каждого кадра, без дальнейшего догоняния. На первом и последнем якоре очередь всегда сбрасывается; дальше можно скроллить новым движением.</small>
       </>}
       <fieldset disabled={video.limitScrollToVideo} style={{ border: 0, padding: 0, margin: 0 }}><SmoothingControl value={video.smoothingMs ?? 0} onChange={smoothingMs => change({ smoothingMs })} /></fieldset>
+      <label>Показ контента<select value={video.contentMode ?? 'continuous'} onChange={event => change({ contentMode: event.target.value as SceneVideo['contentMode'] })}>
+        <option value="continuous">Непрерывный поток</option>
+        <option value="switch">Смена по якорям</option>
+      </select></label>
+      <small>{video.contentMode === 'switch' ? 'Текст прокручивается в закреплённом окне. На следующем якоре предыдущий блок скрывается и появляется новый.' : 'Блоки плавно идут друг за другом, как при обычной прокрутке.'}</small>
+      <Numeric label="Плавность текста, мс" value={video.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS} max={2000} onChange={contentSmoothingMs => change({ contentSmoothingMs })} />
+      <small>Смягчает движение текста, включая последний блок. 0 — без сглаживания. Работает независимо от ограничения скорости видео.</small>
       {video.limitScrollToVideo && <small>При ограничении скорости дополнительное сглаживание отключено, чтобы видео не ускорялось при догонянии.</small>}
       <label><input type="checkbox" checked={video.useScrollSpeed} onChange={e => change({ useScrollSpeed: e.target.checked })} /> Расчёт по скорости скролла</label>
       <small>Скорость = изменение таймкода / прошедшее время. Быстрый скролл ускоряет видео; обратный — перематывает назад. Привязка к якорям сохраняется. Предел скорости задаётся галочкой и числовым лимитом выше.</small>

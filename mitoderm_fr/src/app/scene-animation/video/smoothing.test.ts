@@ -18,3 +18,13 @@ it('reverses without overshoot, settles exactly and supports disabling', () => {
   expect(smoothVideoTime(0, 10, 0, 0)).toBe(10);
   expect(smoothVideoTime(9.999, 10, 16, 300)).toBe(10);
 });
+import { smoothContentOffset } from './smoothing';
+
+it('smooths document pixels in both directions independently of frame rate and settles exactly', () => {
+  const step = smoothContentOffset(0, 1000, 16, 160);
+  expect(step).toBeGreaterThan(0); expect(step).toBeLessThan(1000);
+  expect(smoothContentOffset(step, 1000, 16, 160)).toBeCloseTo(smoothContentOffset(0, 1000, 32, 160));
+  expect(smoothContentOffset(1000, 0, 16, 160)).toBeCloseTo(1000 - step);
+  expect(smoothContentOffset(step, 1000, 2000, 160)).toBe(1000);
+  expect(smoothContentOffset(0, 1000, 0, 0)).toBe(1000);
+});

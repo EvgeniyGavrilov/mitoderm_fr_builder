@@ -37,6 +37,18 @@ it('reserves terminal text height before the footer and updates it when the cont
   expect(frame.track.style.height).toBe('500px');
   frame.dispose(); expect(frame.track.style.height).toBe('');
 });
+
+it('rejects a transformed containing block before leasing or modifying React zones', () => {
+  render(<div style={{ transform: 'translateZ(0)' }}><ComponentScrollZones><section id="transformed" /></ComponentScrollZones></div>);
+  const section = document.getElementById('transformed')!;
+  expect(() => createSectionFrame(section, vi.fn())).toThrow('Родитель контента видео');
+  expect(section.parentElement!.style.display).toBe('contents');
+  expect(document.querySelector('[data-scene-video-window]')).toBeNull();
+  section.parentElement!.parentElement!.parentElement!.style.transform = 'none';
+  const frame = createSectionFrame(section, vi.fn());
+  expect(frame.viewport.style.position).toBe('fixed');
+  frame.dispose(); expect(frame.viewport.style.position).toBe('');
+});
 it('preserves React content on reorder and releases the layout on unmount', () => {
   function View({ show = true, reverse = false }) {
     const a = <ComponentScrollZones key="a"><section id="a"><input defaultValue="draft" /></section></ComponentScrollZones>, b = <section key="b" id="b" />;
@@ -115,4 +127,19 @@ it('keeps a full viewport throughout a short scroll interval and releases styles
   frame.place(0, 800, 0, 800); frame.dispose();
   expect(frame.viewport.style.opacity).toBe(''); expect(frame.viewport.style.marginBottom).toBe('');
   expect(frame.viewport.inert).not.toBe(true);
+});
+
+it('restores pre-existing progress metadata when releasing the component zone', () => {
+  render(<ComponentScrollZones><section id="progress" /></ComponentScrollZones>);
+  const section = document.getElementById('progress')!, zone = section.parentElement!;
+  zone.dataset.sceneAnchorState = 'original'; zone.dataset.sceneContentMode = 'original';
+  zone.style.setProperty('--scene-anchor-progress', '.25');
+  const frame = createSectionFrame(section, vi.fn());
+  frame.publishProgress(.8, 'active', 'switch');
+  expect(zone.style.getPropertyValue('--scene-anchor-progress')).toBe('0.8');
+  expect(section.style.opacity).toBe(''); expect(zone.style.opacity).toBe('');
+  frame.dispose(); frame.publishProgress(.9, 'after', 'continuous');
+  expect(zone.dataset.sceneAnchorState).toBe('original');
+  expect(zone.dataset.sceneContentMode).toBe('original');
+  expect(zone.style.getPropertyValue('--scene-anchor-progress')).toBe('.25');
 });

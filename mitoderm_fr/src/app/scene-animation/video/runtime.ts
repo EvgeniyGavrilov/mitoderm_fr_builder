@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isSceneEditorScroll } from '../scrollAnchors';
 import type { SceneSource } from '../objectSchema';
 import { resolveVideoURL } from './media';
-import { advanceFromScroll, parseVideo, timeAtDistance, type SceneVideo } from './model';
+import { advanceFromScroll, parseVideo, timeAtDistance, DEFAULT_CONTENT_SMOOTHING_MS, type SceneVideo } from './model';
 import { controlVideoLayout } from './layout';
 import { createVideoScrollLimit } from './scrollLimit';
 import { smoothVideoTime } from './smoothing';
@@ -18,13 +18,15 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let frame = 0, disposed = false, enabled = true, layoutDirty = true, layoutError = '', mediaError = '', warning = '';
   let preview: number | null = null, playing = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
   let smoothingNow: number | null = null;
+  let contentNow: number | null = null;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(fn => fn());
   const schedule = () => { if (!disposed && !frame && active()) frame = requestAnimationFrame(update); };
   const resized = () => { layoutDirty = true; schedule(); };
   const active = () => !!config?.enabled && enabled;
   const scroll = (e: Event) => { if (active() && !isSceneEditorScroll(e) && !(e.target instanceof Element && e.target.hasAttribute('data-scene-video-window'))) schedule(); };
-  function clearLayout() { scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; }
+  const contentResponse = () => preview !== null || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : config?.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS;
+  function clearLayout() { contentNow = null; scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; }
   function seek() {
     if (!video || video.readyState < 1 || video.seeking || playing) return;
     const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target));
@@ -60,11 +62,15 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       else { target = video.currentTime; preview = target; schedule(); }
     }
     layout?.updateBackdrop(preview !== null);
-    layout?.syncContent(video.readyState >= 2 && !video.seeking ? video.currentTime : undefined);
+    // One logical clock drives video seeks and text. Media decoding is asynchronous
+    // and must never write an older position back into the scroll presentation.
+    const contentMoving = layout?.syncContent(target,
+      contentNow === null ? 0 : now - contentNow, snapToScroll ? 0 : contentResponse()) ?? false;
+    contentNow = contentMoving ? now : null;
     seek(); updateFit(); if (playing) wake(); notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
     smoothingNow = catchingUp ? now : null;
-    if (catchingUp || limiting || rate !== 0) schedule();
+    if (catchingUp || contentMoving || limiting || rate !== 0) schedule();
   }
   function updateFit() {
     if (!texture || !video || !canvas || !config) return;
@@ -75,7 +81,9 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);
   }
   const ready = () => { mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule(); };
-  const decoded = () => { if (video) layout?.syncContent(video.currentTime); if (texture) texture.needsUpdate = true; seek(); wake(); notify(); };
+  const decoded = () => {
+    if (texture) texture.needsUpdate = true; seek(); wake(); notify();
+  };
   const failed = () => { mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify(); };
   function disposeMedia() {
     if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); }
@@ -100,7 +108,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   function disconnect() {
     connected = false; canvasObserver?.disconnect(); mutation?.disconnect();
     window.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', resized);
-    cancelAnimationFrame(frame); frame = 0; smoothingNow = null;
+    cancelAnimationFrame(frame); frame = 0; smoothingNow = null; contentNow = null;
   }
   function connect() {
     disconnect(); if (!active()) return; connected = true;

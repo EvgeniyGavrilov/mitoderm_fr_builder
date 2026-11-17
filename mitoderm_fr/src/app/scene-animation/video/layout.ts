@@ -1,5 +1,7 @@
 import { createSectionFrame } from './sectionFrame';
-import { contentFlow } from './contentFlow';
+import { contentFlowAtOffset, contentOffset } from './contentFlow';
+import { smoothContentOffset } from './smoothing';
+import { switchContentTarget, switchContentAtOffset } from './switchContent';
 import type { ScrollTimePoint } from './scrollLimit';
 import { createVideoBackdrop } from './backdrop';
 import { resolvePageTarget } from '../anchors/targets';
@@ -67,19 +69,39 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   } catch (error) { backdrop?.dispose(); frames.reverse().forEach(frame => frame.dispose()); throw error; }
   const tracks = frames.map(frame => frame.track);
   let contentTime = video.start;
-  const syncContent = (time = contentTime) => {
+  let displayedOffset: number | undefined;
+  let displayedAnchor: number | undefined;
+  const syncContent = (time = contentTime, elapsedMs = 0, responseMs = 0) => {
     contentTime = time;
     const height = viewportHeight();
     const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
-    const tops = tracks.map(track => track.getBoundingClientRect().top);
+    const rects = tracks.map(track => track.getBoundingClientRect());
+    const tops = rects.map(rect => rect.top);
     const tailScroll = Math.max(0, viewportTop - tops.at(-1)!);
-    const flow = contentFlow(frames.map(frame => frame.viewport.scrollHeight), video.anchors.map(anchor => anchor.time), time, height, tailScroll);
+    const heights = frames.map(frame => frame.viewport.scrollHeight);
+    const times = video.anchors.map(anchor => anchor.time);
+    const switched = video.contentMode === 'switch' ? switchContentTarget(heights, times, time, height, tailScroll) : undefined;
+    const destination = switched?.offset ?? contentOffset(heights, times, time, height, tailScroll);
+    // A different anchor is a new content window, never an interpolation from
+    // the previous section's local scroll position (also when scrolling back).
+    const changedAnchor = switched !== undefined && displayedAnchor !== switched.active;
+    displayedOffset = displayedOffset === undefined || changedAnchor ? destination : smoothContentOffset(displayedOffset, destination, elapsedMs, responseMs);
+    displayedAnchor = switched?.active;
+    const flow = switched ? switchContentAtOffset(heights, switched.active, displayedOffset, height) : contentFlowAtOffset(heights, displayedOffset, height);
+    const visibleHeight = Math.max(0, Math.min(height, tops.at(-1)! + parseFloat(tracks.at(-1)!.style.height) - viewportTop));
     // Before the first anchor content enters with the document. After the last,
     // page scroll advances through the final text while video time stays fixed.
     const shift = Math.max(0, tops[0] - viewportTop);
     frames.forEach((frame, i) => {
-      frame.place(flow[i].scroll, flow[i].top + shift, viewportTop - tops[i], height);
+      // Logical scroll progress, independent of decoder latency and presentation
+      // smoothing. The terminal anchor uses its natural page-scroll tail.
+      const end = times[i + 1];
+      const progress = end === undefined ? tailScroll / Math.max(1, parseFloat(tracks[i].style.height)) : (time - times[i]) / (end - times[i]);
+      const before = time < times[i] || (i === 0 && shift > 0);
+      frame.publishProgress(progress, before ? 'before' : progress >= 1 ? 'after' : 'active', video.contentMode ?? 'continuous');
+      frame.place(flow[i].scroll, flow[i].top + shift, viewportTop, height, visibleHeight, rects[i].left, rects[i].width);
     });
+    return displayedOffset !== destination;
   };
   syncContent(contentTime);
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resized) : null;

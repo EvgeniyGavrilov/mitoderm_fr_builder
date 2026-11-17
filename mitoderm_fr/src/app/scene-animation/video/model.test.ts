@@ -115,3 +115,26 @@ it('validates and round-trips anchor accumulation and reset settings', () => {
     for (const value of [null, 0, 'true']) expect(() => parseVideo({ ...video, anchors: video.anchors.map(a => ({ ...a, [field]: value })) })).toThrow();
   }
 });
+it('validates and round trips independent text smoothing, including older files', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(video.contentSmoothingMs).toBe(160);
+  for (const contentSmoothingMs of [0, 160, 500, 2000]) {
+    expect(parseVideo(JSON.parse(JSON.stringify({ ...video, contentSmoothingMs }))).contentSmoothingMs).toBe(contentSmoothingMs);
+  }
+  for (const contentSmoothingMs of [-1, 2001, NaN, '160']) {
+    expect(() => parseVideo({ ...video, contentSmoothingMs })).toThrow();
+  }
+  delete video.contentSmoothingMs;
+  expect(parseVideo(video).contentSmoothingMs).toBeUndefined();
+});
+
+it('persists content presentation mode while keeping legacy video configs valid', () => {
+  const video = createVideo('/test.mp4', 'Test', 10);
+  expect(video.contentMode).toBe('continuous');
+  for (const contentMode of ['continuous', 'switch']) {
+    expect(parseVideo(JSON.parse(JSON.stringify({ ...video, contentMode }))).contentMode).toBe(contentMode);
+  }
+  expect(() => parseVideo({ ...video, contentMode: 'invalid' })).toThrow();
+  delete video.contentMode;
+  expect(parseVideo(video).contentMode).toBeUndefined();
+});

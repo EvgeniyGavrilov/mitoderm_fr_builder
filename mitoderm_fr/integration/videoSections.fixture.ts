@@ -4,8 +4,8 @@ import { createVideo } from '../src/app/scene-animation/video/model';
 // Actual browser geometry: jsdom cannot detect a sticky window leaving too early.
 const results: { name: string; error?: string }[] = [];
 function assert(condition: boolean, message: string) { if (!condition) throw new Error(message); }
-for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
-  const name = `${nested ? 'container' : 'page'} scroll, distance=${distance}`;
+for (const contentMode of ['continuous', 'switch'] as const) for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
+  const name = `${contentMode}, ${nested ? 'container' : 'page'} scroll, distance=${distance}`;
   let layout: ReturnType<typeof controlVideoLayout> | undefined;
   try {
     document.body.innerHTML = '<main id="story"></main>';
@@ -17,6 +17,7 @@ for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
       track.dataset.componentScrollZone = ''; content.dataset.componentContentZone = '';
       track.style.display = content.style.display = 'contents';
       section.id = `section-${i}`;
+      section.className = 'component-cef287-placeholder';
       section.style.cssText = 'max-width:48rem;margin-inline:auto;padding:50vh 1.5rem;font-size:1.125rem;line-height:1.8;overflow-wrap:anywhere';
       section.innerHTML = '<span data-text-start style="display:block;height:1px"></span>' + Array.from({ length: 16 }, (_, n) => `<p>Paragraph ${n}: ${'Text for scrolling with the video. '.repeat(12)}</p>`).join('') + `<input value="keep-${i}"><span data-text-end style="display:block;height:1px"></span>`;
       content.append(section); track.append(content); story.append(track);
@@ -24,6 +25,7 @@ for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
     }
     const after = document.createElement('footer'); after.style.height = '2000px'; story.append(after);
     const config = createVideo('/test.mp4', 'Test', 2 * distance / 300);
+    config.contentMode = contentMode;
     config.anchors = sections.map((section, i) => ({ id: section.id, name: section.id, selector: `#${section.id}`, time: i * distance / 300, hold: 0, zIndex: i === 0 ? 10 : 0 }));
     const scroll = (y: number) => nested ? story.scrollTo(0, y) : window.scrollTo(0, y);
     scroll(0);
@@ -35,23 +37,54 @@ for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
       assert(Math.abs(layout!.tracks[1].getBoundingClientRect().top - origin - distance) < 1, 'anchor spacing changed');
       const contentHeight = () => Math.max(height, windows[0].scrollHeight);
       const transition = Math.round(distance * (1 - height / (2 * contentHeight())));
-      for (const y of [0, distance / 2, transition, distance - 1, distance, distance + 1, 2 * distance, distance, transition, 0]) {
+      if (contentMode === 'switch' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // Enter, stop scrolling, and advance animation time only. Repeat after
+        // leaving the anchor to cover re-entry in the reverse direction.
+        for (let entry = 0; entry < 2; entry++) {
+          layout!.syncContent(config.end); getComputedStyle(sections[0]).opacity;
+          scroll(0); layout!.syncContent(0);
+          const animation = sections[0].getAnimations()[0];
+          assert(!!animation, 'anchor entry did not start a timed fade');
+          animation.pause(); animation.currentTime = 0;
+          assert(Number(getComputedStyle(sections[0]).opacity) === 0, 'entry did not start transparent');
+          animation.currentTime = 150;
+          const middle = Number(getComputedStyle(sections[0]).opacity);
+          assert(middle > 0 && middle < 1, 'entry fade does not advance without scrolling');
+          animation.finish();
+          assert(Number(getComputedStyle(sections[0]).opacity) === 1, 'entry does not finish at zero scroll progress');
+        }
+      }
+      // Native compositor scrolling must not first move the text and then be
+      // undone by the following JS animation frame (visible as a backward flash).
+      scroll(distance / 2); layout!.syncContent(distance / 600);
+      const beforeNativeScroll = windows[0].getBoundingClientRect().top;
+      scroll(distance / 2 + 20);
+      assert(Math.abs(windows[0].getBoundingClientRect().top - beforeNativeScroll) < 1, 'native scroll moved the content before the shared presentation frame');
+      for (const y of [0, distance * .05, distance / 2, transition, distance * .95, distance - 1, distance, distance + 1, 2 * distance, distance, transition, distance * .05, 0]) {
         scroll(y);
         const actual = nested ? story.scrollTop : window.scrollY;
         layout!.syncContent(actual / 300);
         const active = Math.min(2, Math.floor(actual / distance));
+        sections[active].getAnimations().forEach(animation => animation.finish());
         const viewportTop = nested ? story.getBoundingClientRect().top + story.clientTop : 0;
         assert(windows.every(node => getComputedStyle(node).overflowY === 'hidden'), 'native inner scrolling enabled');
         assert(windows.every(node => !node.style.opacity && !node.style.visibility), 'content was hidden at an anchor');
         assert(windows.every(node => Math.abs(node.getBoundingClientRect().height - height) < 1), 'content window is not viewport height');
         if (active < 2) {
           const progress = (actual - active * distance) / distance;
-          const travel = progress * Math.max(height, windows[active].scrollHeight);
+          const opacity = Number(getComputedStyle(sections[active]).opacity);
+          const expectedOpacity = contentMode === 'switch' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? Math.max(0, Math.min(1, (1 - progress) * 10)) : 1;
+          assert(Math.abs(opacity - expectedOpacity) < .001, 'component CSS opacity does not follow anchor progress');
+          const travel = progress * (contentMode === 'switch' ? Math.max(0, windows[active].scrollHeight - height) : Math.max(height, windows[active].scrollHeight));
           const expectedScroll = Math.min(travel, windows[active].scrollHeight - height);
           assert(Math.abs(windows[active].scrollTop - expectedScroll) <= 1, 'content scroll does not follow the virtual flow');
           const current = windows[active].getBoundingClientRect();
           const next = windows[active + 1].getBoundingClientRect();
-          if (travel > windows[active].scrollHeight - height) {
+          if (contentMode === 'switch') {
+            assert(Math.abs(current.top - viewportTop) < 1, 'active window moved before the next anchor');
+            assert(windows.every((node, index) => index === active || node.inert), 'inactive anchor remains interactive');
+          } else if (travel > windows[active].scrollHeight - height) {
             assert(Math.abs(current.bottom - next.top) < 1, 'outgoing and incoming windows are not contiguous');
             assert(current.top < viewportTop, 'outgoing window did not leave smoothly');
             assert(next.top > viewportTop, 'incoming window jumped to the top');
@@ -77,6 +110,13 @@ for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
         assert(windows[2].getBoundingClientRect().bottom <= after.getBoundingClientRect().top + 1, 'terminal window overlaps the footer');
         assert(layout!.distance() === 2 * distance, 'terminal content advanced the video beyond its last anchor');
       }
+      // A lagging smoothed text window must not draw over the real footer.
+      scroll(2 * distance + lastHeight - height / 2);
+      assert(layout!.syncContent(config.end, 16, 160), 'terminal smoothing did not start');
+      const rect = windows[2].getBoundingClientRect();
+      const inset = windows[2].style.clipPath.match(/[-\d.]+/g)!.map(Number);
+      assert(rect.bottom - (inset[2] ?? inset[0]) <= after.getBoundingClientRect().top + 1, 'smoothed terminal text overlaps footer');
+      assert(!layout!.syncContent(config.end, 2000, 160), 'smoothing did not settle');
     }
     check(nested ? 800 : window.innerHeight);
     story.style.width = '420px';
@@ -86,6 +126,7 @@ for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
     assert(!document.querySelector('[data-scene-video-section]'), 'cleanup retained active layout');
     assert(windows.every(node => !node.inert && !node.style.opacity && !node.style.marginBottom), 'cleanup retained presentation styles');
     assert((document.querySelector('input') as HTMLInputElement).value === 'keep-0', 'cleanup lost content state');
+    assert(sections.every(section => getComputedStyle(section).opacity === '1'), 'component fade remains after disabling video');
     results.push({ name });
   } catch (error) { results.push({ name, error: String(error) }); }
   finally { layout?.dispose(); }

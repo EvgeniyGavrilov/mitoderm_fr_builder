@@ -166,3 +166,28 @@ it('edits anchor accumulation separately from the global setting and exposes man
   expect(last).toBeChecked(); expect(last).toBeDisabled();
   expect(screen.queryByLabelText('Накопление прокрутки участка 2')).toBeNull();
 });
+it('allows text smoothing with the scroll speed limit enabled and saves zero to disable it', () => {
+  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, limitScrollToVideo: true });
+  render(<VideoPanel api={bridge} />);
+  fireEvent.click(screen.getByText('Видео и прокрутка'));
+  const input = screen.getByLabelText('Плавность текста, мс');
+  expect(input).toBeEnabled(); expect(input).toHaveValue(160);
+  fireEvent.change(input, { target: { value: '300' } }); fireEvent.blur(input);
+  expect(bridge.video!()!.contentSmoothingMs).toBe(300);
+  fireEvent.change(input, { target: { value: '0' } }); fireEvent.blur(input);
+  expect(bridge.video!()!.contentSmoothingMs).toBe(0);
+  expect(bridge.video!()!.limitScrollToVideo).toBe(true);
+});
+
+it('selects anchor switching without changing the video anchors', () => {
+  const bridge = api(); const anchors = structuredClone(bridge.video!()!.anchors);
+  render(<VideoPanel api={bridge} />);
+  fireEvent.click(screen.getByText('Видео и прокрутка'));
+  const select = screen.getByLabelText('Показ контента');
+  expect(select).toHaveValue('continuous');
+  fireEvent.change(select, { target: { value: 'switch' } });
+  expect(bridge.video!()!.contentMode).toBe('switch');
+  expect(bridge.video!()!.anchors).toEqual(anchors);
+  fireEvent.change(select, { target: { value: 'continuous' } });
+  expect(bridge.video!()!.contentMode).toBe('continuous');
+});

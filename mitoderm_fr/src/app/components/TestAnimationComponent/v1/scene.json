@@ -688,28 +688,29 @@
         "version": 2
       },
       "video": {
+        "accumulateScroll": true,
         "anchors": [
           {
             "hold": 0,
             "id": "video-start",
-            "maxScrollVideoRate": 2,
             "name": "Начало",
+            "resetScrollOnEnter": true,
             "selector": "[id=\"root\"] [data-scene-node~=\"node-1yvvbgmgij3j3\"]",
             "time": 0
           },
           {
             "hold": 0,
             "id": "video-04c317fb-5340-489d-b655-5560568ceef8",
-            "maxScrollVideoRate": 0.5,
             "name": "Новая точка",
+            "resetScrollOnEnter": true,
             "selector": "[id=\"root\"] [data-scene-node~=\"node-2mem9mocv4is5\"]",
             "time": 10.933219
           },
           {
             "hold": 0,
             "id": "video-text-third",
-            "maxScrollVideoRate": 0.5,
             "name": "Текст 3",
+            "resetScrollOnEnter": true,
             "selector": "[id=\"root\"] [data-scene-node~=\"node-1otszyp2p5ao3\"]",
             "time": 12.4
           },
@@ -721,20 +722,22 @@
             "time": 13.866438
           }
         ],
+        "contentMode": "switch",
+        "contentSmoothingMs": 160,
         "duration": 13.866438,
         "enabled": true,
         "end": 13.866438,
         "fit": "contain",
         "limitScrollToVideo": true,
-        "maxScrollVideoRate": 1.5,
+        "maxScrollVideoRate": 1,
         "name": "video_1.mp4",
         "pixelsPerSecond": 300,
         "scrollContainer": "",
-        "smoothingMs": 100,
+        "smoothingMs": 590,
         "src": "./media/7ff70023b74f3fdc5b7f6f7f59c3d4af996f90cb241b6b4a7956a778f6cae3dc.mp4",
         "start": 0,
         "stickyExit": true,
-        "useScrollSpeed": true,
+        "useScrollSpeed": false,
         "version": 1,
         "wrapper": ".mito-site"
       }

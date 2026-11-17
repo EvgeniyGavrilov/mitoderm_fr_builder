@@ -1,12 +1,14 @@
 export const VIDEO_ID = 'scene-video';
+export const DEFAULT_CONTENT_SMOOTHING_MS = 160;
 export interface VideoAnchor { id: string; name: string; time: number; selector: string; hold: number; zIndex?: number; maxScrollVideoRate?: number | null; accumulateScroll?: boolean; resetScrollOnEnter?: boolean }
 export interface SceneVideo {
+  contentMode?: 'continuous' | 'switch';
   version: 1; name: string; src: string; duration: number; start: number; end: number;
   enabled: boolean; fit: 'cover' | 'contain'; pixelsPerSecond: number; useScrollSpeed: boolean;
-  wrapper: string; scrollContainer?: string; smoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; anchors: VideoAnchor[];
+  wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; anchors: VideoAnchor[];
 }
 export function createVideo(src: string, name: string, duration: number): SceneVideo {
-  return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0,
+  return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0, contentSmoothingMs: DEFAULT_CONTENT_SMOOTHING_MS, contentMode: 'continuous',
     anchors: [{ id: 'video-start', name: 'Начало', time: 0, selector: '', hold: 0 }, { id: 'video-end', name: 'Конец', time: duration, selector: '', hold: 0 }] };
 }
 const finite = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
@@ -22,6 +24,8 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.stickyExit !== undefined && typeof v.stickyExit !== 'boolean')
     || (v.backdropClass !== undefined && (!text(v.backdropClass, 300) || !/^[a-zA-Z0-9_\-\s]*$/.test(v.backdropClass)))
     || (v.smoothingMs !== undefined && !finite(v.smoothingMs, 0, 2000))
+    || (v.contentSmoothingMs !== undefined && !finite(v.contentSmoothingMs, 0, 2000))
+    || (v.contentMode !== undefined && !['continuous', 'switch'].includes(v.contentMode))
     || (v.scrollContainer !== undefined && !text(v.scrollContainer, 300))
     || !finite(v.pixelsPerSecond, 1, 10000) || !text(v.wrapper, 300) || !Array.isArray(v.anchors) || v.anchors.length < 2 || v.anchors.length > 100) throw new Error('Некорректные настройки видео.');
   const ids = new Set<string>(), selectors = new Set<string>();

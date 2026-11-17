@@ -14,6 +14,27 @@ function setup() {
   return { config, blocks: ['a', 'b', 'c'].map(id => document.getElementById(id)!) };
 }
 
+it('smooths a shared content offset and stops requesting frames when it reaches the decoded position', () => {
+  const { config, blocks } = setup();
+  vi.stubGlobal('innerHeight', 800);
+  const layout = controlVideoLayout(config, vi.fn());
+  blocks.forEach((block, i) => {
+    vi.spyOn(block, 'getBoundingClientRect').mockReturnValue({ top: [0, 700, 3100][i] } as DOMRect);
+    Object.defineProperties(block.parentElement!, { scrollHeight: { value: 2400 }, clientHeight: { value: 800 } });
+  });
+  try {
+    layout.syncContent(2);
+    const viewport = blocks[1].parentElement!;
+    expect(layout.syncContent(6, 16, 160)).toBe(true);
+    expect(viewport.scrollTop).toBeGreaterThan(0); expect(viewport.scrollTop).toBeLessThan(1200);
+    expect(layout.syncContent(undefined, 2000, 160)).toBe(false);
+    expect(viewport.scrollTop).toBe(1200);
+    expect(layout.syncContent(2, 16, 160)).toBe(true);
+    expect(viewport.scrollTop).toBeGreaterThan(0); expect(viewport.scrollTop).toBeLessThan(1200);
+    layout.refresh(); expect(viewport.scrollTop).toBe(0);
+  } finally { layout.dispose(); }
+});
+
 it.each([400, 800, 2000])('maps local video progress to the full scroll range of %i px content', (contentHeight) => {
   const { config, blocks } = setup();
   const layout = controlVideoLayout(config, vi.fn());
@@ -150,4 +171,74 @@ it('passes outgoing limits through measured anchor positions and legacy holds', 
     { scroll: 700, time: 2, maxRate: null }, { scroll: 3100, time: 10, maxRate: undefined, resetOnEnter: true },
   ]);
   layout.dispose();
+});
+
+it('switches pinned content at anchors without carrying smoothing into the next or previous section', () => {
+  const { config, blocks } = setup(); config.contentMode = 'switch';
+  vi.stubGlobal('innerHeight', 800);
+  const layout = controlVideoLayout(config, vi.fn());
+  const windows = blocks.map(block => block.parentElement!);
+  blocks.forEach((block, i) => {
+    vi.spyOn(block, 'getBoundingClientRect').mockReturnValue({ top: [0, 700, 3100][i] } as DOMRect);
+    Object.defineProperty(windows[i], 'scrollHeight', { value: 2400 });
+  });
+  try {
+    layout.syncContent(1);
+    expect(windows[0].scrollTop).toBe(800);
+    expect(windows[0].style.transform).toBe('translateY(0px)');
+    expect(windows[1].inert).toBe(true);
+    expect(layout.syncContent(1.9, 16, 160)).toBe(true);
+    expect(layout.syncContent(2, 16, 160)).toBe(false);
+    expect(windows[0].inert).toBe(true);
+    expect(windows[1].inert).toBeFalsy();
+    expect(windows[1].scrollTop).toBe(0);
+    expect(windows[1].style.transform).toBe('translateY(0px)');
+    layout.syncContent(6);
+    expect(windows[1].scrollTop).toBe(800);
+    layout.syncContent(1, 16, 160);
+    expect(windows[0].scrollTop).toBe(800);
+    expect(windows[1].inert).toBe(true);
+    vi.stubGlobal('innerHeight', 500); layout.refresh();
+    expect(windows[0].scrollTop).toBe(950);
+  } finally { layout.dispose(); }
+  expect(windows.every(window => !window.inert && !window.style.transform)).toBe(true);
+  config.contentMode = 'continuous';
+  const continuous = controlVideoLayout(config, vi.fn());
+  try { continuous.syncContent(1); expect(windows[0].scrollTop).toBe(1200); }
+  finally { continuous.dispose(); }
+});
+
+it.each(['continuous', 'switch'] as const)('publishes local anchor progress and lifecycle for component CSS in %s mode', contentMode => {
+  const { config, blocks } = setup(); config.contentMode = contentMode;
+  vi.stubGlobal('innerHeight', 800);
+  const layout = controlVideoLayout(config, vi.fn());
+  let pageScroll = 0;
+  blocks.forEach((block, i) => {
+    vi.spyOn(block, 'getBoundingClientRect').mockImplementation(() => ({ top: [0, 700, 3100][i] - pageScroll } as DOMRect));
+    Object.defineProperty(block.parentElement!, 'scrollHeight', { value: 2400 });
+  });
+  const windows = blocks.map(block => block.parentElement!);
+  const progress = (i: number) => Number(windows[i].style.getPropertyValue('--scene-anchor-progress'));
+  const states = () => windows.map(node => node.dataset.sceneAnchorState);
+  try {
+    layout.refresh(); layout.syncContent(1);
+    expect(progress(0)).toBe(.5); expect(states()).toEqual(['active', 'before', 'before']);
+    expect(windows[0].dataset.sceneContentMode).toBe(contentMode);
+    layout.syncContent(2, 16, 160);
+    expect(progress(0)).toBe(1); expect(progress(1)).toBe(0);
+    expect(states()).toEqual(['after', 'active', 'before']);
+    layout.syncContent(6); expect(progress(1)).toBe(.5);
+    layout.syncContent(1); expect(progress(0)).toBe(.5);
+    pageScroll = 3100 + 1200; layout.syncContent(10);
+    expect(progress(2)).toBe(.5); expect(states()).toEqual(['after', 'after', 'active']);
+    pageScroll = 3100 + 2400; layout.syncContent(10);
+    expect(progress(2)).toBe(1); expect(states()[2]).toBe('after');
+    pageScroll = -100; layout.syncContent(0);
+    expect(states()).toEqual(['before', 'before', 'before']);
+  } finally { layout.dispose(); }
+  windows.forEach(node => {
+    expect(node.hasAttribute('data-scene-anchor-state')).toBe(false);
+    expect(node.hasAttribute('data-scene-content-mode')).toBe(false);
+    expect(node.style.getPropertyValue('--scene-anchor-progress')).toBe('');
+  });
 });

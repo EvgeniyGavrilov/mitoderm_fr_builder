@@ -35,6 +35,54 @@ function setup() {
   const config = createVideo('/video.mp4', 'Video', 10); config.anchors[0].selector = '#start'; config.anchors[1].selector = '#end';
   runtime.set(config); tick(); return { runtime, scene, cube, config, video: videos[0], wake };
 }
+
+it.each([0, 160])('uses one scroll clock while decoding is delayed (text smoothing=%i)', contentSmoothingMs => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  const { runtime, config, video } = setup();
+  runtime.set({ ...config, contentSmoothingMs }); tick();
+  const viewport = document.querySelector('#start')!.parentElement!;
+  Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 2000 } });
+  try {
+    Object.assign(video, { seeking: true });
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(100); tick(116); tick(2000);
+    expect(video.currentTime).toBe(0);
+    expect(viewport.scrollTop).toBe(1000);
+    // A stale ready frame must not send the text back to an older position.
+    video.currentTime = 1; Object.assign(video, { seeking: false });
+    const before = viewport.scrollTop;
+    video.dispatchEvent(new Event('seeked'));
+    expect(viewport.scrollTop).toBe(before);
+    tick(2016); expect(viewport.scrollTop).toBe(1000);
+    Object.assign(video, { seeking: true });
+    scroll = 600; window.dispatchEvent(new Event('scroll')); tick(2100); tick(2116); tick(4000);
+    expect(viewport.scrollTop).toBe(400);
+    video.currentTime = 8; Object.assign(video, { seeking: false });
+    video.dispatchEvent(new Event('seeked')); tick(4016);
+    expect(viewport.scrollTop).toBe(400);
+  } finally { runtime.dispose(); }
+});
+
+it('smooths scroll-driven content in RAF frames, reverses and stops the loop once settled', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  const { runtime, video } = setup();
+  const viewport = document.querySelector('#start')!.parentElement!;
+  Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 2000 } });
+  try {
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(100);
+    video.dispatchEvent(new Event('seeked'));
+    expect(viewport.scrollTop).toBe(0);
+    tick(116); tick(132);
+    expect(viewport.scrollTop).toBeGreaterThan(0); expect(viewport.scrollTop).toBeLessThan(1000);
+    tick(2000); expect(viewport.scrollTop).toBe(1000); expect(frames.size).toBe(0);
+    scroll = 300; window.dispatchEvent(new Event('scroll')); tick(2100);
+    video.dispatchEvent(new Event('seeked')); tick(2116); tick(2132);
+    expect(viewport.scrollTop).toBeGreaterThan(200); expect(viewport.scrollTop).toBeLessThan(1000);
+    tick(4000); expect(viewport.scrollTop).toBe(200); expect(frames.size).toBe(0);
+    scroll = 1800; window.dispatchEvent(new Event('scroll')); tick(4100);
+    video.dispatchEvent(new Event('seeked')); expect(frames.size).toBe(1);
+  } finally { runtime.dispose(); }
+  expect(frames.size).toBe(0);
+});
 it('coalesces scroll seeks, retains only the newest target, supports reverse and restores the scene', () => {
   const { runtime, cube, video } = setup();
   const restore = runtime.apply(); expect(cube.visible).toBe(false); restore?.(); expect(cube.visible).toBe(true);
@@ -141,14 +189,14 @@ it.each([undefined, 2, 3])('limits actual page scrolling to configured %sx and r
   runtime.dispose(); delete (document.documentElement as any).scrollHeight;
 });
 
-it('synchronizes inner content with decoded video time and restores neutral permanent zones when the video is deleted', () => {
+it('synchronizes inner content with manual preview and restores neutral zones when the video is deleted', () => {
   const { runtime, video } = setup();
   const section = document.querySelector('#start')!;
   const viewport = section.parentElement as HTMLElement;
   expect(viewport).toHaveAttribute('data-scene-video-window');
   Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 1200 } });
-  video.currentTime = 5; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(400);
-  video.currentTime = 2; video.dispatchEvent(new Event('seeked')); expect(viewport.scrollTop).toBe(240);
+  runtime.preview(5); tick(100); expect(viewport.scrollTop).toBe(400);
+  runtime.preview(2); tick(200); expect(viewport.scrollTop).toBe(240);
   runtime.set(null);
   expect(document.querySelector('[data-scene-video-section]')).toBeNull();
   expect(section.parentElement).not.toHaveAttribute('data-scene-video-window');
@@ -171,25 +219,25 @@ it('keeps responding to page scroll after video end so terminal text reaches the
   } finally { runtime.dispose(); }
 });
 
-it('keeps content on the decoded frame during rapid seeks and follows the latest reverse seek', () => {
+it('keeps content on the latest scroll target during rapid seeks and delayed media events', () => {
   const { runtime, video } = setup();
   const viewport = document.querySelector('#start')!.parentElement!;
   Object.defineProperties(viewport, { clientHeight: { value: 800 }, scrollHeight: { value: 2000 } });
   try {
-    video.currentTime = 5; video.dispatchEvent(new Event('seeked'));
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(50);
     expect(viewport.scrollTop).toBe(1000);
     Object.assign(video, { seeking: true });
     scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(100);
     expect(runtime.status().target).toBe(9);
-    expect(viewport.scrollTop).toBe(1000);
+    expect(viewport.scrollTop).toBe(1200);
     scroll = 600; window.dispatchEvent(new Event('scroll')); tick(200);
     expect(runtime.status().target).toBe(2);
-    expect(viewport.scrollTop).toBe(1000);
+    expect(viewport.scrollTop).toBe(400);
     Object.assign(video, { seeking: false });
     video.currentTime = 9; video.dispatchEvent(new Event('seeked'));
-    expect(viewport.scrollTop).toBe(1200);
+    expect(viewport.scrollTop).toBe(400);
     expect(video.currentTime).toBe(2);
-    video.dispatchEvent(new Event('seeked'));
+    video.dispatchEvent(new Event('loadeddata'));
     expect(viewport.scrollTop).toBe(400);
   } finally { runtime.dispose(); }
 });

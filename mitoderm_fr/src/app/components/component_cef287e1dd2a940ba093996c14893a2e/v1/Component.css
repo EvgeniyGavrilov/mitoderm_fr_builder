@@ -18,3 +18,25 @@
 .component-cef287-placeholder > p + p {
   margin-block-start: 1.5rem;
 }
+
+/* Exit follows the final 10% of scroll; entry runs once when the anchor activates. */
+[data-scene-content-mode="switch"] > .component-cef287-placeholder {
+  opacity: clamp(0, calc((1 - var(--scene-anchor-progress, 0)) * 10), 1);
+}
+
+[data-scene-content-mode="switch"][data-scene-anchor-state="active"] > .component-cef287-placeholder {
+  animation: cef287-anchor-enter 300ms ease-out;
+}
+
+@keyframes cef287-anchor-enter {
+  /* The implicit end uses the current scroll-driven opacity. A fast scroll into
+     the exit region must not force a flash back to full opacity. */
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-scene-content-mode="switch"] > .component-cef287-placeholder {
+    animation: none;
+    opacity: 1;
+  }
+}
