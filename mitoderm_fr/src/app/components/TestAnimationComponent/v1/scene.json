@@ -704,7 +704,7 @@
             "name": "Новая точка",
             "resetScrollOnEnter": true,
             "selector": "[id=\"root\"] [data-scene-node~=\"node-2mem9mocv4is5\"]",
-            "time": 10.933219
+            "time": 4
           },
           {
             "hold": 0,
@@ -712,14 +712,14 @@
             "name": "Текст 3",
             "resetScrollOnEnter": true,
             "selector": "[id=\"root\"] [data-scene-node~=\"node-1otszyp2p5ao3\"]",
-            "time": 12.4
+            "time": 8
           },
           {
             "hold": 0,
-            "id": "video-end",
-            "name": "Конец",
+            "id": "video-64ebc3ce-f77f-46df-8eb7-e72dd3accf16",
+            "name": "Новая точка",
             "selector": "[id=\"root\"] [data-scene-node~=\"node-odwot94gpv0j\"]",
-            "time": 13.866438
+            "time": 10
           }
         ],
         "contentMode": "switch",

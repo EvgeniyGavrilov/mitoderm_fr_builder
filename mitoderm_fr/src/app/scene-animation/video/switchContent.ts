@@ -1,11 +1,11 @@
 /** Pinned sections: the whole inner scroll range belongs to one anchor interval. */
-export function switchContentTarget(heights: number[], times: number[], time: number, height: number, tailScroll = 0) {
+export function switchContentTarget(heights: number[], times: number[], time: number, height: number, tailScroll = 0, endTime?: number) {
   let active = 0;
   while (active + 1 < times.length && time >= times[active + 1]) active++;
-  const end = times[active + 1];
+  const end = times[active + 1] ?? endTime;
   const range = Math.max(0, heights[active] - height);
   const offset = end === undefined ? Math.max(0, tailScroll)
-    : Math.max(0, Math.min(1, (time - times[active]) / (end - times[active]))) * range;
+    : Math.max(0, Math.min(1, (time - times[active]) / (end - times[active]))) * range + (active === heights.length - 1 ? Math.max(0, tailScroll) : 0);
   return { active, offset };
 }
 

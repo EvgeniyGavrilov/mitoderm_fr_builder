@@ -4,7 +4,7 @@ import type { SceneEditorAPI } from '../sceneBridge';
 import type { SceneSource } from '../objectSchema';
 import { AnchorPicker } from '../anchors/AnchorPicker';
 import { discoverTargets } from '../anchors/targets';
-import { createVideo, parseVideo, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, videoSegments, type SceneVideo } from './model';
+import { createVideo, parseVideo, removeVideoAnchor, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, videoSegments, type SceneVideo } from './model';
 import { uploadVideo, videoMetadata } from './media';
 import './video.css';
 
@@ -88,6 +88,15 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
     try { const next = parseVideo({ ...video, ...patch }); api.setVideo?.(next); setVideo(next); setError(''); }
     catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
   }
+  function removeAnchor(id: string) {
+    try {
+      const index = video.anchors.findIndex(anchor => anchor.id === id);
+      const next = removeVideoAnchor(video, id);
+      api.setVideo?.(next); setVideo(next); setError('');
+      if (selected === id) selectAnchor(next.anchors[Math.max(0, index - 1)].id);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+  }
+  const removalHint = video.anchors.length <= 2 ? 'Для пути нужны минимум две точки: начало и конец.' : 'Удалить точку. Длительность и диапазон видео сохранятся.';
   const segments = videoSegments(video), total = segments.reduce((sum, segment) => sum + segment.distance, 0);
   function selector(id: string, value: string) {
     change(id === 'wrapper' ? { wrapper: value } : id === 'scrollContainer' ? { scrollContainer: value } : { anchors: video.anchors.map(a => a.id === id ? { ...a, selector: value } : a) });
@@ -96,7 +105,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
     return <div className="scene-video__selector"><label>{title}<input list="scene-video-targets" aria-label={title} value={value} placeholder={id === 'scrollContainer' ? 'Автоматически · или #scroll-container' : id === 'wrapper' ? 'Необязательно · #video-story' : '#section-id'} onChange={e => selector(id, e.target.value)} /></label><button type="button" onClick={() => setPicking(id)} aria-label={`Выбрать: ${title}`}>Выбрать на странице</button></div>;
   }
   return <><div className="scene-video" style={picking ? { display: 'none' } : undefined}>
-    <VideoTimeline api={api} video={video} selected={selected} onSelect={selectAnchor} onAdd={time => {
+    <VideoTimeline api={api} video={video} selected={selected} onSelect={selectAnchor} onRemove={removeAnchor} removalHint={removalHint} onAdd={time => {
       const anchor = { id: `video-${crypto.randomUUID()}`, name: 'Новая точка', time, selector: '', hold: 0 };
       change({ anchors: [...video.anchors, anchor].sort((a, b) => a.time - b.time) }); api.previewVideo?.(time); selectAnchor(anchor.id);
     }} />
@@ -110,7 +119,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       <small>Длительность файла: {video.duration.toFixed(3)} с · без звука</small>
       <div className="scene-video__row">
         <Numeric label="Начало видео, с" value={video.start} max={video.anchors[1].time - .001} onChange={start => change({ start, anchors: video.anchors.map((a, i) => i === 0 ? { ...a, time: start } : a) })} />
-        <Numeric label="Конец видео, с" value={video.end} min={video.anchors.at(-2)!.time + .001} max={video.duration} onChange={end => change({ end, anchors: video.anchors.map((a, i) => i === video.anchors.length - 1 ? { ...a, time: end } : a) })} />
+        <Numeric label="Конец видео, с" value={video.end} min={video.anchors.at(-1)!.time} max={video.duration} onChange={end => change({ end })} />
       </div>
       <p>Отмечайте якоря на шкале и выбирайте компонент для каждого отрезка ниже. Его зона прокрутки получит рассчитанную высоту, а контент — окно высотой не более одного экрана. Длинный контент прокручивается вместе с видео.</p>
       <label>CSS-класс фонового слоя<input aria-label="CSS-класс фонового слоя" value={video.backdropClass ?? ''} placeholder="product-video-background" onChange={event => change({ backdropClass: event.target.value })} /></label>
@@ -130,7 +139,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       <small>Лимит 2× позволяет пройти до двух секунд видео за секунду — вперёд и назад. Можно задать дробное значение от 0.1× до 100×. Вне участка прокрутка обычная.</small>
       {video.limitScrollToVideo && <>
         <label><input type="checkbox" checked={video.accumulateScroll ?? true} onChange={event => change({ accumulateScroll: event.target.checked })} /> Накапливать прокрутку</label>
-        <small>Включено — быстрые жесты догоняются постепенно. Выключено — лишнее движение отбрасывается после каждого кадра, без дальнейшего догоняния. На первом и последнем якоре очередь всегда сбрасывается; дальше можно скроллить новым движением.</small>
+        <small>Включено — быстрые жесты догоняются постепенно. Выключено — лишнее движение отбрасывается после каждого кадра, без дальнейшего догоняния. В начале и конце диапазона видео очередь всегда сбрасывается; дальше можно скроллить новым движением.</small>
       </>}
       <fieldset disabled={video.limitScrollToVideo} style={{ border: 0, padding: 0, margin: 0 }}><SmoothingControl value={video.smoothingMs ?? 0} onChange={smoothingMs => change({ smoothingMs })} /></fieldset>
       <label>Показ контента<select value={video.contentMode ?? 'continuous'} onChange={event => change({ contentMode: event.target.value as SceneVideo['contentMode'] })}>
@@ -143,24 +152,23 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       {video.limitScrollToVideo && <small>При ограничении скорости дополнительное сглаживание отключено, чтобы видео не ускорялось при догонянии.</small>}
       <label><input type="checkbox" checked={video.useScrollSpeed} onChange={e => change({ useScrollSpeed: e.target.checked })} /> Расчёт по скорости скролла</label>
       <small>Скорость = изменение таймкода / прошедшее время. Быстрый скролл ускоряет видео; обратный — перематывает назад. Привязка к якорям сохраняется. Предел скорости задаётся галочкой и числовым лимитом выше.</small>
-      <p>Расстояние пути: <strong>{Math.round(total)} px</strong>. Последняя секция получает минимум одну высоту окна, чтобы конечный таймкод был достижим.</p>
+      <p>Расстояние пути: <strong>{Math.round(total)} px</strong>. Последний участок продолжается до конца видео; после него остаётся высота окна для выхода контента.</p>
     </div></details>
     <div className="scene-video__anchors">
       {video.anchors.map((a, i) => <details className="scene-video__anchor" key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }} open={selected === a.id}>
-        <summary onClick={event => { event.preventDefault(); setSelected(selected === a.id ? null : a.id); }}><span>{i + 1} · {a.name}</span><small>{a.time} с{segments[i] ? ` → ${segments[i].end.time} с · ${Math.round(segments[i].distance)} px` : ' · конец'}</small></summary>
+        <summary onClick={event => { event.preventDefault(); setSelected(selected === a.id ? null : a.id); }}><span>{i + 1} · {a.name}</span><small>{a.time} с{segments[i] ? ` → ${segments[i].end.time} с · ${Math.round(segments[i].distance)} px` : ' · конец'}</small><button type="button" className="scene-video__delete" aria-label={`Удалить таймкод ${i + 1}`} title={removalHint} disabled={video.anchors.length <= 2} onClick={event => { event.preventDefault(); event.stopPropagation(); removeAnchor(a.id); }}><Trash2 size={14} /></button></summary>
         <div className="scene-video__anchor-body">
-        <div className="scene-video__row"><strong>{i === 0 ? 'Начало' : i === video.anchors.length - 1 ? 'Конец' : `Точка ${i + 1}`}</strong><small>{Math.round(segments[i]?.offset ?? total)} px от начала</small>
-          {i > 0 && i < video.anchors.length - 1 && <button type="button" aria-label={`Удалить таймкод ${i + 1}`} onClick={() => { change({ anchors: video.anchors.filter(item => item.id !== a.id) }); setSelected(video.anchors[i - 1].id); }}><Trash2 size={14} /></button>}
+        <div className="scene-video__row"><strong>{i === 0 ? 'Начало' : `Точка ${i + 1}`}</strong><small>{Math.round(segments[i]?.offset ?? total)} px от начала</small>
         </div>
         <label>Имя точки<input aria-label={`Имя точки видео ${i + 1}`} value={a.name} onChange={e => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, name: e.target.value } : item) })} /></label>
-        <Numeric label={`Таймкод ${i + 1}, с`} value={a.time} min={i ? video.anchors[i - 1].time + .001 : 0} max={i < video.anchors.length - 1 ? video.anchors[i + 1].time - .001 : video.duration} onChange={time => change({ ...(i === 0 ? { start: time } : i === video.anchors.length - 1 ? { end: time } : {}), anchors: video.anchors.map(item => item.id === a.id ? { ...item, time } : item) })} />
+        <Numeric label={`Таймкод ${i + 1}, с`} value={a.time} min={i ? video.anchors[i - 1].time + .001 : 0} max={i < video.anchors.length - 1 ? video.anchors[i + 1].time - .001 : video.end} onChange={time => change({ ...(i === 0 ? { start: time } : {}), anchors: video.anchors.map(item => item.id === a.id ? { ...item, time } : item) })} />
         <Numeric label={`Z-index секции ${i + 1}`} value={a.zIndex ?? 0} min={-1000} max={1000} onChange={zIndex => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, zIndex } : item) })} />
         <small>Видео — слой −1; секция по умолчанию — 0, поверх видео. Индекс действует внутри контекста наложения её родителя.</small>
         {selectorField(a.id, `Секция видео ${i + 1}`, a.selector)}
-        <label><input type="checkbox" aria-label={`Сброс накопления на якоре ${i + 1}`} checked={i === video.anchors.length - 1 || (a.resetScrollOnEnter ?? false)} disabled={i === video.anchors.length - 1} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, resetScrollOnEnter: event.target.checked } : item) })} /> Сбрасывать накопление на этом якоре</label>
-        <small>{i === video.anchors.length - 1 ? 'На последнем якоре сброс обязателен: очередь не переносится на следующие блоки.' : 'При пересечении якоря в любом направлении очередь останавливается на нём. Дальше — с нового ввода прокрутки.'}</small>
+        <label><input type="checkbox" aria-label={`Сброс накопления на якоре ${i + 1}`} checked={a.time === video.end || (a.resetScrollOnEnter ?? false)} disabled={a.time === video.end} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, resetScrollOnEnter: event.target.checked } : item) })} /> Сбрасывать накопление на этом якоре</label>
+        <small>{a.time === video.end ? 'В конце видео сброс обязателен: очередь не переносится на следующие блоки.' : 'При пересечении якоря в любом направлении очередь останавливается на нём. Дальше — с нового ввода прокрутки.'}</small>
         {segments[i] && <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>Участок до следующего якоря: {segments[i].end.name}</legend>
+          <legend>{i === video.anchors.length - 1 ? 'Участок до конца видео' : `Участок до следующего якоря: ${segments[i].end.name}`}</legend>
           <label>Ограничение скорости<select aria-label={`Ограничение скорости участка ${i + 1}`} value={a.maxScrollVideoRate === undefined ? 'global' : a.maxScrollVideoRate === null ? 'unlimited' : 'custom'} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, maxScrollVideoRate: event.target.value === 'global' ? undefined : event.target.value === 'unlimited' ? null : video.maxScrollVideoRate ?? 1 } : item) })}>
             <option value="global">Общий лимит — {video.maxScrollVideoRate ?? 1}×</option>
             <option value="custom">Свой лимит</option>
@@ -181,12 +189,18 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
 }
 
 /** Keep playback ticks local: the section forms do not rerender on every video frame. */
-function VideoTimeline({ api, video, selected, onSelect, onAdd }: {
+function VideoTimeline({ api, video, selected, onSelect, onAdd, onRemove, removalHint }: {
   api: SceneEditorAPI; video: SceneVideo; selected: string | null;
   onSelect(id: string): void; onAdd(time: number): void;
+  onRemove(id: string): void; removalHint: string;
 }) {
   const [status, setStatus] = useState(() => api.videoStatus?.());
   const [position, setPosition] = useState<number | null>(null);
+  const previousAnchorCount = useRef(video.anchors.length);
+  useEffect(() => {
+    if (video.anchors.length < previousAnchorCount.current) setPosition(null);
+    previousAnchorCount.current = video.anchors.length;
+  }, [video.anchors.length]);
   useEffect(() => api.onVideoStatus?.(() => { setStatus(api.videoStatus?.()); setPosition(null); }), [api]);
   const time = Math.max(video.start, Math.min(video.end, position ?? status?.target ?? video.start));
   const progress = (time - video.start) / (video.end - video.start) * 100;
@@ -196,10 +210,12 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd }: {
       <button type="button" className="scene-v2__transport-icon scene-v2__play" aria-label="Проиграть видео" title="Проиграть видео" aria-pressed={status?.playing ?? false} onClick={() => { setPosition(null); void api.playVideo?.(); }}><Play size={16} /></button>
       <button type="button" className="scene-v2__transport-icon scene-v2__stop" aria-label="Остановить предпросмотр видео" title="Вернуться к скроллу" onClick={() => { setPosition(null); api.previewVideo?.(null); }}><Square size={14} /></button>
       <button type="button" className="scene-v2__transport-icon scene-v2__add-frame" aria-label="Добавить якорь в текущем таймкоде" title="Добавить якорь в текущем таймкоде" disabled={video.anchors.length >= 100 || video.anchors.some(a => Math.abs(a.time - time) < .001)} onClick={() => onAdd(time)}><Plus size={16} /></button>
+      <button type="button" className="scene-v2__transport-icon scene-video__delete" aria-label="Удалить выбранную точку" title={selected ? removalHint : 'Выберите точку на шкале'} disabled={!selected || video.anchors.length <= 2} onClick={() => { if (selected) onRemove(selected); }}><Trash2 size={14} /></button>
       <span className="scene-v2__progress-slider">
         <input type="range" aria-label="Таймкод предпросмотра видео" aria-valuetext={`${time.toFixed(3)} с`} min={video.start} max={video.end} step={.001} value={time} onChange={e => seek(Number(e.target.value))} />
         <span className="scene-v2__frame-marks" role="group" aria-label="Якоря на шкале видео">
           {video.anchors.map((anchor, i) => <button type="button" key={anchor.id} className="scene-v2__frame-mark" style={{ left: `${(anchor.time - video.start) / (video.end - video.start) * 100}%` }} aria-label={`Якорь ${i + 1}: ${anchor.name}, ${anchor.time} с`} aria-pressed={selected === anchor.id} title={`${anchor.name} · ${anchor.time} с`} onClick={() => { seek(anchor.time); onSelect(anchor.id); }}><span className="scene-v2__frame-tick" /><span className="scene-v2__frame-value">{Number(anchor.time.toFixed(2))}</span></button>)}
+          {video.anchors.at(-1)!.time < video.end && <span className="scene-v2__frame-mark" style={{ left: '100%', pointerEvents: 'none' }} aria-label={`Конец видео: ${video.end} с`}><span className="scene-v2__frame-tick" /><span className="scene-v2__frame-value">{Number(video.end.toFixed(2))}</span></span>}
         </span>
         <output className="scene-v2__progress-thumb-label" aria-hidden="true" style={{ left: `${progress}%`, transform: `translateX(-${progress}%)` }}>{Number(time.toFixed(2))}</output>
       </span>
@@ -207,5 +223,6 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd }: {
     </div>
     <small>{status?.preview ? 'Предпросмотр · Stop возвращает управление скроллу' : 'Управление скроллом'}{video.useScrollSpeed ? ` · ${(status?.rate ?? 0).toFixed(2)}×` : ''}</small>
     <Numeric label="Точный таймкод предпросмотра, с" value={time} min={video.start} max={video.end} onChange={seek} />
+    <small>{removalHint}</small>
   </div>;
 }

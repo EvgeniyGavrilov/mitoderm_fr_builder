@@ -16,6 +16,8 @@
 .scene-video__anchor-body { padding: 0 12px 12px; }
 .scene-video__settings-body { padding: 12px 0; }
 .scene-video__timeline { min-width: 0; }
+.scene-video .scene-video__delete { flex-shrink: 0; color: #f0a299; }
+.scene-video .scene-video__delete:not(:disabled):hover { color: #ffd2cb; background: #e7736326; }
 .scene-video__timeline > label { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 11px; }
 .scene-editor .scene-video__timeline > label input { width: 90px; }
 .scene-video__duration { margin-top: 20px; white-space: nowrap; font-size: 11px; font-variant-numeric: tabular-nums; }

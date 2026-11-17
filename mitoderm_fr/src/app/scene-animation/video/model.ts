@@ -39,13 +39,22 @@ export function parseVideo(input: unknown): SceneVideo {
       || (i > 0 && a.time <= v.anchors[i - 1].time)) throw new Error('Таймкоды должны возрастать, секции и ID не должны повторяться.');
     ids.add(a.id); if (a.selector) selectors.add(a.selector);
   });
-  if (v.anchors[0].time !== v.start || v.anchors.at(-1)!.time !== v.end || v.anchors.at(-1)!.hold !== 0) throw new Error('Первый и последний таймкод должны совпадать с границами видео; удержание задаётся перед переходом.');
+  if (v.anchors[0].time !== v.start || (v.anchors.at(-1)!.time === v.end && v.anchors.at(-1)!.hold !== 0)) throw new Error('Первый таймкод должен совпадать с началом видео; удержание задаётся только перед переходом.');
   return structuredClone(v);
+}
+export function removeVideoAnchor(video: SceneVideo, id: string): SceneVideo {
+  if (!video.anchors.some(anchor => anchor.id === id)) throw new Error('Точка не найдена.');
+  if (video.anchors.length <= 2) throw new Error('Для пути нужны минимум две точки: начало и конец.');
+  const anchors = video.anchors.filter(anchor => anchor.id !== id).map(anchor => ({ ...anchor }));
+  // Deleting a section must never trim the source range. The first remaining
+  // section takes over the beginning; the last plays through the independent end.
+  anchors[0].time = video.start;
+  return parseVideo({ ...video, anchors });
 }
 export function videoSegments(video: SceneVideo) {
   let offset = 0;
-  return video.anchors.slice(0, -1).map((anchor, i) => {
-    const end = video.anchors[i + 1];
+  return video.anchors.filter(anchor => anchor.time < video.end).map((anchor, i) => {
+    const end = video.anchors[i + 1] ?? { time: video.end, name: 'Конец видео' };
     const distance = (end.time - anchor.time) * video.pixelsPerSecond + anchor.hold;
     const segment = { anchor, end, offset, distance }; offset += distance; return segment;
   });

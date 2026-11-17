@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createVideo, parseVideo, videoSegments, timeAtDistance, advanceFromScroll } from './model';
+import { createVideo, parseVideo, videoSegments, timeAtDistance, advanceFromScroll, removeVideoAnchor } from './model';
 import { readSceneDefinition } from '../sceneDocument';
 import { mergeSceneFile } from '../sceneFile';
 
@@ -137,4 +137,25 @@ it('persists content presentation mode while keeping legacy video configs valid'
   expect(() => parseVideo({ ...video, contentMode: 'invalid' })).toThrow();
   delete video.contentMode;
   expect(parseVideo(video).contentMode).toBeUndefined();
+});
+
+it('removes video anchors, joins adjacent intervals and preserves range boundaries', () => {
+  const video = createVideo('/test.mp4', 'Test', 10);
+  video.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 120, maxScrollVideoRate: .5 });
+  const middle = removeVideoAnchor(video, 'middle');
+  expect(middle.anchors.map(a => a.time)).toEqual([0, 10]);
+  expect(videoSegments(middle)).toHaveLength(1);
+  const first = removeVideoAnchor(video, 'video-start');
+  expect(first.start).toBe(0); expect(first.end).toBe(10);
+  expect(first.anchors[0].selector).toBe('#middle');
+  const last = removeVideoAnchor(video, 'video-end');
+  expect(last.end).toBe(10); expect(last.anchors[1].hold).toBe(120);
+  expect(videoSegments(last).map(s => [s.anchor.time, s.end.time])).toEqual([[0, 4], [4, 10]]);
+  expect(timeAtDistance(last, 2220)).toBe(7);
+  expect(last.duration).toBe(10);
+  expect(last.anchors[1].maxScrollVideoRate).toBe(.5);
+  expect(parseVideo(JSON.parse(JSON.stringify(last)))).toEqual(last);
+  expect(video.anchors).toHaveLength(3); expect(video.anchors[1].hold).toBe(120);
+  expect(() => removeVideoAnchor(middle, 'video-start')).toThrow('две');
+  expect(() => removeVideoAnchor(video, 'missing')).toThrow('найдена');
 });

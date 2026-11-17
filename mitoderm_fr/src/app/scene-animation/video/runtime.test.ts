@@ -300,3 +300,19 @@ it('stops a runtime seek at a reset anchor and resumes only with fresh scroll in
   expect(scroll).toBe(3000); expect(video.currentTime).toBe(10);
   runtime.dispose(); delete (document.documentElement as any).scrollHeight;
 });
+
+it.each([false, true])('seeks video throughout the final content interval after deleting an end anchor, speed mode=%s', useScrollSpeed => {
+  const { runtime, config, video } = setup();
+  config.useScrollSpeed = useScrollSpeed;
+  config.anchors[1].time = 6;
+  const viewport = document.querySelector('#end')!.parentElement!;
+  Object.defineProperty(viewport, 'scrollHeight', { value: 2400 });
+  runtime.set(config); tick();
+  try {
+    for (const [position, time, text] of [[3000, 6, 0], [3600, 8, 800], [4200, 10, 1600], [3600, 8, 800]]) {
+      scroll = position; window.dispatchEvent(new Event('scroll')); tick(position);
+      expect(video.currentTime).toBe(time);
+      expect(viewport.scrollTop).toBe(text);
+    }
+  } finally { runtime.dispose(); }
+});

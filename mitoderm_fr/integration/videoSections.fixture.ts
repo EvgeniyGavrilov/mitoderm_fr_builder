@@ -1,11 +1,11 @@
 import { controlVideoLayout } from '../src/app/scene-animation/video/layout';
-import { createVideo } from '../src/app/scene-animation/video/model';
+import { createVideo, timeAtDistance } from '../src/app/scene-animation/video/model';
 
 // Actual browser geometry: jsdom cannot detect a sticky window leaving too early.
 const results: { name: string; error?: string }[] = [];
 function assert(condition: boolean, message: string) { if (!condition) throw new Error(message); }
-for (const contentMode of ['continuous', 'switch'] as const) for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
-  const name = `${contentMode}, ${nested ? 'container' : 'page'} scroll, distance=${distance}`;
+for (const finalInterval of [false, true]) for (const contentMode of ['continuous', 'switch'] as const) for (const nested of [false, true]) for (const distance of [2400, 300, 800]) {
+  const name = `${finalInterval ? 'final interval' : 'legacy endpoint'}, ${contentMode}, ${nested ? 'container' : 'page'} scroll, distance=${distance}`;
   let layout: ReturnType<typeof controlVideoLayout> | undefined;
   try {
     document.body.innerHTML = '<main id="story"></main>';
@@ -24,7 +24,7 @@ for (const contentMode of ['continuous', 'switch'] as const) for (const nested o
       sections.push(section); windows.push(content);
     }
     const after = document.createElement('footer'); after.style.height = '2000px'; story.append(after);
-    const config = createVideo('/test.mp4', 'Test', 2 * distance / 300);
+    const config = createVideo('/test.mp4', 'Test', (finalInterval ? 3 : 2) * distance / 300);
     config.contentMode = contentMode;
     config.anchors = sections.map((section, i) => ({ id: section.id, name: section.id, selector: `#${section.id}`, time: i * distance / 300, hold: 0, zIndex: i === 0 ? 10 : 0 }));
     const scroll = (y: number) => nested ? story.scrollTo(0, y) : window.scrollTo(0, y);
@@ -99,6 +99,28 @@ for (const contentMode of ['continuous', 'switch'] as const) for (const nested o
         }
       }
       for (let i = 0; i < 2; i++) assert(layout!.tracks[i].getBoundingClientRect().bottom <= layout!.tracks[i + 1].getBoundingClientRect().top + .5, 'scroll zones overlap');
+      if (finalInterval) {
+        assert(Math.abs(layout!.tracks[2].getBoundingClientRect().height - distance - height) <= 1, 'final interval did not reserve scroll plus viewport exit');
+        for (const progress of [0, .25, .5, 1, .5, 0, 1]) {
+          scroll(2 * distance + distance * progress);
+          const actual = nested ? story.scrollTop : window.scrollY;
+          const local = (actual - 2 * distance) / distance;
+          const time = timeAtDistance(config, layout!.distance());
+          assert(Math.abs(time - (2 + local) * distance / 300) < .001, 'last section does not seek through the remaining video');
+          layout!.syncContent(time);
+          assert(Math.abs(windows[2].scrollTop - Math.max(0, windows[2].scrollHeight - height) * local) <= 1, 'last content did not scroll with final interval');
+          const viewportTop = nested ? story.getBoundingClientRect().top + story.clientTop : 0;
+          assert(Math.abs(windows[2].getBoundingClientRect().top - viewportTop) < 1, 'final content left before video completed');
+        }
+        const endpoint = layout!.scrollDriver.route().at(-1)!;
+        assert(endpoint.time === config.end && endpoint.resetOnEnter === true, 'missing terminal speed-limit boundary');
+        for (const exit of [height / 2, height, height / 2, 0]) {
+          scroll(3 * distance + exit); layout!.syncContent(timeAtDistance(config, layout!.distance()));
+          assert(timeAtDistance(config, layout!.distance()) === config.end, 'video time escaped the independent end');
+          assert(windows[2].getBoundingClientRect().bottom <= after.getBoundingClientRect().top + 1, 'last window overlaps following content');
+        }
+        return;
+      }
       const lastHeight = Math.max(height, windows[2].scrollHeight);
       assert(Math.abs(layout!.tracks[2].getBoundingClientRect().height - lastHeight) <= 1, 'terminal track does not reserve the full content height before the footer');
       for (const tail of [0, lastHeight / 2, lastHeight - height, lastHeight - height / 2, lastHeight, lastHeight / 2, 0]) {

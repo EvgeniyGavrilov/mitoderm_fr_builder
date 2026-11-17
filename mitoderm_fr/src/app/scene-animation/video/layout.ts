@@ -58,16 +58,25 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     if ((style.overflowY || style.overflow) === 'hidden') throw new Error('Общая обёртка секций использует overflow-y: hidden. Уберите hidden, чтобы разрешить обычную прокрутку.');
   }
   const token = {}, segments = videoSegments(video);
+  const finalSegment = segments.length === blocks.length ? segments.at(-1) : undefined;
   const frames: ReturnType<typeof createSectionFrame>[] = [];
   let backdrop: ReturnType<typeof createVideoBackdrop> | undefined;
   const viewportHeight = () => scrollport?.clientHeight || window.innerHeight;
+  const resizeFrames = () => frames.forEach((frame, i) => frame.resize((segments[i]?.distance ?? 0) + (finalSegment && i === frames.length - 1 ? viewportHeight() : 0), viewportHeight(), video.anchors[i].zIndex ?? 0));
   try {
     for (const block of blocks) frames.push(createSectionFrame(block, resized));
-    frames.forEach((frame, i) => frame.resize(segments[i]?.distance ?? 0, viewportHeight(), video.anchors[i].zIndex ?? 0));
+    resizeFrames();
     if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false);
     blocks.forEach(block => owners.set(block, token));
   } catch (error) { backdrop?.dispose(); frames.reverse().forEach(frame => frame.dispose()); throw error; }
   const tracks = frames.map(frame => frame.track);
+  // End-of-video is a timing boundary, not another content component. Reserve
+  // one viewport after it for the final window to leave naturally before footer.
+  const timingTops = () => {
+    const tops = tracks.map(track => track.getBoundingClientRect().top);
+    if (finalSegment) tops.push(tops.at(-1)! + finalSegment.distance);
+    return tops;
+  };
   let contentTime = video.start;
   let displayedOffset: number | undefined;
   let displayedAnchor: number | undefined;
@@ -77,11 +86,12 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
     const rects = tracks.map(track => track.getBoundingClientRect());
     const tops = rects.map(rect => rect.top);
-    const tailScroll = Math.max(0, viewportTop - tops.at(-1)!);
+    const tailScroll = Math.max(0, viewportTop - tops.at(-1)! - (finalSegment?.distance ?? 0));
     const heights = frames.map(frame => frame.viewport.scrollHeight);
     const times = video.anchors.map(anchor => anchor.time);
-    const switched = video.contentMode === 'switch' ? switchContentTarget(heights, times, time, height, tailScroll) : undefined;
-    const destination = switched?.offset ?? contentOffset(heights, times, time, height, tailScroll);
+    const endTime = finalSegment ? video.end : undefined;
+    const switched = video.contentMode === 'switch' ? switchContentTarget(heights, times, time, height, tailScroll, endTime) : undefined;
+    const destination = switched?.offset ?? contentOffset(heights, times, time, height, tailScroll, endTime);
     // A different anchor is a new content window, never an interpolation from
     // the previous section's local scroll position (also when scrolling back).
     const changedAnchor = switched !== undefined && displayedAnchor !== switched.active;
@@ -89,13 +99,13 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     displayedAnchor = switched?.active;
     const flow = switched ? switchContentAtOffset(heights, switched.active, displayedOffset, height) : contentFlowAtOffset(heights, displayedOffset, height);
     const visibleHeight = Math.max(0, Math.min(height, tops.at(-1)! + parseFloat(tracks.at(-1)!.style.height) - viewportTop));
-    // Before the first anchor content enters with the document. After the last,
-    // page scroll advances through the final text while video time stays fixed.
+    // Before the first anchor content enters with the document. After the video
+    // end, page scroll moves the final window out while video time stays fixed.
     const shift = Math.max(0, tops[0] - viewportTop);
     frames.forEach((frame, i) => {
       // Logical scroll progress, independent of decoder latency and presentation
-      // smoothing. The terminal anchor uses its natural page-scroll tail.
-      const end = times[i + 1];
+      // smoothing. Legacy anchors exactly at video end use a natural scroll tail.
+      const end = times[i + 1] ?? endTime;
       const progress = end === undefined ? tailScroll / Math.max(1, parseFloat(tracks[i].style.height)) : (time - times[i]) / (end - times[i]);
       const before = time < times[i] || (i === 0 && shift > 0);
       frame.publishProgress(progress, before ? 'before' : progress >= 1 ? 'after' : 'active', video.contentMode ?? 'continuous');
@@ -113,7 +123,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   const distance = () => {
     // Reading current geometry also handles content above the story changing height.
     const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
-    const tops = tracks.map(block => block.getBoundingClientRect().top);
+    const tops = timingTops();
     if (viewportTop <= tops[0]) return 0;
     for (let i = 0; i < segments.length; i++) {
       if (viewportTop < tops[i + 1]) {
@@ -136,21 +146,23 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     route(): ScrollTimePoint[] {
       const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
       const position = scrollport?.scrollTop ?? window.scrollY;
-      const tops = tracks.map(block => position + block.getBoundingClientRect().top - viewportTop);
-      return video.anchors.flatMap((anchor, i) => {
-        const point = { scroll: tops[i], time: anchor.time, maxRate: anchor.maxScrollVideoRate, accumulate: anchor.accumulateScroll, resetOnEnter: i === video.anchors.length - 1 ? true : anchor.resetScrollOnEnter };
+      const tops = timingTops().map(top => position + top - viewportTop);
+      const points: ScrollTimePoint[] = video.anchors.flatMap((anchor, i) => {
+        const point = { scroll: tops[i], time: anchor.time, maxRate: anchor.maxScrollVideoRate, accumulate: anchor.accumulateScroll, resetOnEnter: !finalSegment && i === video.anchors.length - 1 ? true : anchor.resetScrollOnEnter };
         // The end of a legacy hold is a timing point, not a second anchor entry.
         return anchor.hold && segments[i] ? [point, { scroll: tops[i] + (tops[i + 1] - tops[i]) * anchor.hold / segments[i].distance, time: anchor.time, maxRate: anchor.maxScrollVideoRate, accumulate: anchor.accumulateScroll }] : [point];
       });
+      if (finalSegment) points.push({ scroll: tops.at(-1)!, time: video.end, resetOnEnter: true });
+      return points;
     },
   };
   return { distance, scrollport, blocks, tracks, scrollDriver, syncContent, get valid() { return frames.every(frame => frame.valid); }, updateBackdrop: (preview = false) => backdrop?.update(preview),
     refresh() {
-      frames.forEach((frame, i) => frame.resize(segments[i]?.distance ?? 0, viewportHeight(), video.anchors[i].zIndex ?? 0));
+      resizeFrames();
       syncContent(contentTime);
       // Heights are controlled, but component wrappers may add padding or gaps.
       // Map the measured interval to the planned interval so every anchor stays exact.
-      const tops = tracks.map(b => b.getBoundingClientRect().top);
+      const tops = timingTops();
       for (let i = 0; i < segments.length; i++) if (tops[i + 1] <= tops[i]) throw new Error('Точки секций должны идти сверху вниз. Проверьте порядок и расположение блоков.');
       const adjusted = segments.some((segment, i) => Math.abs(tops[i + 1] - tops[i] - segment.distance) > 2);
       return adjusted ? 'Учтены отступы и обёртки между секциями: таймкоды привязаны к фактическим позициям блоков.' : '';

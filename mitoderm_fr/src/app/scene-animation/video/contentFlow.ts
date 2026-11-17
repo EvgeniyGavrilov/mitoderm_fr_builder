@@ -2,11 +2,13 @@
 export function contentFlow(heights: number[], times: number[], time: number, windowHeight: number, tailScroll = 0) {
   return contentFlowAtOffset(heights, contentOffset(heights, times, time, windowHeight, tailScroll), windowHeight);
 }
-export function contentOffset(heights: number[], times: number[], time: number, windowHeight: number, tailScroll = 0) {
-  // The final anchor ends the video, not the document's remaining text.
+export function contentOffset(heights: number[], times: number[], time: number, windowHeight: number, tailScroll = 0, endTime?: number) {
   let offset = Math.max(0, tailScroll);
   for (let i = 0; i < times.length - 1; i++) {
     offset += Math.max(windowHeight, heights[i]) * Math.max(0, Math.min(1, (time - times[i]) / (times[i + 1] - times[i])));
+  }
+  if (endTime !== undefined && endTime > times.at(-1)!) {
+    offset += Math.max(0, heights.at(-1)! - windowHeight) * Math.max(0, Math.min(1, (time - times.at(-1)!) / (endTime - times.at(-1)!)));
   }
   return offset;
 }

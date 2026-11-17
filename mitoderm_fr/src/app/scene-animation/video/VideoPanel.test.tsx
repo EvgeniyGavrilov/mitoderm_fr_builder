@@ -191,3 +191,47 @@ it('selects anchor switching without changing the video anchors', () => {
   fireEvent.change(select, { target: { value: 'continuous' } });
   expect(bridge.video!()!.contentMode).toBe('continuous');
 });
+
+it('deletes a selected timeline anchor and exposes removal even in collapsed anchor rows', () => {
+  const bridge = api(); const video = bridge.video!()!;
+  video.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0 });
+  render(<VideoPanel api={bridge} />);
+  const rowDelete = screen.getByRole('button', { name: 'Удалить таймкод 2' });
+  expect(rowDelete.closest('summary')).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 2: Middle, 4 с' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Удалить выбранную точку' }));
+  expect(bridge.video!()!.anchors.map(a => a.time)).toEqual([0, 10]);
+  expect(screen.queryByRole('button', { name: 'Якорь 2: Middle, 4 с' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Удалить выбранную точку' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Удалить таймкод 1' })).toBeDisabled();
+});
+
+it.each([1, 3])('deletes boundary %i from its row and synchronizes range controls', index => {
+  const bridge = api(); const video = bridge.video!()!;
+  video.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0 });
+  render(<VideoPanel api={bridge} />);
+  fireEvent.click(screen.getByRole('button', { name: `Удалить таймкод ${index}` }));
+  expect(bridge.video!()!.anchors.map(a => a.time)).toEqual(index === 1 ? [0, 10] : [0, 4]);
+  expect(screen.getByLabelText('Начало видео, с')).toHaveValue(0);
+  expect(screen.getByLabelText('Конец видео, с')).toHaveValue(10);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('editing the last anchor preserves video end and exposes its outgoing segment', () => {
+  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const time = screen.getByLabelText('Таймкод 2, с');
+  fireEvent.change(time, { target: { value: 6 } }); fireEvent.blur(time);
+  expect(bridge.video!()!.end).toBe(10);
+  expect(bridge.video!()!.duration).toBe(10);
+  expect(bridge.video!()!.anchors[1].time).toBe(6);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 2: Конец, 6 с' }));
+  expect(screen.getByText('Участок до конца видео')).toBeInTheDocument();
+  expect(screen.getByLabelText('Ограничение скорости участка 2')).toBeInTheDocument();
+  expect(screen.getByLabelText('Сброс накопления на якоре 2')).not.toBeDisabled();
+  expect(screen.getByLabelText('Конец видео: 10 с')).toBeInTheDocument();
+  const end = screen.getByLabelText('Конец видео, с');
+  fireEvent.change(end, { target: { value: 9 } }); fireEvent.blur(end);
+  expect(bridge.video!()!.end).toBe(9);
+  expect(bridge.video!()!.anchors[1].time).toBe(6);
+});

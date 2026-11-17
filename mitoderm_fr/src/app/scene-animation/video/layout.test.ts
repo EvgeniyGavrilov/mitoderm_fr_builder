@@ -242,3 +242,33 @@ it.each(['continuous', 'switch'] as const)('publishes local anchor progress and 
     expect(node.style.getPropertyValue('--scene-anchor-progress')).toBe('');
   });
 });
+
+it.each(['continuous', 'switch'] as const)('plays the final anchor interval through video end in %s mode, including resize and reverse', contentMode => {
+  const { config, blocks } = setup(); config.end = config.duration = 14; config.contentMode = contentMode;
+  vi.stubGlobal('innerHeight', 800);
+  let scroll = 0;
+  blocks.forEach((block, i) => {
+    vi.spyOn(block, 'getBoundingClientRect').mockImplementation(() => ({ top: [0, 700, 3100][i] - scroll } as DOMRect));
+    Object.defineProperty(block.parentElement!, 'scrollHeight', { value: 2400 });
+  });
+  const layout = controlVideoLayout(config, vi.fn());
+  try {
+    expect(layout.tracks[2].style.height).toBe('2000px'); // 4 s × 300 + viewport exit
+    for (const [position, time, text] of [[3100, 10, 0], [3700, 12, 800], [4300, 14, 1600], [3700, 12, 800]]) {
+      scroll = position;
+      expect(timeAtDistance(config, layout.distance())).toBe(time);
+      layout.syncContent(time);
+      expect(blocks[2].parentElement!.scrollTop).toBe(text);
+      expect(blocks[2].parentElement!.style.transform).toBe('translateY(0px)');
+    }
+    expect(layout.scrollDriver.route().map(point => point.time)).toEqual([0, 0, 2, 10, 14]);
+    expect(layout.scrollDriver.route().at(-1)?.resetOnEnter).toBe(true);
+    expect(layout.scrollDriver.route().at(-2)?.resetOnEnter).toBeUndefined();
+    scroll = 4700; layout.syncContent(14);
+    expect(blocks[2].parentElement!.style.transform).toBe('translateY(-400px)');
+    vi.stubGlobal('innerHeight', 500); layout.refresh();
+    expect(layout.tracks[2].style.height).toBe('1700px');
+    scroll = 3700; layout.syncContent(12);
+    expect(blocks[2].parentElement!.scrollTop).toBe(950);
+  } finally { layout.dispose(); }
+});
