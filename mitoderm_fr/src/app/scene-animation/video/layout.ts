@@ -179,11 +179,17 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
           const segment = segments[i];
           const policy = { maxRate: anchor.maxScrollVideoRate, accumulate: anchor.accumulateScroll };
           const start = tops[i], finish = i + 1 < frames.length ? tops[i + 1] : start + independentPlans![i].readyDistance;
-          points.push({ scroll: start, time: anchor.time, ...policy, resetOnEnter: anchor.resetScrollOnEnter });
+          const ready = start + independentPlans![i].readyDistance;
+          const waitCap = video.limitContentWhileVideoWaits && ready > start + (segment?.distance ?? 0)
+            ? { holdPixelsPerSecond: video.pixelsPerSecond } : {};
+          points.push({ scroll: start, time: anchor.time, ...policy, ...(!segment ? waitCap : {}), resetOnEnter: anchor.resetScrollOnEnter });
           if (segment) {
             if (anchor.hold > 0) points.push({ scroll: start + anchor.hold, time: anchor.time, ...policy });
-            if (start + segment.distance < finish) points.push({ scroll: start + segment.distance, time: segment.end.time, ...policy });
+            if (start + segment.distance < finish) points.push({ scroll: start + segment.distance, time: segment.end.time, ...policy, ...waitCap });
           }
+          // A continuous window's exit is presentation, not more text to read.
+          // Finish the optional cap before that exit, retaining anchor policies.
+          if (waitCap.holdPixelsPerSecond && ready < finish) points.push({ scroll: ready, time: segment?.end.time ?? anchor.time, ...policy });
           if (i === frames.length - 1) {
             if (finish > points.at(-1)!.scroll) points.push({ scroll: finish, time: video.end, resetOnEnter: true });
             else points.at(-1)!.resetOnEnter = true;

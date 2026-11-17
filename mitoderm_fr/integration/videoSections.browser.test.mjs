@@ -27,7 +27,7 @@ test('video content supports continuous flow and switching at anchors without ov
     const match = stdout.match(/<pre id="result">([\s\S]*?)<\/pre>/);
     assert.ok(match, 'Browser did not return geometry results');
     const results = JSON.parse(match[1].replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&'));
-    assert.equal(results.length, 32);
+    assert.equal(results.length, 40);
     assert.deepEqual(results.filter(result => result.error), []);
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

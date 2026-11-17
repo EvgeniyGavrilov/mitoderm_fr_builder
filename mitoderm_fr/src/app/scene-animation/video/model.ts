@@ -4,6 +4,7 @@ export interface VideoAnchor { id: string; name: string; time: number; selector:
 export interface SceneVideo {
   contentMode?: 'continuous' | 'switch';
   independentContentScroll?: boolean; contentScrollSpeed?: number;
+  limitContentWhileVideoWaits?: boolean;
   version: 1; name: string; src: string; duration: number; start: number; end: number;
   enabled: boolean; fit: 'cover' | 'contain'; pixelsPerSecond: number; useScrollSpeed: boolean;
   wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; anchors: VideoAnchor[];
@@ -28,6 +29,7 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.contentSmoothingMs !== undefined && !finite(v.contentSmoothingMs, 0, 2000))
     || (v.contentMode !== undefined && !['continuous', 'switch'].includes(v.contentMode))
     || (v.independentContentScroll !== undefined && typeof v.independentContentScroll !== 'boolean')
+    || (v.limitContentWhileVideoWaits !== undefined && typeof v.limitContentWhileVideoWaits !== 'boolean')
     || (v.contentScrollSpeed !== undefined && !finite(v.contentScrollSpeed, .1, 10))
     || (v.scrollContainer !== undefined && !text(v.scrollContainer, 300))
     || !finite(v.pixelsPerSecond, 1, 10000) || !text(v.wrapper, 300) || !Array.isArray(v.anchors) || v.anchors.length < 2 || v.anchors.length > 100) throw new Error('Некорректные настройки видео.');

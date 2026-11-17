@@ -1,5 +1,5 @@
 /** maxRate belongs to the outgoing interval: absent = global, null = unlimited. */
-export interface ScrollTimePoint { scroll: number; time: number; maxRate?: number | null; accumulate?: boolean; resetOnEnter?: boolean }
+export interface ScrollTimePoint { scroll: number; time: number; maxRate?: number | null; accumulate?: boolean; resetOnEnter?: boolean; holdPixelsPerSecond?: number }
 /** Spend real time on each crossed interval, including when reversing across a boundary. */
 export function limitScrollStep(points: ScrollTimePoint[], from: number, to: number, seconds: number, globalRate = 1) {
   let budget = Math.max(0, seconds);
@@ -10,8 +10,11 @@ export function limitScrollStep(points: ScrollTimePoint[], from: number, to: num
     const left = Math.max(low, a.scroll), right = Math.min(high, b.scroll);
     if (right <= left) continue;
     const rate = a.maxRate === undefined ? globalRate : a.maxRate;
-    // Holds, unlimited intervals and positions outside the route consume no time.
-    const cost = rate === null ? 0 : (right - left) / (b.scroll - a.scroll) * Math.abs(b.time - a.time) / rate;
+    // An optional density keeps limiting content while media time is stationary.
+    // It does not invent video time, and never changes a moving interval's slope.
+    const timeSpan = Math.abs(b.time - a.time);
+    const secondsPerPixel = timeSpan > 0 ? timeSpan / (b.scroll - a.scroll) : a.holdPixelsPerSecond && a.holdPixelsPerSecond > 0 ? 1 / a.holdPixelsPerSecond : 0;
+    const cost = rate === null ? 0 : (right - left) * secondsPerPixel / rate;
     if (cost > budget + 1e-12) {
       const start = forward ? left : right, end = forward ? right : left;
       return start + (end - start) * budget / cost;

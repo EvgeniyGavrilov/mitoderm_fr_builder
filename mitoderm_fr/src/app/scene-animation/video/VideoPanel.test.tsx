@@ -253,3 +253,21 @@ it('enables independent content speed without changing anchor times and preserve
   expect(bridge.video!()!.independentContentScroll).toBe(false);
   expect(bridge.video!()!.contentScrollSpeed).toBe(.5);
 });
+
+it('enables the waiting-content cap only with the master limiter and preserves the preference', () => {
+  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, independentContentScroll: true });
+  render(<VideoPanel api={bridge} />);
+  fireEvent.click(screen.getByText('Видео и прокрутка'));
+  const label = 'Ограничивать скорость контента, пока видео ждёт';
+  expect(screen.getByRole('checkbox', { name: label })).not.toBeChecked();
+  expect(screen.getByRole('checkbox', { name: label })).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить ограничения скорости' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: label }));
+  expect(bridge.video!()!.limitContentWhileVideoWaits).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить ограничения скорости' }));
+  expect(screen.getByRole('checkbox', { name: label })).toBeDisabled();
+  expect(bridge.video!()!.limitContentWhileVideoWaits).toBe(true);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Своя скорость прокрутки контента' }));
+  expect(screen.queryByRole('checkbox', { name: label })).toBeNull();
+  expect(bridge.video!()!.limitContentWhileVideoWaits).toBe(true);
+});

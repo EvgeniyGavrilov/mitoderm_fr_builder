@@ -193,3 +193,43 @@ it('can leave a fractional reset anchor when the browser rounds scrollTop', () =
   vi.mocked(performance.now).mockReturnValue(50); wheel(); control.tick(100); expect(position).toBe(200);
   control.dispose();
 });
+
+it('optionally keeps the same scroll cap on a frozen video frame, honoring direction and interval overrides', () => {
+  const points = [{ scroll: 0, time: 0 }, { scroll: 600, time: 2, holdPixelsPerSecond: 300 }, { scroll: 2400, time: 2 }];
+  expect(limitScrollStep(points, 600, 2400, 1)).toBe(900);
+  expect(limitScrollStep(points, 2400, 600, 1)).toBe(2100);
+  expect(limitScrollStep(points, 450, 2400, 1)).toBe(750); // Shared budget across moving video and wait.
+  expect(limitScrollStep(points, 750, 0, 1)).toBe(450);
+  expect(limitScrollStep(points, 600, 2400, 1, 2)).toBe(1200);
+  expect(limitScrollStep(points.map(point => ({ ...point, maxRate: .5 })), 600, 2400, 1, 2)).toBe(750);
+  expect(limitScrollStep(points.map(point => ({ ...point, maxRate: null })), 600, 2400, 1)).toBe(2400);
+  const uncapped = points.map(({ holdPixelsPerSecond, ...point }) => point);
+  expect(limitScrollStep(uncapped, 600, 2400, 0)).toBe(2400);
+  // The presentation exit remains free after the text itself has finished.
+  expect(limitScrollStep([...points, { scroll: 3200, time: 2 }], 2400, 3200, 0)).toBe(3200);
+});
+
+it.each([true, false])('caps queued wheel input on a frozen frame with accumulation=%s and releases it on disposal', accumulate => {
+  const points: ScrollTimePoint[] = [
+    { scroll: 0, time: 0 },
+    { scroll: 600, time: 2, holdPixelsPerSecond: 300, maxRate: .5 },
+    { scroll: 1200, time: 2, resetOnEnter: true },
+    { scroll: 1500, time: 3 },
+  ];
+  const { root, control, position } = setup(2, accumulate, points, 600);
+  try {
+    root.dispatchEvent(new WheelEvent('wheel', { deltaY: 1200, bubbles: true, cancelable: true }));
+    control.tick(50); expect(position()).toBe(607.5);
+    control.tick(100); expect(position()).toBe(accumulate ? 615 : 607.5);
+    root.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    control.tick(150);
+    expect(position()).toBeLessThan(accumulate ? 615 : 607.5);
+    control.reset();
+    root.dispatchEvent(new WheelEvent('wheel', { deltaY: 1200, bubbles: true, cancelable: true }));
+    for (let time = 200; time < 6000; time += 50) control.tick(time);
+    expect(position()).toBeLessThanOrEqual(1200);
+    if (accumulate) expect(position()).toBe(1200);
+  } finally { control.dispose(); }
+  const after = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+  root.dispatchEvent(after); expect(after.defaultPrevented).toBe(false);
+});

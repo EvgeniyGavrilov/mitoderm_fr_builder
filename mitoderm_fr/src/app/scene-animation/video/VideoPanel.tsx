@@ -153,6 +153,8 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       {video.independentContentScroll && <>
         <Numeric label="Скорость контента, ×" value={video.contentScrollSpeed ?? 1} min={.1} max={10} onChange={contentScrollSpeed => change({ contentScrollSpeed })} />
         <small>1× — пиксель текста на пиксель прокрутки страницы; 0.5× — вдвое медленнее. Видео и текст идут каждый в своём темпе. Закончивший раньше ждёт второй; высота участка рассчитывается автоматически. Видео во время ожидания стоит на конечном кадре участка.</small>
+        <label><input type="checkbox" checked={video.limitContentWhileVideoWaits ?? false} disabled={!video.limitScrollToVideo} onChange={event => change({ limitContentWhileVideoWaits: event.target.checked })} /> Ограничивать скорость контента, пока видео ждёт</label>
+        <small>{video.limitScrollToVideo ? 'Сохраняет лимит участка, когда видео уже остановилось, а текст ещё прокручивается. Учитывает свой лимит якоря и вариант «Без ограничения».' : 'Для этой опции включите «Ограничения скорости». Сохранённое значение не сбрасывается.'}</small>
         {video.contentMode !== 'switch' && <small>В непрерывном потоке после завершения видео и текста остаётся один экран прокрутки для плавного перехода к следующему блоку.</small>}
       </>}
       {video.limitScrollToVideo && <small>При ограничении скорости дополнительное сглаживание отключено, чтобы видео не ускорялось при догонянии.</small>}

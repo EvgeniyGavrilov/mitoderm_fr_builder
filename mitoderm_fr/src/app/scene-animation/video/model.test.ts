@@ -171,3 +171,12 @@ it('round-trips independent content speed while keeping legacy scenes in synchro
   for (const contentScrollSpeed of [0, -.5, 11, NaN, '1']) expect(() => parseVideo({ ...video, contentScrollSpeed })).toThrow();
   expect(() => parseVideo({ ...video, independentContentScroll: 'true' })).toThrow();
 });
+
+it('persists the optional speed cap during content waits, defaulting old scenes to off', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo(video).limitContentWhileVideoWaits).toBeUndefined();
+  for (const limitContentWhileVideoWaits of [true, false]) {
+    expect(parseVideo(JSON.parse(JSON.stringify({ ...video, limitContentWhileVideoWaits }))).limitContentWhileVideoWaits).toBe(limitContentWhileVideoWaits);
+  }
+  for (const limitContentWhileVideoWaits of [null, 'true', 1]) expect(() => parseVideo({ ...video, limitContentWhileVideoWaits })).toThrow();
+});

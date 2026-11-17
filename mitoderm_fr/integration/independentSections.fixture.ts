@@ -5,8 +5,8 @@ import { limitScrollStep } from '../src/app/scene-animation/video/scrollLimit';
 export function independentSectionChecks() {
   const results: { name: string; error?: string }[] = [];
   const assert = (condition: boolean, message: string) => { if (!condition) throw new Error(message); };
-  for (const mode of ['continuous', 'switch'] as const) for (const nested of [false, true]) for (const speed of [.5, 2]) {
-    const name = `independent ${mode}, ${nested ? 'container' : 'page'}, speed=${speed}`;
+  for (const limitWait of [false, true]) for (const mode of ['continuous', 'switch'] as const) for (const nested of [false, true]) for (const speed of [.5, 2]) {
+    const name = `independent ${mode}, ${nested ? 'container' : 'page'}, speed=${speed}, wait cap=${limitWait}`;
     let layout: ReturnType<typeof controlVideoLayout> | undefined;
     try {
       document.body.innerHTML = '<main id="independent-story"></main>';
@@ -22,7 +22,7 @@ export function independentSectionChecks() {
         content.append(section); track.append(content); story.append(track); windows.push(content); sections.push(section);
       }
       const footer = document.createElement('footer'); footer.style.height = '2000px'; story.append(footer);
-      const config = { ...createVideo('/test.mp4', 'Test', 8), independentContentScroll: true, contentScrollSpeed: speed, contentMode: mode,
+      const config = { ...createVideo('/test.mp4', 'Test', 8), independentContentScroll: true, contentScrollSpeed: speed, contentMode: mode, limitContentWhileVideoWaits: limitWait,
         anchors: sections.map((section, i) => ({ id: section.id, name: section.id, selector: `#${section.id}`, time: [0, 2, 6][i], hold: 0 })) };
       const readScroll = () => nested ? story.scrollTop : window.scrollY;
       const scroll = (top: number) => nested ? story.scrollTo(0, top) : window.scrollTo(0, top);
@@ -59,6 +59,12 @@ export function independentSectionChecks() {
         // The first video finishes at 600 px; its end frame stays while text continues.
         assert(route.some(point => Math.abs(point.scroll - 600) < 1 && point.time === 2), 'missing video hold boundary');
         assert(Math.abs(limitScrollStep(route, 0, 1000, 1, 1) - 300) < 1, 'speed limit ignored video portion');
+        const firstReady = Math.max(600, (windows[0].scrollHeight - height) / speed);
+        const capped = limitScrollStep(route, 600, firstReady, 1, 1);
+        assert(Math.abs(capped - (limitWait ? Math.min(firstReady, 900) : firstReady)) < 1, 'waiting-content limit preference ignored');
+        assert(Math.abs(limitScrollStep(route, firstReady, 600, 1, 1) - (limitWait ? Math.max(600, firstReady - 300) : 600)) < 1, 'reverse waiting-content cap differs');
+        scroll(Math.floor(capped)); layout!.syncContent(timeAtDistance(config, layout!.distance()));
+        assert(timeAtDistance(config, layout!.distance()) === 2, 'content cap invented video playback time');
         const endpoint = route.at(-1)!;
         assert(endpoint.time === 8 && endpoint.resetOnEnter === true, 'final queue boundary is not after both paths');
         for (const after of [0, height / 2, height, height / 2, 0]) {

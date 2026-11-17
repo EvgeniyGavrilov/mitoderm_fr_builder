@@ -2,6 +2,7 @@ import { mockVideoFrameRects, addComponentZoneFixtures } from '@test/mockVideoFr
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { controlVideoLayout } from './layout';
 import { timeAtDistance, createVideo, type SceneVideo } from './model';
+import { limitScrollStep } from './scrollLimit';
 
 beforeEach(mockVideoFrameRects);
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -313,4 +314,33 @@ it.each(['continuous', 'switch'] as const)('waits for both independently scrolle
     expect(layout.tracks[0].style.height).toBe(contentMode === 'switch' ? '2700px' : '3200px');
   } finally { layout.dispose(); }
   expect(blocks.every(block => block.parentElement!.style.position === '')).toBe(true);
+});
+
+it.each(['continuous', 'switch'] as const)('optionally extends each anchor speed cap to waiting text in %s mode without capping the exit', contentMode => {
+  const { config, blocks } = setup();
+  config.contentMode = contentMode; config.independentContentScroll = true;
+  config.end = config.duration = 14; config.anchors[0].hold = 0;
+  config.anchors[0].maxScrollVideoRate = .5;
+  config.anchors[1].maxScrollVideoRate = null;
+  vi.stubGlobal('innerHeight', 800);
+  blocks.forEach((block, i) => {
+    vi.spyOn(block, 'getBoundingClientRect').mockImplementation(() => ({ top: blocks.slice(0, i).reduce((sum, previous) => sum + parseFloat(previous.parentElement!.parentElement!.style.height || '0'), 0) } as DOMRect));
+    Object.defineProperty(block.parentElement!, 'scrollHeight', { value: 4000 });
+  });
+  let layout = controlVideoLayout(config, vi.fn());
+  expect(limitScrollStep(layout.scrollDriver.route(), 600, 2000, 1)).toBe(2000);
+  layout.dispose();
+  config.limitContentWhileVideoWaits = true;
+  layout = controlVideoLayout(config, vi.fn());
+  try {
+    const route = layout.scrollDriver.route();
+    expect(limitScrollStep(route, 600, 2000, 1, 3)).toBe(750); // Local .5× wins.
+    expect(limitScrollStep(route, 2000, 600, 1, 3)).toBe(1850);
+    const second = parseFloat(layout.tracks[0].style.height);
+    expect(limitScrollStep(route, second + 2400, second + 3000, 0)).toBe(second + 3000); // Explicit unlimited.
+    const third = second + parseFloat(layout.tracks[1].style.height);
+    expect(limitScrollStep(route, third + 1200, third + 3000, 1, 2)).toBe(third + 1800); // Global 2×.
+    expect(route.at(-1)?.resetOnEnter).toBe(true);
+    if (contentMode === 'continuous') expect(limitScrollStep(route, 3200, second, 0)).toBe(second);
+  } finally { layout.dispose(); }
 });
