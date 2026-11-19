@@ -180,3 +180,13 @@ it('persists the optional speed cap during content waits, defaulting old scenes 
   }
   for (const limitContentWhileVideoWaits of [null, 'true', 1]) expect(() => parseVideo({ ...video, limitContentWhileVideoWaits })).toThrow();
 });
+
+it('persists per-anchor click navigation and validates speed and freeze settings', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  const navigation = { selector: '#next', speed: 1200, freezeVideo: true };
+  video.anchors[1].navigation = navigation;
+  expect(parseVideo(JSON.parse(JSON.stringify(video))).anchors[1].navigation).toEqual(navigation);
+  for (const patch of [{ speed: 0 }, { speed: 20001 }, { speed: NaN }, { selector: 2 }, { freezeVideo: 'yes' }]) {
+    expect(() => parseVideo({ ...video, anchors: [video.anchors[0], { ...video.anchors[1], navigation: { ...navigation, ...patch } }] })).toThrow();
+  }
+});

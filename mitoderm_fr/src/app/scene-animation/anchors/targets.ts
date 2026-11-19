@@ -1,5 +1,5 @@
 export interface AnchorTarget { selector: string; name: string; element: Element; kind: string }
-export type PickMode = 'auto' | 'component' | 'item' | 'heading';
+export type PickMode = 'auto' | 'component' | 'item' | 'heading' | 'action';
 export const EDITOR_SELECTOR = '[data-editor-tools], .scene-editor, .version-control-overlay, [data-component-builder]';
 export function cssValue(value: string) {
   return `"${value.replace(/[\x00-\x1f\x7f"\\]/g, char => `\\${char.charCodeAt(0).toString(16)} `)}"`;
@@ -66,7 +66,7 @@ export function targetSelector(element: Element): string | undefined {
   if (!scopes.length) for (const selector of attributes(element)) if (unique(selector, element)) return selector;
   // A sole heading/section inside a stable scope is safe: if another is added,
   // runtime reports ambiguity instead of silently switching to an index.
-  if (element.matches('h1,h2,h3,h4,header,footer,section')) {
+  if (element.matches('h1,h2,h3,h4,header,footer,section,button,a')) {
     for (const scope of scopes) { const selector = `${scope} ${element.tagName.toLowerCase()}`; if (unique(selector, element)) return selector; }
     if (unique(element.tagName.toLowerCase(), element)) return element.tagName.toLowerCase();
   }
@@ -88,6 +88,10 @@ export function discoverTargets(): AnchorTarget[] {
 }
 export function targetAt(element: Element, mode: PickMode): AnchorTarget | undefined {
   if (element.closest(EDITOR_SELECTOR)) return;
+  if (mode === 'action') {
+    const node = element.closest('button,a,[role="button"],[data-scene-action]');
+    return node ? describeTarget(node) : undefined;
+  }
   const selector = mode === 'component' ? '[data-scene-node]' : mode === 'item' ? '[data-scene-item]' : mode === 'heading' ? 'h1,h2,h3,h4' : '[data-scene-item],[data-scene-node],[data-scene-key],[data-scene-anchor],h1,h2,h3,h4,section[id],header,footer';
   const node = element.closest(selector);
   return node ? describeTarget(node) : undefined;

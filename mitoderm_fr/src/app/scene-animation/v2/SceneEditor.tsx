@@ -294,5 +294,5 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
         </div></main></ResizableWorkspace>
       <footer aria-label="Действия со сценой"><SceneObjectTools api={api} /></footer>
     </section>}
-  </div>{picking && <AnchorPicker onChoose={target => chooseTarget(target)} onCancel={() => { setPicking(null); setHighlight(null); }} />}<AnchorHighlight element={highlight} /></>, document.body);
+  </div>{picking && <AnchorPicker anchors={project.anchors} onChoose={target => chooseTarget(target)} onCancel={() => { setPicking(null); setHighlight(null); }} />}<AnchorHighlight element={highlight} /></>, document.body);
 }

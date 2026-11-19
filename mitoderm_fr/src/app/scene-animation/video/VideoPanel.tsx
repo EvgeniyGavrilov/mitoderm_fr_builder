@@ -98,7 +98,11 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
   }
   const removalHint = video.anchors.length <= 2 ? 'Для пути нужны минимум две точки: начало и конец.' : 'Удалить точку. Длительность и диапазон видео сохранятся.';
   const segments = videoSegments(video), total = segments.reduce((sum, segment) => sum + segment.distance, 0);
+  function navigation(id: string, patch: Partial<NonNullable<SceneVideo['anchors'][number]['navigation']>>) {
+    change({ anchors: video.anchors.map(a => a.id === id ? { ...a, navigation: { selector: '', speed: 1200, freezeVideo: false, ...a.navigation, ...patch } } : a) });
+  }
   function selector(id: string, value: string) {
+    if (id.startsWith('navigation:')) { navigation(id.slice('navigation:'.length), { selector: value }); return; }
     change(id === 'wrapper' ? { wrapper: value } : id === 'scrollContainer' ? { scrollContainer: value } : { anchors: video.anchors.map(a => a.id === id ? { ...a, selector: value } : a) });
   }
   function selectorField(id: string, title: string, value: string) {
@@ -173,6 +177,16 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
         <Numeric label={`Z-index секции ${i + 1}`} value={a.zIndex ?? 0} min={-1000} max={1000} onChange={zIndex => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, zIndex } : item) })} />
         <small>Видео — слой −1; секция по умолчанию — 0, поверх видео. Индекс действует внутри контекста наложения её родителя.</small>
         {selectorField(a.id, `Секция видео ${i + 1}`, a.selector)}
+        <details><summary>Переход по нажатию</summary><div className="scene-video__anchor-body">
+          {selectorField(`navigation:${a.id}`, `Элемент перехода к якорю ${i + 1}`, a.navigation?.selector ?? '')}
+          <small>Нажатие выбранного элемента прокрутит страницу к этому якорю. Пустой селектор отключает переход. Ручная прокрутка прерывает его.</small>
+          {a.navigation && <>
+            <Numeric label={`Скорость перехода к якорю ${i + 1}, px/с`} value={a.navigation.speed} min={100} max={20000} onChange={speed => navigation(a.id, { speed })} />
+            <label><input type="checkbox" aria-label={`Не перематывать видео при переходе к якорю ${i + 1}`} checked={a.navigation.freezeVideo} onChange={event => navigation(a.id, { freezeVideo: event.target.checked })} /> Не перематывать видео во время перехода</label>
+            <small>Видео остаётся на текущем кадре; после прибытия показывается кадр якоря. Скорость перехода заменяет обычные ограничения скролла на время перехода.</small>
+            <button type="button" aria-label={`Отключить переход к якорю ${i + 1}`} onClick={() => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, navigation: undefined } : item) })}>Отключить переход</button>
+          </>}
+        </div></details>
         <label><input type="checkbox" aria-label={`Сброс накопления на якоре ${i + 1}`} checked={a.time === video.end || (a.resetScrollOnEnter ?? false)} disabled={a.time === video.end} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, resetScrollOnEnter: event.target.checked } : item) })} /> Сбрасывать накопление на этом якоре</label>
         <small>{a.time === video.end ? 'В конце видео сброс обязателен: очередь не переносится на следующие блоки.' : 'При пересечении якоря в любом направлении очередь останавливается на нём. Дальше — с нового ввода прокрутки.'}</small>
         {segments[i] && <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
@@ -193,7 +207,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       </div></details>)}
     </div>
 
-  </div>{picking && <AnchorPicker onCancel={() => setPicking(null)} onChoose={target => { selector(picking, target.selector); setPicking(null); }} />}</>;
+  </div>{picking && <AnchorPicker anchors={video.anchors} initialMode={picking.startsWith('navigation:') ? 'action' : 'auto'} onCancel={() => setPicking(null)} onChoose={target => { selector(picking, target.selector); setPicking(null); }} />}</>;
 }
 
 /** Keep playback ticks local: the section forms do not rerender on every video frame. */

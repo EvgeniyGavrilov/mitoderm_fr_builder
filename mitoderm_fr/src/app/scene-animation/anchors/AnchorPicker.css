@@ -1,3 +1,6 @@
+/* Keep the editor mounted so drafts, open sections and scroll position survive picking. */
+body:has(.scene-anchor-picker) .scene-editor,
+body:has(.scene-anchor-picker) .scene-editor__toggle { visibility: hidden; pointer-events: none; }
 .scene-anchor-highlight { position: fixed; z-index: 210; pointer-events: none; border: 2px solid #72ead0; background: #72ead01a; box-sizing: border-box; box-shadow: 0 0 0 1px #12201f; }
 .scene-anchor-picker { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 220; width: min(560px, calc(100vw - 28px)); padding: 14px 18px; border: 1px solid #72ead0; border-radius: 10px; background: #12201f; color: #edf3f2; box-shadow: 0 8px 40px #0006; font: 13px/1.5 system-ui, sans-serif; }
 .scene-anchor-picker p { margin: 6px 0; }
@@ -7,3 +10,7 @@
 .scene-v2__anchor-results { max-height: 250px; overflow: auto; }
 .scene-v2__anchor-results > button { display: block; width: 100%; text-align: left; margin: 4px 0; }
 .scene-v2__anchor-results small { color: #a7b9b7; }
+
+.scene-anchor-highlight--assigned { z-index: 209; border-color: #b5a1ff; background: #b5a1ff12; }
+.scene-anchor-highlight--assigned span { position: absolute; left: 0; max-width: 100%; padding: 3px 8px; box-sizing: border-box; background: #31274f; color: #e2d9ff; border-radius: 0 0 5px 0; font: 12px/1.5 system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-anchor-picker__legend { color: #d0bfff; }

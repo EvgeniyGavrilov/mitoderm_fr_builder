@@ -34,6 +34,10 @@ export function independentSectionChecks() {
         const origins = layout!.tracks.map(track => track.getBoundingClientRect().top - viewportTop);
         const durations = [2, 4, 2];
         for (let i = 0; i < 3; i++) {
+          assert(Math.abs(layout!.anchorPosition(config.anchors[i].id)! - origins[i]) <= 1, 'navigation ignored physical anchor distance');
+        }
+        assert(layout!.anchorPosition('removed-anchor') === null, 'navigation retained a removed anchor');
+        for (let i = 0; i < 3; i++) {
           const range = Math.max(0, windows[i].scrollHeight - height), videoDistance = durations[i] * 300;
           const ready = Math.max(videoDistance, range / speed), exit = mode === 'continuous' || i === 2 ? height : 0;
           assert(Math.abs(layout!.tracks[i].getBoundingClientRect().height - ready - exit) <= 1, 'section height does not wait for both paths');

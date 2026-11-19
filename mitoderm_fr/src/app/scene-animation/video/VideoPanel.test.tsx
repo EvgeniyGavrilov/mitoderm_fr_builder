@@ -271,3 +271,18 @@ it('enables the waiting-content cap only with the master limiter and preserves t
   expect(screen.queryByRole('checkbox', { name: label })).toBeNull();
   expect(bridge.video!()!.limitContentWhileVideoWaits).toBe(true);
 });
+
+it('configures a per-anchor navigation element through the page picker with speed and frozen video', () => {
+  const bridge = api(); render(<><button id="next-anchor"><span>Next anchor</span></button><VideoPanel api={bridge} /></>);
+  fireEvent.click(screen.getAllByText('Переход по нажатию')[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать: Элемент перехода к якорю 1' }));
+  expect(screen.getByLabelText('Тип выбора якоря')).toHaveValue('action');
+  fireEvent.click(screen.getByText('Next anchor'));
+  expect(bridge.video!()!.anchors[0].navigation?.selector).toBe('[id="next-anchor"]');
+  const speed = screen.getByLabelText('Скорость перехода к якорю 1, px/с');
+  fireEvent.change(speed, { target: { value: 2500 } }); fireEvent.blur(speed);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Не перематывать видео при переходе к якорю 1' }));
+  expect(bridge.video!()!.anchors[0].navigation).toMatchObject({ speed: 2500, freezeVideo: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Отключить переход к якорю 1' }));
+  expect(bridge.video!()!.anchors[0].navigation).toBeUndefined();
+});

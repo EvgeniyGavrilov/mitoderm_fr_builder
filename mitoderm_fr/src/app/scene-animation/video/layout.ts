@@ -206,7 +206,14 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
       return points;
     },
   };
-  return { distance, scrollport, blocks, tracks, scrollDriver, syncContent, get valid() { return frames.every(frame => frame.valid); }, updateBackdrop: (preview = false) => backdrop?.update(preview),
+  return { distance, scrollport, blocks, tracks, scrollDriver, syncContent,
+    anchorPosition(id: string) {
+      const index = video.anchors.findIndex(anchor => anchor.id === id);
+      if (index < 0 || !frames[index].valid) return null;
+      const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
+      return Math.max(0, Math.min(scrollDriver.max(), scrollDriver.read() + tracks[index].getBoundingClientRect().top - viewportTop));
+    },
+    get valid() { return frames.every(frame => frame.valid); }, updateBackdrop: (preview = false) => backdrop?.update(preview),
     refresh() {
       resizeFrames();
       syncContent(contentTime, 0, 0, contentPreview);

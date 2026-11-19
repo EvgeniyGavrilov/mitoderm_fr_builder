@@ -59,3 +59,10 @@ it('offers the clicked heading, item or whole component according to picker mode
   expect(targetAt(text, 'component')?.kind).toBe('Компонент');
   expect(describeTarget(document.querySelector('section')!)?.name).toContain('Products');
 });
+
+it('picks a button inside a component for navigation instead of the whole section', () => {
+  document.body.innerHTML = '<section data-scene-node="hero"><button id="next"><span>Next</span></button></section>';
+  const picked = targetAt(document.querySelector('span')!, 'action');
+  expect(picked?.element).toBe(document.querySelector('button'));
+  expect(resolvePageTarget(picked!.selector)).toBe(document.querySelector('button'));
+});

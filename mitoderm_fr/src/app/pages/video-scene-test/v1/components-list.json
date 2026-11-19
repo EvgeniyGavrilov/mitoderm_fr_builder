@@ -33,5 +33,33 @@
     "label": "Новая секция",
     "props": {},
     "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_e045380a9d41b70f403cda8fd050a4cb",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_ad06fd2bb7c90cd400a7000c726a6ba9",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_2f4cf8018a728440c54e11dba865274e",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
+    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "key": "component_7ef25d7a041b1863e36240b43b9612b6",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
   }
 ]

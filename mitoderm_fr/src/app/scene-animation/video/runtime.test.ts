@@ -343,3 +343,89 @@ it('keeps scrolling text while video waits and restores physical progress after 
     expect(first.parentElement!.parentElement!.style.height).toBe('3000px');
   } finally { runtime.dispose(); }
 });
+
+it.each([false, true])('navigates to a bound anchor at its own speed with frozen video=%s', freezeVideo => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(6000);
+  vi.spyOn(window, 'scrollTo').mockImplementation(options => { scroll = (options as ScrollToOptions).top ?? 0; });
+  const { runtime, config, video, scene } = setup();
+  document.body.insertAdjacentHTML('beforeend', '<button id="goto"><span>Next</span></button>');
+  Object.defineProperties(video, { videoWidth: { value: 2 }, videoHeight: { value: 2 } });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  const content = document.querySelector('#start')!.parentElement!;
+  Object.defineProperty(content, 'scrollHeight', { value: 2000 });
+  config.anchors[1].navigation = { selector: '#goto', speed: 1000, freezeVideo };
+  runtime.set({ ...config, limitScrollToVideo: true, contentMode: 'switch', smoothingMs: 300 }); tick();
+  try {
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true }); document.querySelector('#goto span')!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    const plane = scene.children.find(child => (child as THREE.Mesh).material instanceof THREE.MeshBasicMaterial && !!((child as THREE.Mesh).material as THREE.MeshBasicMaterial).map) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    if (freezeVideo) expect(plane.material.map).toBeInstanceOf(THREE.CanvasTexture);
+    for (let now = 50; now <= 1000; now += 50) tick(now);
+    expect(scroll).toBe(1000);
+    expect(video.currentTime).toBeCloseTo(freezeVideo ? 0 : 10 / 3);
+    expect(content.scrollTop).toBeCloseTo(400); // Content moves even while the image is frozen.
+    for (let now = 1050; now <= 3100; now += 50) tick(now);
+    expect(scroll).toBe(3000); expect(video.currentTime).toBe(10);
+    expect(plane.material.map).toBeInstanceOf(THREE.VideoTexture);
+    runtime.dispose();
+    const after = new MouseEvent('click', { bubbles: true, cancelable: true }); document.querySelector('#goto')!.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  } finally { runtime.dispose(); }
+});
+
+it('cancels anchor navigation on user wheel input and keeps the current page position', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(6000);
+  vi.spyOn(window, 'scrollTo').mockImplementation(options => { scroll = (options as ScrollToOptions).top ?? 0; });
+  const { runtime, config, video } = setup();
+  document.body.insertAdjacentHTML('beforeend', '<button id="goto">Next</button>');
+  config.anchors[1].navigation = { selector: '#goto', speed: 1000, freezeVideo: true };
+  runtime.set(config); tick();
+  try {
+    document.querySelector('#goto')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    tick(50); expect(scroll).toBe(50);
+    window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 })); tick(100); tick(150);
+    expect(scroll).toBe(50); expect(video.currentTime).toBeCloseTo(50 / 300);
+  } finally { runtime.dispose(); }
+});
+
+it('retargets navigation in reverse and retains the frozen image until the destination seek decodes', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(6000);
+  vi.spyOn(window, 'scrollTo').mockImplementation(options => { scroll = (options as ScrollToOptions).top ?? 0; });
+  const { runtime, config, video, scene } = setup();
+  document.body.insertAdjacentHTML('beforeend', '<button id="next">Next</button><button id="back">Back</button>');
+  Object.defineProperties(video, { videoWidth: { value: 2 }, videoHeight: { value: 2 } });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  config.anchors[0].navigation = { selector: '#back', speed: 2000, freezeVideo: true };
+  config.anchors[1].navigation = { selector: '#next', speed: 1000, freezeVideo: true };
+  runtime.set(config); tick();
+  const plane = scene.children.find(child => (child as THREE.Mesh).material instanceof THREE.MeshBasicMaterial && !!((child as THREE.Mesh).material as THREE.MeshBasicMaterial).map) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  const click = (id: string) => document.querySelector(id)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  try {
+    video.currentTime = 1; Object.assign(video, { seeking: true });
+    click('#next'); const held = plane.material.map!, dispose = vi.spyOn(held, 'dispose');
+    for (now = 50; now <= 500; now += 50) tick(now);
+    expect(scroll).toBe(500); expect(video.currentTime).toBe(1);
+    now = 500; click('#back');
+    for (now = 550; now <= 800; now += 50) tick(now);
+    expect(scroll).toBe(0); expect(plane.material.map).toBe(held); expect(dispose).not.toHaveBeenCalled();
+    // Complete an obsolete in-flight seek; the image stays until the new one finishes.
+    let current = 1;
+    Object.defineProperty(video, 'currentTime', { configurable: true, get: () => current, set: value => { current = value; Object.assign(video, { seeking: true }); } });
+    Object.assign(video, { seeking: false }); video.dispatchEvent(new Event('seeked'));
+    expect(current).toBe(0); expect(plane.material.map).toBe(held);
+    Object.assign(video, { seeking: false }); video.dispatchEvent(new Event('seeked'));
+    expect(plane.material.map).toBeInstanceOf(THREE.VideoTexture); expect(dispose).toHaveBeenCalledOnce();
+    click('#next'); const secondHeld = plane.material.map!, disposeSecond = vi.spyOn(secondHeld, 'dispose');
+    runtime.enable(false); expect(disposeSecond).toHaveBeenCalledOnce(); expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});

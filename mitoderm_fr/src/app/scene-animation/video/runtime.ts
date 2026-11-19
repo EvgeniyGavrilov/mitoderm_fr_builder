@@ -6,6 +6,7 @@ import { advanceFromScroll, parseVideo, timeAtDistance, DEFAULT_CONTENT_SMOOTHIN
 import { controlVideoLayout } from './layout';
 import { createVideoScrollLimit } from './scrollLimit';
 import { smoothVideoTime } from './smoothing';
+import { findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 
 export interface VideoStatus { time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
@@ -19,6 +20,8 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let preview: number | null = null, playing = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
   let smoothingNow: number | null = null;
   let contentNow: number | null = null;
+  let navigation: { id: string; speed: number; freezeVideo: boolean; now: number; position: number } | undefined;
+  let heldFrame: THREE.CanvasTexture | undefined;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(fn => fn());
   const schedule = () => { if (!disposed && !frame && active()) frame = requestAnimationFrame(update); };
@@ -26,11 +29,49 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   const active = () => !!config?.enabled && enabled;
   const scroll = (e: Event) => { if (active() && !isSceneEditorScroll(e) && !(e.target instanceof Element && e.target.hasAttribute('data-scene-video-window'))) schedule(); };
   const contentResponse = () => preview !== null || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : config?.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS;
-  function clearLayout() { contentNow = null; scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; }
+  function releaseFrame() {
+    if (!heldFrame) return;
+    if (mesh) { mesh.material.map = texture ?? null; mesh.material.needsUpdate = true; }
+    heldFrame.dispose(); heldFrame = undefined; wake();
+  }
+  function holdFrame() {
+    if (heldFrame || !video || !texture || !mesh || video.readyState < 2 || !video.videoWidth) return;
+    // A pending seek can complete during travel. Snapshot the displayed image so
+    // its decoder callback cannot reveal intermediate frames in freeze mode.
+    const image = document.createElement('canvas'); image.width = video.videoWidth; image.height = video.videoHeight;
+    try {
+      const context = image.getContext('2d'); if (!context) return;
+      context.drawImage(video, 0, 0);
+      heldFrame = new THREE.CanvasTexture(image); heldFrame.colorSpace = texture.colorSpace;
+      heldFrame.repeat.copy(texture.repeat); heldFrame.offset.copy(texture.offset);
+      mesh.material.map = heldFrame; mesh.material.needsUpdate = true; wake();
+    } catch { /* No decoded frame yet; still defer seeking until arrival. */ }
+  }
+  function cancelNavigation() { if (!navigation) return; navigation = undefined; previousDistance = null; schedule(); }
+  function navigate(event: MouseEvent) {
+    if (!active() || !config || !layout || mediaError || layoutError) return;
+    const anchor = findNavigationAnchor(event, config.anchors);
+    if (!anchor?.navigation || layout.anchorPosition(anchor.id) === null) return;
+    event.preventDefault(); stop(); preview = null;
+    scrollLimit?.dispose(); scrollLimit = undefined;
+    if (anchor.navigation.freezeVideo) holdFrame(); else releaseFrame();
+    navigation = { id: anchor.id, ...anchor.navigation, now: performance.now(), position: layout.scrollDriver.read() };
+    previousDistance = null; smoothingNow = null; contentNow = null; schedule();
+  }
+  function interruptNavigation(event: Event) {
+    if (!navigation || isSceneEditorScroll(event)) return;
+    if (event instanceof KeyboardEvent) {
+      if (!['Escape', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) return;
+      if (event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    }
+    cancelNavigation();
+  }
+  function clearLayout() { navigation = undefined; releaseFrame(); contentNow = null; scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; }
   function seek() {
-    if (!video || video.readyState < 1 || video.seeking || playing) return;
+    if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo) return;
     const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target));
     if (Math.abs(video.currentTime - clamped) > .008) video.currentTime = clamped;
+    if (!video.seeking) releaseFrame();
   }
   function stop() { playing = false; video?.pause(); }
   function update(now: number) {
@@ -45,7 +86,17 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         warning = layout.refresh(); layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
-    if (config.limitScrollToVideo && layout && preview === null && !mediaError && !layoutError && video.readyState >= 1) {
+    const navigating = !!navigation;
+    if (navigation && layout) {
+      const destination = layout.anchorPosition(navigation.id), driver = layout.scrollDriver;
+      if (destination === null || (!snapToScroll && Math.abs(driver.read() - navigation.position) > 2)) cancelNavigation();
+      else {
+        const next = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? destination : stepAnchorScroll(driver.read(), destination, navigation.speed, now - navigation.now);
+        driver.write(next); navigation.position = driver.read(); navigation.now = now;
+        if (Math.abs(navigation.position - destination) < 1) { driver.write(destination); navigation = undefined; }
+      }
+    }
+    if (!navigating && config.limitScrollToVideo && layout && preview === null && !mediaError && !layoutError && video.readyState >= 1) {
       scrollLimit ??= createVideoScrollLimit(layout.scrollDriver, schedule, config.maxScrollVideoRate ?? 1, config.accumulateScroll ?? true);
     } else if (scrollLimit) { scrollLimit.dispose(); scrollLimit = undefined; }
     const limiting = scrollLimit?.tick(now) ?? false;
@@ -53,7 +104,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     else if (layout) {
       const distance = layout.distance();
       const sample = config.useScrollSpeed && previousDistance !== null ? advanceFromScroll(config, previousDistance, distance, now - previousNow) : { time: timeAtDistance(config, distance), rate: 0 };
-      target = snapToScroll || config.limitScrollToVideo ? sample.time : smoothVideoTime(target, sample.time, smoothingNow === null ? 0 : now - smoothingNow, config.smoothingMs ?? 0);
+      target = navigating || snapToScroll || config.limitScrollToVideo ? sample.time : smoothVideoTime(target, sample.time, smoothingNow === null ? 0 : now - smoothingNow, config.smoothingMs ?? 0);
       catchingUp = target !== sample.time;
       rate = sample.rate; previousDistance = distance; previousNow = now;
     }
@@ -66,12 +117,12 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     // Decoder callbacks must never write stale positions back into it. Independent
     // text can keep moving while the video target holds at an interval boundary.
     const contentMoving = layout?.syncContent(target,
-      contentNow === null ? 0 : now - contentNow, snapToScroll ? 0 : contentResponse(), preview !== null) ?? false;
+      contentNow === null ? 0 : now - contentNow, navigating || snapToScroll ? 0 : contentResponse(), preview !== null) ?? false;
     contentNow = contentMoving ? now : null;
     seek(); updateFit(); if (playing) wake(); notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
     smoothingNow = catchingUp ? now : null;
-    if (catchingUp || contentMoving || limiting || rate !== 0) schedule();
+    if (navigating || catchingUp || contentMoving || limiting || rate !== 0) schedule();
   }
   function updateFit() {
     if (!texture || !video || !canvas || !config) return;
@@ -80,6 +131,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (config.fit === 'cover') { mesh!.scale.set(1, 1, 1); texture.repeat.set(Math.min(1, ratio), Math.min(1, 1 / ratio)); }
     else { mesh!.scale.set(Math.min(1, 1 / ratio), Math.min(1, ratio), 1); texture.repeat.set(1, 1); }
     texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);
+    if (heldFrame) { heldFrame.repeat.copy(texture.repeat); heldFrame.offset.copy(texture.offset); }
   }
   const ready = () => { mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule(); };
   const decoded = () => {
@@ -87,6 +139,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   };
   const failed = () => { mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify(); };
   function disposeMedia() {
+    navigation = undefined; releaseFrame();
     if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); }
     texture?.dispose(); mesh?.geometry.dispose(); mesh?.material.dispose(); mesh?.removeFromParent(); mesh = undefined; texture = undefined; video = undefined;
   }
@@ -107,13 +160,18 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   let canvasObserver: ResizeObserver | undefined, mutation: MutationObserver | undefined, connected = false;
   function disconnect() {
+    navigation = undefined; releaseFrame();
     connected = false; canvasObserver?.disconnect(); mutation?.disconnect();
     window.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', resized);
+    window.removeEventListener('click', navigate);
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(event, interruptNavigation);
     cancelAnimationFrame(frame); frame = 0; smoothingNow = null; contentNow = null;
   }
   function connect() {
     disconnect(); if (!active()) return; connected = true;
     window.addEventListener('scroll', scroll, true); window.addEventListener('resize', resized);
+    window.addEventListener('click', navigate);
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, interruptNavigation, { passive: true });
     if (canvas && typeof ResizeObserver !== 'undefined') { canvasObserver = new ResizeObserver(resized); canvasObserver.observe(canvas); }
     if (typeof MutationObserver !== 'undefined') {
       mutation = new MutationObserver(records => {
@@ -142,9 +200,10 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       if (enabled === value) return; enabled = value;
       if (!enabled) { stop(); clearLayout(); disconnect(); } else { connect(); resized(); }
     },
-    preview(time: number | null) { scrollLimit?.dispose(); scrollLimit = undefined; stop(); smoothingNow = null; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },
+    preview(time: number | null) { cancelNavigation(); scrollLimit?.dispose(); scrollLimit = undefined; stop(); smoothingNow = null; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },
     async play() {
       if (!video || !config || !active()) return;
+      cancelNavigation(); releaseFrame();
       if (video.currentTime >= config.end) video.currentTime = config.start;
       scrollLimit?.dispose(); scrollLimit = undefined; preview = video.currentTime; playing = true;
       try { await video.play(); schedule(); } catch { playing = false; mediaError = 'Браузер не разрешил воспроизведение. Нажмите Play ещё раз.'; notify(); }
