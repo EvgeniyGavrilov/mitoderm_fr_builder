@@ -42,12 +42,24 @@ export function parseVideo(input: unknown): SceneVideo {
       || (a.accumulateScroll !== undefined && typeof a.accumulateScroll !== 'boolean')
       || (a.resetScrollOnEnter !== undefined && typeof a.resetScrollOnEnter !== 'boolean')
       || (a.zIndex !== undefined && (!finite(a.zIndex, -1000, 1000) || !Number.isInteger(a.zIndex)))
-      || (a.selector && selectors.has(a.selector)) || !finite(a.hold, 0, 100000) || !finite(a.time, v.start, v.end)
+      || (a.selector && selectors.has(a.selector)) || !finite(a.hold, 0, 100000) || !finite(a.time, v.start, 86400)
       || (i > 0 && a.time <= v.anchors[i - 1].time)) throw new Error('Таймкоды должны возрастать, секции и ID не должны повторяться.');
     ids.add(a.id); if (a.selector) selectors.add(a.selector);
   });
-  if (v.anchors[0].time !== v.start || (v.anchors.at(-1)!.time === v.end && v.anchors.at(-1)!.hold !== 0)) throw new Error('Первый таймкод должен совпадать с началом видео; удержание задаётся только перед переходом.');
+  // An anchor at the source end can retain settings from a previously longer
+  // source; it has no outgoing video segment until that range becomes available.
   return structuredClone(v);
+}
+/** Replace media, not the authored route. Full-source ranges follow the new
+ * duration; explicit trims are retained where the new source contains them. */
+export function replaceVideoSource(video: SceneVideo, src: string, duration: number): SceneVideo {
+  const end = video.end === video.duration ? duration : Math.min(video.end, duration);
+  return parseVideo({ ...video, src, duration, end, start: video.start < end ? video.start : 0 });
+}
+/** Runtime projection only: never persist this filtered list back to scene.json. */
+export function playableVideo(video: SceneVideo): SceneVideo {
+  const anchors = video.anchors.filter(anchor => anchor.time <= video.end);
+  return { ...video, anchors, start: anchors[0]?.time ?? video.start };
 }
 export function removeVideoAnchor(video: SceneVideo, id: string): SceneVideo {
   if (!video.anchors.some(anchor => anchor.id === id)) throw new Error('Точка не найдена.');
@@ -55,19 +67,20 @@ export function removeVideoAnchor(video: SceneVideo, id: string): SceneVideo {
   const anchors = video.anchors.filter(anchor => anchor.id !== id).map(anchor => ({ ...anchor }));
   // Deleting a section must never trim the source range. The first remaining
   // section takes over the beginning; the last plays through the independent end.
-  anchors[0].time = video.start;
+  if (id === video.anchors[0].id) anchors[0].time = video.start;
   return parseVideo({ ...video, anchors });
 }
 export function videoSegments(video: SceneVideo) {
   let offset = 0;
   return video.anchors.filter(anchor => anchor.time < video.end).map((anchor, i) => {
-    const end = video.anchors[i + 1] ?? { time: video.end, name: 'Конец видео' };
+    const next = video.anchors[i + 1];
+    const end = next && next.time <= video.end ? next : { time: video.end, name: 'Конец видео' };
     const distance = (end.time - anchor.time) * video.pixelsPerSecond + anchor.hold;
     const segment = { anchor, end, offset, distance }; offset += distance; return segment;
   });
 }
 export function timeAtDistance(video: SceneVideo, distance: number): number {
-  if (distance <= 0) return video.start;
+  if (distance <= 0) return Math.min(video.end, video.anchors[0]?.time ?? video.start);
   for (const s of videoSegments(video)) if (distance < s.offset + s.distance) {
     return s.anchor.time + Math.max(0, distance - s.offset - s.anchor.hold) / video.pixelsPerSecond;
   }

@@ -429,3 +429,40 @@ it('retargets navigation in reverse and retains the frozen image until the desti
     runtime.enable(false); expect(disposeSecond).toHaveBeenCalledOnce(); expect(frames.size).toBe(0);
   } finally { runtime.dispose(); }
 });
+
+it('replaces a video with a shorter source, releases inactive sections and restores them with a longer source', () => {
+  const { runtime, config } = setup();
+  config.anchors[1].navigation = { selector: '#inactive-go', speed: 1000, freezeVideo: false };
+  document.body.insertAdjacentHTML('beforeend', '<button id="inactive-go">Go</button>');
+  const lastWindow = document.querySelector('#end')!.parentElement!;
+  try {
+    runtime.set({ ...config, src: '/short.mp4', duration: 4, end: 4 }); tick();
+    const shortVideo = videos.at(-1)!;
+    expect(runtime.get()!.anchors).toEqual(config.anchors);
+    expect(lastWindow.hasAttribute('data-scene-video-window')).toBe(false);
+    expect(runtime.status().error).toBe('');
+    scroll = 600; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(shortVideo.currentTime).toBe(2);
+    scroll = 3000; window.dispatchEvent(new Event('scroll')); tick(200);
+    expect(shortVideo.currentTime).toBe(4);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    document.querySelector('#inactive-go')!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+    scroll = 300; window.dispatchEvent(new Event('scroll')); tick(300);
+    expect(shortVideo.currentTime).toBe(1);
+    runtime.set({ ...config, src: '/long.mp4', duration: 15, end: 15 }); tick(400);
+    expect(lastWindow.hasAttribute('data-scene-video-window')).toBe(true);
+    expect(runtime.status().error).toBe('');
+    expect(runtime.get()!.anchors).toEqual(config.anchors);
+  } finally { runtime.dispose(); }
+});
+
+it('reloads a replaced source when the URL is unchanged but its duration changes', () => {
+  const { runtime, config } = setup();
+  try {
+    runtime.set({ ...config, duration: 4, end: 4 }); tick();
+    expect(videos).toHaveLength(2);
+    expect(videos[0].hasAttribute('src')).toBe(false);
+    expect(runtime.get()!.anchors).toEqual(config.anchors);
+  } finally { runtime.dispose(); }
+});

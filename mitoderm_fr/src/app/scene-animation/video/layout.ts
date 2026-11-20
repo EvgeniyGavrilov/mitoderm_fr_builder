@@ -6,11 +6,13 @@ import { planIndependentSection, sampleIndependentSection, type IndependentSecti
 import type { ScrollTimePoint } from './scrollLimit';
 import { createVideoBackdrop } from './backdrop';
 import { resolvePageTarget } from '../anchors/targets';
-import { videoSegments, type SceneVideo } from './model';
+import { playableVideo, videoSegments, type SceneVideo } from './model';
 
 /** One owner per DOM section. A bad selector never partially changes page geometry. */
 const owners = new WeakMap<HTMLElement, object>();
 export function controlVideoLayout(video: SceneVideo, resized: () => void, canvas?: HTMLCanvasElement) {
+  video = playableVideo(video);
+  if (!video.anchors.length) throw new Error('Все якоря находятся за концом видео. Переместите точку в доступный диапазон или выберите более длинное видео.');
   const wrapper = video.wrapper ? resolvePageTarget(video.wrapper) : null;
   if (wrapper && !(wrapper instanceof HTMLElement)) throw new Error('Обёртка должна быть HTML-элементом.');
   const sections = video.anchors.map(a => resolvePageTarget(a.selector));
@@ -157,8 +159,8 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
         return segments[i].offset + fraction * segments[i].distance;
       }
     }
-    const last = segments.at(-1)!;
-    return last.offset + last.distance;
+    const last = segments.at(-1);
+    return last ? last.offset + last.distance : 0;
   };
   const scrollDriver = {
     root: scrollport,

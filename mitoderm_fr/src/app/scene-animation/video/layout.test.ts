@@ -344,3 +344,18 @@ it.each(['continuous', 'switch'] as const)('optionally extends each anchor speed
     if (contentMode === 'continuous') expect(limitScrollStep(route, 3200, second, 0)).toBe(second);
   } finally { layout.dispose(); }
 });
+
+
+it('ignores out-of-range anchors and their selectors without reserving space or navigation targets', () => {
+  const { config, blocks } = setup();
+  config.duration = config.end = 1;
+  config.anchors[1].selector = '#missing';
+  const layout = controlVideoLayout(config, vi.fn());
+  try {
+    expect(layout.blocks).toEqual([blocks[0]]);
+    expect(layout.anchorPosition('b')).toBeNull();
+    expect(layout.anchorPosition('c')).toBeNull();
+    expect(blocks[2].parentElement!.hasAttribute('data-scene-video-window')).toBe(false);
+    expect(layout.scrollDriver.route().at(-1)!.time).toBe(1);
+  } finally { layout.dispose(); }
+});

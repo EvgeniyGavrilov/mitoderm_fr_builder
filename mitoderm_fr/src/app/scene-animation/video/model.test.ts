@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createVideo, parseVideo, videoSegments, timeAtDistance, advanceFromScroll, removeVideoAnchor } from './model';
+import { createVideo, parseVideo, videoSegments, timeAtDistance, advanceFromScroll, removeVideoAnchor, replaceVideoSource } from './model';
 import { readSceneDefinition } from '../sceneDocument';
 import { mergeSceneFile } from '../sceneFile';
 
@@ -189,4 +189,39 @@ it('persists per-anchor click navigation and validates speed and freeze settings
   for (const patch of [{ speed: 0 }, { speed: 20001 }, { speed: NaN }, { selector: 2 }, { freezeVideo: 'yes' }]) {
     expect(() => parseVideo({ ...video, anchors: [video.anchors[0], { ...video.anchors[1], navigation: { ...navigation, ...patch } }] })).toThrow();
   }
+});
+
+
+it('replaces media without retiming anchors or losing settings, clips the final interval and reactivates points for longer media', () => {
+  const original = createVideo('/old.mp4', 'My video', 12);
+  original.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0, maxScrollVideoRate: .5,
+    navigation: { selector: '#go', speed: 1500, freezeVideo: true } });
+  original.independentContentScroll = true; original.wrapper = '#story';
+  const short = replaceVideoSource(original, '/short.mp4', 6);
+  expect(short.anchors).toEqual(original.anchors);
+  expect(short).toMatchObject({ name: 'My video', duration: 6, end: 6, wrapper: '#story', independentContentScroll: true });
+  expect(videoSegments(short).map(s => [s.anchor.time, s.end.time, s.distance])).toEqual([[0, 4, 1200], [4, 6, 600]]);
+  expect(timeAtDistance(short, 99999)).toBe(6);
+  expect(parseVideo(JSON.parse(JSON.stringify(short)))).toEqual(short);
+  const long = replaceVideoSource(short, '/long.mp4', 15);
+  expect(long.anchors).toEqual(original.anchors);
+  expect(videoSegments(long).map(s => [s.anchor.time, s.end.time])).toEqual([[0, 4], [4, 12], [12, 15]]);
+  expect(original.duration).toBe(12);
+});
+it('keeps all anchors even when the replacement ends before the first point', () => {
+  const original = createVideo('/old.mp4', 'Video', 12);
+  original.start = original.anchors[0].time = 8;
+  const short = replaceVideoSource(original, '/short.mp4', 3);
+  expect(short.anchors.map(a => a.time)).toEqual([8, 12]);
+  expect(short.start).toBe(0); expect(short.end).toBe(3);
+  expect(videoSegments(short)).toEqual([]);
+  expect(() => parseVideo(short)).not.toThrow();
+});
+
+it('does not retime inactive points when deleting another inactive anchor', () => {
+  const original = createVideo('/old.mp4', 'Video', 12);
+  original.start = original.anchors[0].time = 8;
+  original.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 10, selector: '', hold: 0 });
+  const short = replaceVideoSource(original, '/short.mp4', 3);
+  expect(removeVideoAnchor(short, 'video-end').anchors.map(a => a.time)).toEqual([8, 10]);
 });

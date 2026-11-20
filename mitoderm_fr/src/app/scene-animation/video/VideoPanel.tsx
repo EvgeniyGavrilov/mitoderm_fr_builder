@@ -4,7 +4,7 @@ import type { SceneEditorAPI } from '../sceneBridge';
 import type { SceneSource } from '../objectSchema';
 import { AnchorPicker } from '../anchors/AnchorPicker';
 import { discoverTargets } from '../anchors/targets';
-import { createVideo, parseVideo, removeVideoAnchor, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, videoSegments, type SceneVideo } from './model';
+import { createVideo, parseVideo, removeVideoAnchor, replaceVideoSource, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, videoSegments, type SceneVideo } from './model';
 import { uploadVideo, videoMetadata } from './media';
 import './video.css';
 
@@ -43,14 +43,16 @@ export function AddVideo({ api, source, onSelect }: { api?: SceneEditorAPI; sour
       const duration = await videoMetadata(src, abort.signal);
       const saved = file ? await uploadVideo(file, source, abort.signal) : src;
       if (abort.signal.aborted) return;
-      api?.setVideoSource?.(source); api?.setVideo?.(parseVideo(createVideo(saved, file?.name.slice(0, 120) || 'Фоновое видео', duration)));
+      const previous = api?.video?.();
+      const next = previous ? replaceVideoSource(previous, saved, duration) : parseVideo(createVideo(saved, file?.name.slice(0, 120) || 'Фоновое видео', duration));
+      api?.setVideoSource?.(source); api?.setVideo?.(next);
       onSelect(VIDEO_ID); setOpen(false);
     } catch (reason) { if (!abort.signal.aborted) setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { if (temporary) URL.revokeObjectURL(temporary); if (!abort.signal.aborted) setBusy(false); }
   }
   return <div className="scene-video__add">
     <button type="button" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}><Film size={15} />{api.video?.() ? 'Заменить видео' : 'Добавить видео'}</button>
-    {open && <div><small>MP4 / WebM, до 200 МБ. Файл сохраняется в папке media компонента. Замена создаст новую разметку таймкодов.</small>
+    {open && <div><small>MP4 / WebM, до 200 МБ. Файл сохраняется в папке media компонента. При замене якоря и настройки сохраняются. Точки за концом нового видео станут неактивными.</small>
       <label>Файл видео<input aria-label="Файл видео" type="file" accept="video/mp4,video/webm,.mp4,.webm" disabled={busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void add(file); }} /></label>
       <label>Ссылка на видео<input aria-label="Ссылка на видео" value={url} disabled={busy} onChange={e => setURL(e.target.value)} /></label>
       <button type="button" disabled={busy || !url.trim()} onClick={() => void add()}>Загрузить по ссылке</button>
@@ -122,8 +124,8 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       <label>Заполнение холста<select aria-label="Заполнение холста" value={video.fit} onChange={e => change({ fit: e.target.value as SceneVideo['fit'] })}><option value="cover">Заполнить — обрезать края</option><option value="contain">Вписать — показать целиком</option></select></label>
       <small>Длительность файла: {video.duration.toFixed(3)} с · без звука</small>
       <div className="scene-video__row">
-        <Numeric label="Начало видео, с" value={video.start} max={video.anchors[1].time - .001} onChange={start => change({ start, anchors: video.anchors.map((a, i) => i === 0 ? { ...a, time: start } : a) })} />
-        <Numeric label="Конец видео, с" value={video.end} min={video.anchors.at(-1)!.time} max={video.duration} onChange={end => change({ end })} />
+        <Numeric label="Начало видео, с" value={video.start} max={Math.min(video.end - .001, video.anchors[1].time - .001)} onChange={start => change({ start, anchors: video.anchors.map((a, i) => i === 0 ? { ...a, time: start } : a) })} />
+        <Numeric label="Конец видео, с" value={video.end} min={video.start + .001} max={video.duration} onChange={end => change({ end })} />
       </div>
       <p>Отмечайте якоря на шкале и выбирайте компонент для каждого отрезка ниже. Его зона прокрутки получит рассчитанную высоту, а контент — окно высотой не более одного экрана. Длинный контент прокручивается вместе с видео.</p>
       <label>CSS-класс фонового слоя<input aria-label="CSS-класс фонового слоя" value={video.backdropClass ?? ''} placeholder="product-video-background" onChange={event => change({ backdropClass: event.target.value })} /></label>
@@ -167,13 +169,14 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       <p>{video.independentContentScroll ? 'Путь видео без ожидания контента' : 'Расстояние пути'}: <strong>{Math.round(total)} px</strong>. Последний участок продолжается до конца видео; после него остаётся высота окна для выхода контента.</p>
     </div></details>
     <div className="scene-video__anchors">
-      {video.anchors.map((a, i) => <details className="scene-video__anchor" key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }} open={selected === a.id}>
-        <summary onClick={event => { event.preventDefault(); setSelected(selected === a.id ? null : a.id); }}><span>{i + 1} · {a.name}</span><small>{a.time} с{segments[i] ? ` → ${segments[i].end.time} с · ${Math.round(segments[i].distance)} px` : ' · конец'}</small><button type="button" className="scene-video__delete" aria-label={`Удалить таймкод ${i + 1}`} title={removalHint} disabled={video.anchors.length <= 2} onClick={event => { event.preventDefault(); event.stopPropagation(); removeAnchor(a.id); }}><Trash2 size={14} /></button></summary>
+      {video.anchors.map((a, i) => <details className="scene-video__anchor" data-inactive={a.time > video.end} key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }} open={selected === a.id}>
+        <summary onClick={event => { event.preventDefault(); setSelected(selected === a.id ? null : a.id); }}><span>{i + 1} · {a.name}</span><small>{a.time} с{segments[i] ? ` → ${segments[i].end.time} с · ${Math.round(segments[i].distance)} px` : a.time > video.end ? ' · неактивен — за концом видео' : ' · конец'}</small><button type="button" className="scene-video__delete" aria-label={`Удалить таймкод ${i + 1}`} title={removalHint} disabled={video.anchors.length <= 2} onClick={event => { event.preventDefault(); event.stopPropagation(); removeAnchor(a.id); }}><Trash2 size={14} /></button></summary>
         <div className="scene-video__anchor-body">
+        {a.time > video.end && <small>Якорь сохранён, но не участвует в прокрутке: видео заканчивается на {video.end} с. Измените таймкод или замените видео на более длинное.</small>}
         <div className="scene-video__row"><strong>{i === 0 ? 'Начало' : `Точка ${i + 1}`}</strong><small>{Math.round(segments[i]?.offset ?? total)} px от начала</small>
         </div>
         <label>Имя точки<input aria-label={`Имя точки видео ${i + 1}`} value={a.name} onChange={e => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, name: e.target.value } : item) })} /></label>
-        <Numeric label={`Таймкод ${i + 1}, с`} value={a.time} min={i ? video.anchors[i - 1].time + .001 : 0} max={i < video.anchors.length - 1 ? video.anchors[i + 1].time - .001 : video.end} onChange={time => change({ ...(i === 0 ? { start: time } : {}), anchors: video.anchors.map(item => item.id === a.id ? { ...item, time } : item) })} />
+        <Numeric label={`Таймкод ${i + 1}, с`} value={a.time} min={i ? video.anchors[i - 1].time + .001 : 0} max={i < video.anchors.length - 1 ? video.anchors[i + 1].time - .001 : 86400} onChange={time => change({ ...(i === 0 && time < video.end ? { start: time } : {}), anchors: video.anchors.map(item => item.id === a.id ? { ...item, time } : item) })} />
         <Numeric label={`Z-index секции ${i + 1}`} value={a.zIndex ?? 0} min={-1000} max={1000} onChange={zIndex => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, zIndex } : item) })} />
         <small>Видео — слой −1; секция по умолчанию — 0, поверх видео. Индекс действует внутри контекста наложения её родителя.</small>
         {selectorField(a.id, `Секция видео ${i + 1}`, a.selector)}
@@ -190,7 +193,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
         <label><input type="checkbox" aria-label={`Сброс накопления на якоре ${i + 1}`} checked={a.time === video.end || (a.resetScrollOnEnter ?? false)} disabled={a.time === video.end} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, resetScrollOnEnter: event.target.checked } : item) })} /> Сбрасывать накопление на этом якоре</label>
         <small>{a.time === video.end ? 'В конце видео сброс обязателен: очередь не переносится на следующие блоки.' : 'При пересечении якоря в любом направлении очередь останавливается на нём. Дальше — с нового ввода прокрутки.'}</small>
         {segments[i] && <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>{i === video.anchors.length - 1 ? 'Участок до конца видео' : `Участок до следующего якоря: ${segments[i].end.name}`}</legend>
+          <legend>{segments[i].end.time === video.end ? 'Участок до конца видео' : `Участок до следующего якоря: ${segments[i].end.name}`}</legend>
           <label>Ограничение скорости<select aria-label={`Ограничение скорости участка ${i + 1}`} value={a.maxScrollVideoRate === undefined ? 'global' : a.maxScrollVideoRate === null ? 'unlimited' : 'custom'} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, maxScrollVideoRate: event.target.value === 'global' ? undefined : event.target.value === 'unlimited' ? null : video.maxScrollVideoRate ?? 1 } : item) })}>
             <option value="global">Общий лимит — {video.maxScrollVideoRate ?? 1}×</option>
             <option value="custom">Свой лимит</option>
@@ -225,8 +228,10 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd, onRemove, remova
   }, [video.anchors.length]);
   useEffect(() => api.onVideoStatus?.(() => { setStatus(api.videoStatus?.()); setPosition(null); }), [api]);
   const time = Math.max(video.start, Math.min(video.end, position ?? status?.target ?? video.start));
-  const progress = (time - video.start) / (video.end - video.start) * 100;
-  const seek = (value: number) => { setPosition(value); api.previewVideo?.(value); };
+  const timelineEnd = Math.max(video.end, video.anchors.at(-1)!.time);
+  const percentAt = (value: number) => (value - video.start) / (timelineEnd - video.start) * 100;
+  const progress = percentAt(time), availablePercent = percentAt(video.end);
+  const seek = (value: number) => { const clamped = Math.max(video.start, Math.min(video.end, value)); setPosition(clamped); api.previewVideo?.(clamped); };
   return <div className="scene-v2__sticky scene-video__timeline" aria-label="Время и якоря видео">
     <div className="scene-editor__transport scene-v2__transport" role="group" aria-label="Предпросмотр видео">
       <button type="button" className="scene-v2__transport-icon scene-v2__play" aria-label="Проиграть видео" title="Проиграть видео" aria-pressed={status?.playing ?? false} onClick={() => { setPosition(null); void api.playVideo?.(); }}><Play size={16} /></button>
@@ -234,10 +239,11 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd, onRemove, remova
       <button type="button" className="scene-v2__transport-icon scene-v2__add-frame" aria-label="Добавить якорь в текущем таймкоде" title="Добавить якорь в текущем таймкоде" disabled={video.anchors.length >= 100 || video.anchors.some(a => Math.abs(a.time - time) < .001)} onClick={() => onAdd(time)}><Plus size={16} /></button>
       <button type="button" className="scene-v2__transport-icon scene-video__delete" aria-label="Удалить выбранную точку" title={selected ? removalHint : 'Выберите точку на шкале'} disabled={!selected || video.anchors.length <= 2} onClick={() => { if (selected) onRemove(selected); }}><Trash2 size={14} /></button>
       <span className="scene-v2__progress-slider">
-        <input type="range" aria-label="Таймкод предпросмотра видео" aria-valuetext={`${time.toFixed(3)} с`} min={video.start} max={video.end} step={.001} value={time} onChange={e => seek(Number(e.target.value))} />
+        <input type="range" aria-label="Таймкод предпросмотра видео" aria-valuetext={`${time.toFixed(3)} с`} min={video.start} max={timelineEnd} step={.001} value={time} onChange={e => seek(Number(e.target.value))} />
+        {timelineEnd > video.end && <span className="scene-video__inactive-range" aria-label="Неактивная область после конца видео" style={{ left: `${availablePercent}%`, width: `${100 - availablePercent}%` }} />}
         <span className="scene-v2__frame-marks" role="group" aria-label="Якоря на шкале видео">
-          {video.anchors.map((anchor, i) => <button type="button" key={anchor.id} className="scene-v2__frame-mark" style={{ left: `${(anchor.time - video.start) / (video.end - video.start) * 100}%` }} aria-label={`Якорь ${i + 1}: ${anchor.name}, ${anchor.time} с`} aria-pressed={selected === anchor.id} title={`${anchor.name} · ${anchor.time} с`} onClick={() => { seek(anchor.time); onSelect(anchor.id); }}><span className="scene-v2__frame-tick" /><span className="scene-v2__frame-value">{Number(anchor.time.toFixed(2))}</span></button>)}
-          {video.anchors.at(-1)!.time < video.end && <span className="scene-v2__frame-mark" style={{ left: '100%', pointerEvents: 'none' }} aria-label={`Конец видео: ${video.end} с`}><span className="scene-v2__frame-tick" /><span className="scene-v2__frame-value">{Number(video.end.toFixed(2))}</span></span>}
+          {video.anchors.map((anchor, i) => <button type="button" key={anchor.id} className="scene-v2__frame-mark" data-inactive={anchor.time > video.end} style={{ left: `${percentAt(anchor.time)}%` }} aria-label={`Якорь ${i + 1}: ${anchor.name}, ${anchor.time} с${anchor.time > video.end ? ' · неактивен' : ''}`} aria-pressed={selected === anchor.id} title={`${anchor.name} · ${anchor.time} с${anchor.time > video.end ? ' · Неактивен: за концом видео' : ''}`} onClick={() => { if (anchor.time <= video.end) seek(anchor.time); onSelect(anchor.id); }}><span className="scene-v2__frame-tick" /><span className="scene-v2__frame-value" style={{ transform: anchor.time === timelineEnd ? 'translateX(-50%)' : anchor.time === video.start ? 'translateX(50%)' : 'none' }}>{Number(anchor.time.toFixed(2))}</span></button>)}
+          {!video.anchors.some(anchor => anchor.time === video.end) && <span className="scene-v2__frame-mark" style={{ left: `${availablePercent}%`, pointerEvents: 'none' }} aria-label={`Конец видео: ${video.end} с`}><span className="scene-v2__frame-tick" /><span className="scene-v2__frame-value" style={{ transform: video.end === timelineEnd ? 'translateX(-50%)' : 'none' }}>{Number(video.end.toFixed(2))}</span></span>}
         </span>
         <output className="scene-v2__progress-thumb-label" aria-hidden="true" style={{ left: `${progress}%`, transform: `translateX(-${progress}%)` }}>{Number(time.toFixed(2))}</output>
       </span>
@@ -246,5 +252,6 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd, onRemove, remova
     <small>{status?.preview ? 'Предпросмотр · Stop возвращает управление скроллу' : 'Управление скроллом'}{video.useScrollSpeed ? ` · ${(status?.rate ?? 0).toFixed(2)}×` : ''}</small>
     <Numeric label="Точный таймкод предпросмотра, с" value={time} min={video.start} max={video.end} onChange={seek} />
     <small>{removalHint}</small>
+    {timelineEnd > video.end && <small>Серая область — за концом видео ({video.end} с). Её якоря сохранены и доступны для редактирования, но не воспроизводятся.</small>}
   </div>;
 }

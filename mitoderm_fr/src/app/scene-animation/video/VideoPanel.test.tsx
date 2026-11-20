@@ -286,3 +286,30 @@ it('configures a per-anchor navigation element through the page picker with spee
   fireEvent.click(screen.getByRole('button', { name: 'Отключить переход к якорю 1' }));
   expect(bridge.video!()!.anchors[0].navigation).toBeUndefined();
 });
+
+
+it('replaces the source through the upload menu while keeping named anchors and scroll settings', async () => {
+  vi.mocked(videoMetadata).mockResolvedValue(4);
+  const bridge = api(), before = structuredClone(bridge.video!()!);
+  before.anchors[1].selector = '#last'; before.wrapper = '#story'; before.pixelsPerSecond = 800;
+  bridge.setVideo!(before);
+  render(<AddVideo api={bridge} source={{ componentId: 'Example', version: 'v1', sourceFile: 'scene.json' }} onSelect={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Заменить видео' }));
+  fireEvent.change(screen.getByLabelText('Ссылка на видео'), { target: { value: '/short.mp4' } });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Загрузить по ссылке' })));
+  expect(bridge.video!()!).toMatchObject({ src: '/short.mp4', duration: 4, end: 4, anchors: before.anchors, wrapper: '#story', pixelsPerSecond: 800 });
+});
+it('keeps inactive anchors editable on a gray timeline extension without seeking beyond the source', () => {
+  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, duration: 4, end: 4 });
+  render(<VideoPanel api={bridge} />);
+  expect(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' })).toHaveAttribute('max', '10');
+  expect(screen.getByLabelText('Неактивная область после конца видео')).toHaveStyle({ left: '40%', width: '60%' });
+  const mark = screen.getByRole('button', { name: /Якорь 2: Конец, 10 с/ });
+  expect(mark).toHaveAttribute('data-inactive', 'true'); fireEvent.click(mark);
+  expect(bridge.previewVideo).not.toHaveBeenCalled();
+  const field = screen.getByLabelText('Таймкод 2, с');
+  expect(field.closest('details')).toHaveAttribute('open');
+  fireEvent.change(field, { target: { value: '3' } }); fireEvent.blur(field);
+  expect(bridge.video!()!.anchors[1].time).toBe(3);
+  expect(screen.getByRole('button', { name: /Якорь 2: Конец, 3 с/ })).toHaveAttribute('data-inactive', 'false');
+});

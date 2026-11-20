@@ -22,3 +22,9 @@
 .scene-editor .scene-video__timeline > label input { width: 90px; }
 .scene-video__duration { margin-top: 20px; white-space: nowrap; font-size: 11px; font-variant-numeric: tabular-nums; }
 .scene-video__timeline .scene-v2__frame-tick { pointer-events: auto; cursor: pointer; }
+
+.scene-video__inactive-range { position: absolute; top: 26px; height: 4px; background: #72767d; z-index: 2; pointer-events: none; border-radius: 0 2px 2px 0; }
+.scene-v2 .scene-video__timeline .scene-v2__frame-mark[data-inactive=true] { color: #96999f; }
+.scene-video__timeline .scene-v2__frame-mark[data-inactive=true] .scene-v2__frame-tick { background: #96999f; }
+.scene-video__anchor[data-inactive=true] > summary { color: #96999f; }
+.scene-video__anchor[data-inactive=true] > summary small { color: #96999f; }
