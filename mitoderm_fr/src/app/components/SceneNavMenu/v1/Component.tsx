@@ -60,7 +60,7 @@ export function Component({ id, items = EMPTY_ITEMS, headerSelector = '[data-sce
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'inert', 'id'] });
     return () => { cancelAnimationFrame(frame); resize?.disconnect(); observer.disconnect(); window.removeEventListener('scroll', schedule, true); window.removeEventListener('resize', schedule); };
   }, [items, headerSelector]);
-  return <ComponentLayout><nav ref={nav} id={id} className="component-50ee606-anchor-menu" aria-label={t('component_50ee606f21c8d9e43d9c08030e04e4c9.navigation')} style={{ '--anchor-menu-top': `${headerHeight}px` } as CSSProperties}>
+  return <ComponentLayout><nav ref={nav} id={id} className="component-50ee606-anchor-menu" aria-label={t('SceneNavMenu.navigation')} style={{ '--anchor-menu-top': `${headerHeight}px` } as CSSProperties}>
     <div className="component-50ee606-anchor-menu__items">
       {items.map((anchor, index) => <button type="button" key={anchor.id} data-anchor-id={anchor.id} data-scene-key={anchor.id} aria-current={active === anchor.id ? 'location' : undefined}>
         <span className="component-50ee606-anchor-menu__number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><EditableText>{anchor.name}</EditableText>

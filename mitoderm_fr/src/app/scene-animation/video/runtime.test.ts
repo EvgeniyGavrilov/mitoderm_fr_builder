@@ -97,6 +97,25 @@ it('coalesces scroll seeks, retains only the newest target, supports reverse and
   window.dispatchEvent(new Event('scroll')); expect(frames.size).toBe(0);
   expect(document.querySelector<HTMLElement>('#start')!.style.height).toBe('');
 });
+it.each([false, true])('renames video and anchors without resetting time, preview, playback, or section styles (preview=%s)', previewMode => {
+  const { runtime, config, video } = setup();
+  scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(100);
+  if (previewMode) { runtime.preview(7); tick(200); }
+  const before = runtime.status(), currentTime = video.currentTime;
+  const track = document.querySelector<HTMLElement>('[data-scene-video-section]')!;
+  const viewport = track.parentElement!.querySelector<HTMLElement>('[data-scene-video-window]')!;
+  const trackStyle = track.getAttribute('style'), viewportStyle = viewport.getAttribute('style');
+  const pause = vi.spyOn(video, 'pause');
+  runtime.set({ ...config, name: 'Renamed video', anchors: config.anchors.map(anchor => ({ ...anchor, name: `Renamed ${anchor.id}` })) });
+  expect(runtime.get()).toMatchObject({ name: 'Renamed video', anchors: config.anchors.map(anchor => ({ id: anchor.id, name: `Renamed ${anchor.id}` })) });
+  expect(runtime.status().target).toBe(before.target);
+  expect(runtime.status().preview).toBe(before.preview);
+  expect(video.currentTime).toBe(currentTime);
+  expect(pause).not.toHaveBeenCalled();
+  expect(track.getAttribute('style')).toBe(trackStyle);
+  expect(viewport.getAttribute('style')).toBe(viewportStyle);
+  runtime.dispose();
+});
 it('does not recreate textures for settings edits, but disposes them for replacement and deletion', () => {
   const { runtime, scene, config } = setup();
   const mesh = scene.children.find(c => c instanceof THREE.Mesh && c.renderOrder === 100000) as THREE.Mesh;

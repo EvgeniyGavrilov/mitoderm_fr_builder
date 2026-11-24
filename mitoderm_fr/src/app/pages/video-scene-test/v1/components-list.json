@@ -1,7 +1,7 @@
 [
   {
-    "componentId": "component_50ee606f21c8d9e43d9c08030e04e4c9",
-    "key": "component_50ee606f21c8d9e43d9c08030e04e4c9",
+    "componentId": "SceneNavMenu",
+    "key": "SceneNavMenu",
     "label": "Новая секция",
     "props": {
       "id": "video-test-anchor-menu",

@@ -188,7 +188,10 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     bind(next: HTMLCanvasElement) { if (canvas !== next) { clearLayout(); } canvas = next; if (active()) { connect(); resized(); } },
     source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },
     set(next: SceneVideo | null) {
-      const checked = next ? parseVideo(next) : null, reload = checked?.src !== config?.src || checked?.duration !== config?.duration;
+      const checked = next ? parseVideo(next) : null;
+      const withoutNames = (value: SceneVideo) => JSON.stringify(value, (key, item) => key === 'name' ? undefined : item);
+      if (config && checked && withoutNames(config) === withoutNames(checked)) { config = checked; return; }
+      const reload = checked?.src !== config?.src || checked?.duration !== config?.duration;
       stop(); smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0;
       clearLayout(); layoutDirty = true; layoutError = ''; warning = '';
       if (reload) load();

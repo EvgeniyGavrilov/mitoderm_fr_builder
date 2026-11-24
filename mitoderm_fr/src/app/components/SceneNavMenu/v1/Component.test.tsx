@@ -69,5 +69,5 @@ it('tracks changed page configuration and layout without scene events, and clean
 
 it('labels navigation in all supported languages', async () => {
   const view = renderWithLanguage(<Component />);
-  await languageCycle(view, lang => translations.role(view.target, lang, 'component_50ee606f21c8d9e43d9c08030e04e4c9.navigation', 'navigation'));
+  await languageCycle(view, lang => translations.role(view.target, lang, 'SceneNavMenu.navigation', 'navigation'));
 });
