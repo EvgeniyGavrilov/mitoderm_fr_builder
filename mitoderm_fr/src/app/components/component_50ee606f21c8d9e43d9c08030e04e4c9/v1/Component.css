@@ -1,0 +1,9 @@
+.component-50ee606-anchor-menu { position: sticky; top: var(--anchor-menu-top, 0px); margin-block-start: var(--anchor-menu-top, 0px); z-index: 40; background: var(--mito-ink); border-block: 1px solid var(--mito-smoke); color: var(--mito-cream); font-family: var(--font-body); }
+.component-50ee606-anchor-menu__items { display: flex; gap: .5rem; align-items: center; overflow-x: auto; max-width: 90rem; margin-inline: auto; padding: .65rem clamp(.75rem, 3vw, 2rem); scrollbar-width: thin; }
+.component-50ee606-anchor-menu button { display: inline-flex; align-items: center; gap: .6rem; flex: 0 0 auto; min-height: 44px; padding: .65rem .9rem; border: 1px solid transparent; border-radius: 999px; color: inherit; background: transparent; font: inherit; font-size: .875rem; cursor: pointer; transition: color 160ms, background-color 160ms, border-color 160ms; }
+.component-50ee606-anchor-menu button:hover:not(:disabled) { border-color: var(--mito-gold-deep); }
+.component-50ee606-anchor-menu button[aria-current=location] { background: var(--mito-gold); color: var(--mito-black); }
+.component-50ee606-anchor-menu button:focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 2px; }
+.component-50ee606-anchor-menu button:disabled { opacity: .45; cursor: default; }
+.component-50ee606-anchor-menu__number { font-size: .7rem; font-variant-numeric: tabular-nums; opacity: .65; }
+@media (prefers-reduced-motion: reduce) { .component-50ee606-anchor-menu button { transition: none; } }

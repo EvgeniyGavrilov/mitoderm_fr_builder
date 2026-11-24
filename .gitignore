@@ -28,3 +28,5 @@ Desktop.ini
 # Снимки контекста агента (могут содержать приватные макеты).
 .agent-context/
 /application-template
+# Optional independent local media-service data (never part of frontend builds).
+/media-data/

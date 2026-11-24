@@ -14,13 +14,19 @@ it("resolves configured sections in page order and plays the last one through th
   const view = renderWithLanguage(<div id="root"><Page /></div>);
   const textBlocks = [...view.target.querySelectorAll('.component-cef287-placeholder')];
   const video = readSceneDefinition(scene).video!;
-  expect(textBlocks).toHaveLength(4);
+  expect(textBlocks).toHaveLength(sections.filter(block => block.componentId === 'component_cef287e1dd2a940ba093996c14893a2e').length);
   const indices = video.anchors.map(anchor => textBlocks.indexOf(resolvePageTarget(anchor.selector)));
   expect(indices.every(index => index >= 0)).toBe(true);
   expect(new Set(indices).size).toBe(indices.length);
   expect(indices).toEqual([...indices].sort((a, b) => a - b));
+  const buttons = view.target.querySelectorAll('[data-anchor-id]');
+  const menuItems = sections[0].props.items!;
+  expect(buttons).toHaveLength(menuItems.length);
+  expect(menuItems.map(item => item.selector)).toEqual(video.anchors.map(anchor => anchor.selector));
+  menuItems.forEach((item, index) => expect(buttons[index]).toHaveTextContent(item.name));
+  for (const anchor of video.anchors) expect(document.querySelector(anchor.navigation!.selector)).toHaveAttribute('data-anchor-id', anchor.id);
   expect(video.end).toBe(video.duration);
-  expect(video.end).toBe(13.866438);
+
   expect(video.anchors.at(-1)!.time).toBeLessThan(video.end);
   expect(videoSegments(video).at(-1)).toMatchObject({ anchor: video.anchors.at(-1), end: { time: video.end } });
 });

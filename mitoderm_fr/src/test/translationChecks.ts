@@ -41,7 +41,7 @@ export function translationChecks(name: string, source: string) {
         previous.set(key, text);
       });
     },
-    role(target: HTMLElement, lang: Lang, key: DictKey, role: "link" | "button" | "dialog" | "slider" | "heading", href?: string, count?: number) {
+    role(target: HTMLElement, lang: Lang, key: DictKey, role: "link" | "button" | "dialog" | "slider" | "heading" | "navigation", href?: string, count?: number) {
       record(key, lang, (text) => {
         const elements = within(target).getAllByRole(role, { name: text});
         expect(elements.length, key).toBeGreaterThan(0);

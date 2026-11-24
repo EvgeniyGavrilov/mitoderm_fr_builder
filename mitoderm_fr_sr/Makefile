@@ -71,3 +71,10 @@ agents-install: ../agents/node_modules/.package-lock.json
 
 ../agents/node_modules/.package-lock.json: ../agents/package.json ../agents/package-lock.json
 	npm --prefix ../agents ci
+
+.PHONY: video-run video-build
+video-run:
+	go run ./cmd/videoservice
+
+video-build:
+	go build -o bin/videoservice ./cmd/videoservice
