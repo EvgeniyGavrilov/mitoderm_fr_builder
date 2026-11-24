@@ -257,6 +257,46 @@ it('edits an assigned preset in place, retains an explicit copy action, and clea
   expect(screen.getAllByText('Пустой шаг · удержание предыдущего состояния')).toHaveLength(2);
 });
 
+it('separates video settings from anchor settings and keeps tree and timeline selection synchronized', () => {
+  const bridge = api(), baseObjects = bridge.objects(), config = createVideo('/video.mp4', 'Видео', 10), listeners = new Set<() => void>();
+  config.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0 });
+  bridge.objects = () => [...baseObjects, { id: 'scene-video', name: config.name, depth: 0, channels: [], video: true }];
+  bridge.video = () => config;
+  bridge.setVideo = vi.fn(next => { if (next) Object.assign(config, next); listeners.forEach(listener => listener()); });
+  bridge.onObjectsChange = listener => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+  bridge.previewVideo = vi.fn();
+  open(bridge);
+  fireEvent.click(screen.getByRole('button', { name: 'Видео' }));
+  expect(screen.getByText('Видео и прокрутка')).toBeInTheDocument();
+  expect(screen.getByLabelText('Название видео')).toBeVisible();
+  expect(screen.queryByLabelText('Секция видео 1')).not.toBeInTheDocument();
+  const middle = screen.getByRole('button', { name: 'Якорь видео 2: Middle' });
+  fireEvent.click(middle);
+  expect(middle).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByLabelText('Секция видео 2')).toHaveValue('#middle');
+  expect(screen.queryByText('Видео и прокрутка')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Название видео')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Секция видео 1')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Секция видео 3')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Имя точки видео 2'), { target: { value: 'Центральная секция' } });
+  expect(screen.getByRole('button', { name: 'Якорь видео 2: Центральная секция' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
+  expect(screen.getByRole('button', { name: 'Якорь видео 1: Начало' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByLabelText('Секция видео 1')).toBeInTheDocument();
+  expect(screen.queryByText('Видео и прокрутка')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Секция видео 2')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' }), { target: { value: '6' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить якорь в текущем таймкоде' }));
+  expect(config.anchors.map(anchor => anchor.time)).toEqual([0, 4, 6, 10]);
+  expect(screen.getByRole('button', { name: 'Якорь видео 3: Новая точка' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByLabelText('Секция видео 3')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Секция видео 1')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Видео' }));
+  expect(screen.getByText('Видео и прокрутка')).toBeInTheDocument();
+  expect(screen.getByLabelText('Название видео')).toBeVisible();
+  expect(screen.queryByLabelText('Секция видео 3')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Якорь видео 3: Новая точка' })).toHaveAttribute('aria-pressed', 'false');
+});
 it('shows only the anchors tab for video and restores the full menu for 3D objects', () => {
   const bridge = api(), objects = bridge.objects();
   bridge.objects = () => [...objects, { id: 'scene-video', name: 'Видео', depth: 0, channels: [], video: true }];

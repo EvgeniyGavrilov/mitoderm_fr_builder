@@ -57,6 +57,20 @@ it('preserves independently hidden descendants when restoring a parent and acros
   expect(screen.getByRole('button', { name: 'Показать Клапан' })).toHaveTextContent('×');
   expect(screen.getByRole('button', { name: 'Декор', exact: true }).closest('.scene-editor__object-row')).toHaveClass('scene-editor__object-row--hidden');
 });
+it('shows video anchors as selectable child rows without scene-object actions', () => {
+  const selectAnchor = vi.fn();
+  render(<ObjectTree objects={[{ id: 'scene-video', name: 'Видео', depth: 0, channels: [], video: true }]} selected="scene-video" hidden={[]} onToggle={vi.fn()} solo={null} onSolo={vi.fn()} canSolo={false} canToggle onSelect={vi.fn()} onHighlight={vi.fn()}
+    videoAnchors={[{ id: 'start', name: 'Начало', time: 0, selector: '', hold: 0 }, { id: 'end', name: 'Конец', time: 10, selector: '', hold: 0 }]} selectedAnchor="end" onSelectAnchor={selectAnchor} />);
+  const start = screen.getByRole('button', { name: 'Якорь видео 1: Начало' });
+  expect(start.closest('[data-scene-video-anchor-id]')).toHaveAttribute('data-scene-video-anchor-id', 'start');
+  expect(start).toHaveAttribute('aria-pressed', 'false');
+  expect(start).not.toHaveAttribute('draggable', 'true');
+  expect(screen.queryByRole('button', { name: 'Скрыть Начало' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Смотреть только: Начало' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Якорь видео 2: Конец' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(start);
+  expect(selectAnchor).toHaveBeenCalledWith('start');
+});
 it('lets the eye override a hidden parent, switch the isolated branch, and restore the unchanged mask', () => {
   const api = { setHidden: vi.fn(), setSolo: vi.fn() } as unknown as SceneEditorAPI, select = vi.fn();
   const view = render(<Harness api={api} select={select} />);

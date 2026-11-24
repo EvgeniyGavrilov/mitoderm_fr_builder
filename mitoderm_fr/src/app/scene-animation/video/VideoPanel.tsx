@@ -61,17 +61,19 @@ export function AddVideo({ api, source, onSelect }: { api?: SceneEditorAPI; sour
   </div>;
 }
 
-export function VideoPanel({ api }: { api: SceneEditorAPI }) {
+export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: SceneEditorAPI; selectedAnchorId: string | null; onSelectAnchor(id: string): void }) {
   const [video, setVideo] = useState(() => api.video!()!);
   const [status, setStatus] = useState(() => api.videoStatus?.()), [error, setError] = useState('');
-  const [selected, setSelected] = useState<string | null>(video.anchors[0].id);
+  const selected = selectedAnchorId;
   const [picking, setPicking] = useState<string | null>(null);
   const [targets, setTargets] = useState<ReturnType<typeof discoverTargets>>([]);
-  const anchorElements = useRef(new Map<string, HTMLDetailsElement>());
-  const revealAnchor = useRef(false);
-  const selectAnchor = (id: string) => { revealAnchor.current = true; setSelected(id); };
+  const anchorElements = useRef(new Map<string, HTMLElement>());
+  const revealAnchor = useRef(false), previousSelected = useRef(selected);
+  const selectAnchor = (id: string) => { revealAnchor.current = true; onSelectAnchor(id); };
   useEffect(() => {
-    if (!revealAnchor.current || !selected) return;
+    const changed = previousSelected.current !== selected;
+    previousSelected.current = selected;
+    if ((!revealAnchor.current && !changed) || !selected) return;
     revealAnchor.current = false;
     const element = anchorElements.current.get(selected);
     const content = element?.closest<HTMLElement>('.scene-editor__content');
@@ -117,7 +119,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
     }} />
     {error && <p role="alert">{error}</p>}
     {status?.error && <p role="alert">{status.error}</p>}{status?.warning && <p role="status">{status.warning}</p>}
-    <details className="scene-video__settings"><summary>Видео и прокрутка</summary><div className="scene-video__settings-body">
+    {!selected && <section className="scene-video__settings"><h3>Видео и прокрутка</h3><div className="scene-video__settings-body">
       <label>Название видео<input aria-label="Название видео" value={video.name} onChange={e => change({ name: e.target.value })} /></label>
       <label><input type="checkbox" checked={video.enabled} onChange={e => change({ enabled: e.target.checked })} /> Показывать видео вместо 3D</label>
       <small>Объекты 3D сохранены. Снимите галочку или удалите видео, чтобы вернуться к ним.</small>
@@ -167,10 +169,10 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
       <label><input type="checkbox" checked={video.useScrollSpeed} onChange={e => change({ useScrollSpeed: e.target.checked })} /> Расчёт по скорости скролла</label>
       <small>Скорость = изменение таймкода / прошедшее время. Быстрый скролл ускоряет видео; обратный — перематывает назад. Привязка к якорям сохраняется. Предел скорости задаётся галочкой и числовым лимитом выше.</small>
       <p>{video.independentContentScroll ? 'Путь видео без ожидания контента' : 'Расстояние пути'}: <strong>{Math.round(total)} px</strong>. Последний участок продолжается до конца видео; после него остаётся высота окна для выхода контента.</p>
-    </div></details>
+    </div></section>}
     <div className="scene-video__anchors">
-      {video.anchors.map((a, i) => <details className="scene-video__anchor" data-inactive={a.time > video.end} key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }} open={selected === a.id}>
-        <summary onClick={event => { event.preventDefault(); setSelected(selected === a.id ? null : a.id); }}><span>{i + 1} · {a.name}</span><small>{a.time} с{segments[i] ? ` → ${segments[i].end.time} с · ${Math.round(segments[i].distance)} px` : a.time > video.end ? ' · неактивен — за концом видео' : ' · конец'}</small><button type="button" className="scene-video__delete" aria-label={`Удалить таймкод ${i + 1}`} title={removalHint} disabled={video.anchors.length <= 2} onClick={event => { event.preventDefault(); event.stopPropagation(); removeAnchor(a.id); }}><Trash2 size={14} /></button></summary>
+      {video.anchors.map((a, i) => a.id === selected ? <section className="scene-video__anchor" aria-label={`Якорь ${i + 1}: ${a.name}`} data-inactive={a.time > video.end} key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }}>
+        <div className="scene-video__anchor-heading"><span>{i + 1} · {a.name}</span><small>{a.time} с{segments[i] ? ` → ${segments[i].end.time} с · ${Math.round(segments[i].distance)} px` : a.time > video.end ? ' · неактивен — за концом видео' : ' · конец'}</small><button type="button" className="scene-video__delete" aria-label={`Удалить таймкод ${i + 1}`} title={removalHint} disabled={video.anchors.length <= 2} onClick={() => removeAnchor(a.id)}><Trash2 size={14} /></button></div>
         <div className="scene-video__anchor-body">
         {a.time > video.end && <small>Якорь сохранён, но не участвует в прокрутке: видео заканчивается на {video.end} с. Измените таймкод или замените видео на более длинное.</small>}
         <div className="scene-video__row"><strong>{i === 0 ? 'Начало' : `Точка ${i + 1}`}</strong><small>{Math.round(segments[i]?.offset ?? total)} px от начала</small>
@@ -207,7 +209,7 @@ export function VideoPanel({ api }: { api: SceneEditorAPI }) {
           <small>{!video.limitScrollToVideo ? 'Сейчас не применяется: включите ограничения скорости в разделе «Видео и прокрутка».' : 'Действует на этом участке в обоих направлениях.'}</small>
         </fieldset>}
         {segments[i] && <small>{video.independentContentScroll ? 'Прокрутка видео без ожидания контента' : 'Прокрутка участка'}: {Math.round(segments[i].distance)} px · от {a.time} до {segments[i].end.time} с.</small>}
-      </div></details>)}
+      </div></section> : null)}
     </div>
 
   </div>{picking && <AnchorPicker anchors={video.anchors} initialMode={picking.startsWith('navigation:') ? 'action' : 'auto'} onCancel={() => setPicking(null)} onChoose={target => { selector(picking, target.selector); setPicking(null); }} />}</>;

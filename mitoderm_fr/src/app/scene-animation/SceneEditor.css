@@ -23,6 +23,10 @@
 .scene-editor__object-row .scene-editor__object-select { flex: 1; min-width: 0; width: auto; }
 .scene-editor__object-row .scene-editor__solo { flex: 0 0 28px; width: 28px; display: flex; align-items: center; justify-content: center; padding: 6px 0; }
 .scene-editor__object-row .scene-editor__object-action { flex: 0 0 22px; width: 22px; display: flex; align-items: center; justify-content: center; padding: 6px 0; }
+.scene-editor__object-row .scene-editor__anchor-icon { flex: 0 0 28px; display: flex; align-items: center; justify-content: center; color: #a5cfb9; }
+.scene-editor__object-row .scene-editor__anchor-select { display: flex; align-items: center; gap: 6px; }
+.scene-editor__anchor-select > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.scene-editor__anchor-select > small { flex-shrink: 0; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .scene-editor__object-row .scene-editor__visibility--masked { color: #87908f; }
 .scene-editor__object-row--hidden button, .scene-editor__object-row--hidden button:hover, .scene-editor__object-row--hidden button[aria-pressed=true] { color: #87908f; background: transparent; }
 .scene-editor__object-row--hidden .scene-editor__object-select[aria-pressed=true] { border-color: #65706f; }

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AddVideo, VideoPanel } from './VideoPanel';
 import { createVideo } from './model';
@@ -11,24 +12,29 @@ function api() {
   return { video: () => config, setVideo: vi.fn(value => { config = value; }), previewVideo: vi.fn(), playVideo: vi.fn(), setVideoSource: vi.fn(),
     videoStatus: () => ({ time: 0, target: 0, rate: 0, preview: false, playing: false, error: '', warning: '' }) } as unknown as SceneEditorAPI;
 }
+function ControlledPanel({ bridge }: { bridge: SceneEditorAPI }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  return <><button type="button" onClick={() => setSelected(null)}>Выбрать видео</button><VideoPanel api={bridge} selectedAnchorId={selected} onSelectAnchor={setSelected} /></>;
+}
+function renderPanel(bridge: SceneEditorAPI) { return render(<ControlledPanel bridge={bridge} />); }
 it('edits a separate route, calculates section heights and allows clearing numeric drafts before committing', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
   const density = screen.getByLabelText('Пикселей прокрутки на секунду видео');
   fireEvent.change(density, { target: { value: '' } }); expect(bridge.setVideo).not.toHaveBeenCalled();
   fireEvent.change(density, { target: { value: '1200' } }); fireEvent.blur(density);
   expect(bridge.video!()!.pixelsPerSecond).toBe(1200);
   expect(screen.getByText('12000 px')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Расчёт по скорости скролла' }));
+  expect(bridge.video!()!.useScrollSpeed).toBe(true);
   fireEvent.change(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' }), { target: { value: 5 } });
   fireEvent.click(screen.getByRole('button', { name: 'Добавить якорь в текущем таймкоде' }));
   expect(bridge.video!()!.anchors.map(a => a.time)).toEqual([0, 5, 10]);
   fireEvent.change(screen.getByLabelText('Секция видео 2'), { target: { value: '#content' } });
   expect(bridge.video!()!.anchors[1].selector).toBe('#content');
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Расчёт по скорости скролла' }));
-  expect(bridge.video!()!.useScrollSpeed).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Удалить таймкод 2' })); expect(bridge.video!()!.anchors).toHaveLength(2);
 });
 it('previews on the canvas and releases manual control on unmount', () => {
-  const bridge = api(); const view = render(<VideoPanel api={bridge} />);
+  const bridge = api(); const view = renderPanel(bridge);
   fireEvent.change(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' }), { target: { value: 4 } });
   expect(bridge.previewVideo).toHaveBeenLastCalledWith(4);
   fireEvent.click(screen.getByRole('button', { name: 'Проиграть видео' })); expect(bridge.playVideo).toHaveBeenCalledOnce();
@@ -47,7 +53,7 @@ it('loads a permanent URL with metadata and selects the video object', async () 
 });
 
 it('marks anchors on the sticky timeline, selects their settings and prevents duplicate timestamps', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
   const add = screen.getByRole('button', { name: 'Добавить якорь в текущем таймкоде' });
   expect(add).toBeDisabled();
   const slider = screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' });
@@ -57,12 +63,12 @@ it('marks anchors on the sticky timeline, selects their settings and prevents du
   expect(add).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
   expect(bridge.previewVideo).toHaveBeenLastCalledWith(0);
-  expect(screen.getByLabelText('Секция видео 1').closest('details')).toHaveAttribute('open');
-  expect(screen.getByLabelText('Секция видео 2').closest('details')).not.toHaveAttribute('open');
+  expect(screen.getByLabelText('Секция видео 1').closest('.scene-video__anchor')).not.toBeNull();
+  expect(screen.queryByLabelText('Секция видео 2')).not.toBeInTheDocument();
 });
 
 it('sets the scroll source independently from the story wrapper and can choose page scrolling', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   fireEvent.change(screen.getByLabelText('Контейнер общей прокрутки'), { target: { value: '#scroll' } });
   expect(bridge.video!()!.scrollContainer).toBe('#scroll');
@@ -72,7 +78,7 @@ it('sets the scroll source independently from the story wrapper and can choose p
 });
 
 it('edits smoothing without resetting playback on every slider movement and can disable it', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   const slider = screen.getByRole('slider', { name: 'Плавность перемотки' });
   fireEvent.change(slider, { target: { value: 300 } });
@@ -85,14 +91,14 @@ it('edits smoothing without resetting playback on every slider movement and can 
 });
 
 it('saves a CSS class for the automatically mounted video layer', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   fireEvent.change(screen.getByLabelText('CSS-класс фонового слоя'), { target: { value: 'product-video' } });
   expect(bridge.video!()!.backdropClass).toBe('product-video');
 });
 
 it('persists the configurable scroll cap and anchor z-index without erasing smoothing', () => {
-  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, smoothingMs: 300 }); render(<VideoPanel api={bridge} />);
+  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, smoothingMs: 300 }); renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Включить ограничения скорости' }));
   expect(bridge.video!()!.limitScrollToVideo).toBe(true);
@@ -110,9 +116,11 @@ it('persists the configurable scroll cap and anchor z-index without erasing smoo
   expect(rate).toHaveValue(2.5);
   expect(screen.getByRole('slider', { name: 'Плавность перемотки' })).toBeDisabled();
   expect(bridge.video!()!.smoothingMs).toBe(300);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
   const index = screen.getByLabelText('Z-index секции 1');
   fireEvent.change(index, { target: { value: '7' } }); fireEvent.blur(index);
   expect(bridge.video!()!.anchors[0].zIndex).toBe(7);
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать видео' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Включить ограничения скорости' }));
   expect(screen.getByRole('slider', { name: 'Плавность перемотки' })).not.toBeDisabled();
   expect(bridge.video!()!.maxScrollVideoRate).toBe(2.5);
@@ -120,7 +128,7 @@ it('persists the configurable scroll cap and anchor z-index without erasing smoo
 });
 
 it('toggles sticky exit separately from the speed limit', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   const checkbox = screen.getByRole('checkbox', { name: 'Уходить вместе с последней секцией (sticky)' });
   expect(checkbox).not.toBeChecked(); fireEvent.click(checkbox);
@@ -131,8 +139,9 @@ it('toggles sticky exit separately from the speed limit', () => {
 
 it('configures outgoing segments, shows inheritance and keeps overrides when the master switch is off', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, limitScrollToVideo: true, maxScrollVideoRate: 3 });
-  render(<VideoPanel api={bridge} />);
-  const mode = screen.getByLabelText('Ограничение скорости участка 1');
+  renderPanel(bridge);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
+  let mode = screen.getByLabelText('Ограничение скорости участка 1');
   expect(mode).toHaveValue('global');
   expect(screen.getByRole('option', { name: 'Общий лимит — 3×' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Ограничение скорости участка 2')).toBeNull();
@@ -141,10 +150,12 @@ it('configures outgoing segments, shows inheritance and keeps overrides when the
   expect(rate).toHaveValue(3);
   fireEvent.change(rate, { target: { value: '.5' } }); fireEvent.blur(rate);
   expect(bridge.video!()!.anchors[0].maxScrollVideoRate).toBe(.5);
-  fireEvent.click(screen.getByText('Видео и прокрутка'));
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать видео' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Включить ограничения скорости' }));
   expect(bridge.video!()!.anchors[0].maxScrollVideoRate).toBe(.5);
   expect(screen.getByText('Ограничения выключены для всех участков. Настройки сохраняются.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
+  mode = screen.getByLabelText('Ограничение скорости участка 1');
   fireEvent.change(mode, { target: { value: 'unlimited' } });
   expect(bridge.video!()!.anchors[0].maxScrollVideoRate).toBeNull();
   fireEvent.change(mode, { target: { value: 'global' } });
@@ -153,7 +164,8 @@ it('configures outgoing segments, shows inheritance and keeps overrides when the
 
 it('edits anchor accumulation separately from the global setting and exposes mandatory terminal reset', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, limitScrollToVideo: true, accumulateScroll: true });
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
   const mode = screen.getByLabelText('Накопление прокрутки участка 1');
   expect(mode).toHaveValue('global');
   fireEvent.change(mode, { target: { value: 'off' } }); expect(bridge.video!()!.anchors[0].accumulateScroll).toBe(false);
@@ -162,13 +174,14 @@ it('edits anchor accumulation separately from the global setting and exposes man
   fireEvent.change(mode, { target: { value: 'global' } }); expect(bridge.video!()!.anchors[0].accumulateScroll).toBeUndefined();
   fireEvent.click(screen.getByLabelText('Сброс накопления на якоре 1'));
   expect(bridge.video!()!.anchors[0].resetScrollOnEnter).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 2: Конец, 10 с' }));
   const last = screen.getByLabelText('Сброс накопления на якоре 2');
   expect(last).toBeChecked(); expect(last).toBeDisabled();
   expect(screen.queryByLabelText('Накопление прокрутки участка 2')).toBeNull();
 });
 it('allows text smoothing with the scroll speed limit enabled and saves zero to disable it', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, limitScrollToVideo: true });
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   const input = screen.getByLabelText('Плавность текста, мс');
   expect(input).toBeEnabled(); expect(input).toHaveValue(160);
@@ -181,7 +194,7 @@ it('allows text smoothing with the scroll speed limit enabled and saves zero to 
 
 it('selects anchor switching without changing the video anchors', () => {
   const bridge = api(); const anchors = structuredClone(bridge.video!()!.anchors);
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   const select = screen.getByLabelText('Показ контента');
   expect(select).toHaveValue('continuous');
@@ -192,13 +205,13 @@ it('selects anchor switching without changing the video anchors', () => {
   expect(bridge.video!()!.contentMode).toBe('continuous');
 });
 
-it('deletes a selected timeline anchor and exposes removal even in collapsed anchor rows', () => {
+it('deletes a selected timeline anchor and keeps removal in the selected settings', () => {
   const bridge = api(); const video = bridge.video!()!;
   video.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0 });
-  render(<VideoPanel api={bridge} />);
-  const rowDelete = screen.getByRole('button', { name: 'Удалить таймкод 2' });
-  expect(rowDelete.closest('summary')).not.toBeNull();
+  renderPanel(bridge);
   fireEvent.click(screen.getByRole('button', { name: 'Якорь 2: Middle, 4 с' }));
+  const rowDelete = screen.getByRole('button', { name: 'Удалить таймкод 2' });
+  expect(rowDelete.closest('.scene-video__anchor-heading')).not.toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Удалить выбранную точку' }));
   expect(bridge.video!()!.anchors.map(a => a.time)).toEqual([0, 10]);
   expect(screen.queryByRole('button', { name: 'Якорь 2: Middle, 4 с' })).toBeNull();
@@ -207,19 +220,22 @@ it('deletes a selected timeline anchor and exposes removal even in collapsed anc
   expect(screen.getByRole('button', { name: 'Удалить таймкод 1' })).toBeDisabled();
 });
 
-it.each([1, 3])('deletes boundary %i from its row and synchronizes range controls', index => {
+it.each([1, 3])('deletes boundary %i from its selected settings and synchronizes range controls', index => {
   const bridge = api(); const video = bridge.video!()!;
   video.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0 });
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
+  fireEvent.click(screen.getByRole('button', { name: index === 1 ? 'Якорь 1: Начало, 0 с' : 'Якорь 3: Конец, 10 с' }));
   fireEvent.click(screen.getByRole('button', { name: `Удалить таймкод ${index}` }));
   expect(bridge.video!()!.anchors.map(a => a.time)).toEqual(index === 1 ? [0, 10] : [0, 4]);
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать видео' }));
   expect(screen.getByLabelText('Начало видео, с')).toHaveValue(0);
   expect(screen.getByLabelText('Конец видео, с')).toHaveValue(10);
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('editing the last anchor preserves video end and exposes its outgoing segment', () => {
-  const bridge = api(); render(<VideoPanel api={bridge} />);
+  const bridge = api(); renderPanel(bridge);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 2: Конец, 10 с' }));
   const time = screen.getByLabelText('Таймкод 2, с');
   fireEvent.change(time, { target: { value: 6 } }); fireEvent.blur(time);
   expect(bridge.video!()!.end).toBe(10);
@@ -230,6 +246,7 @@ it('editing the last anchor preserves video end and exposes its outgoing segment
   expect(screen.getByLabelText('Ограничение скорости участка 2')).toBeInTheDocument();
   expect(screen.getByLabelText('Сброс накопления на якоре 2')).not.toBeDisabled();
   expect(screen.getByLabelText('Конец видео: 10 с')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать видео' }));
   const end = screen.getByLabelText('Конец видео, с');
   fireEvent.change(end, { target: { value: 9 } }); fireEvent.blur(end);
   expect(bridge.video!()!.end).toBe(9);
@@ -238,7 +255,7 @@ it('editing the last anchor preserves video end and exposes its outgoing segment
 
 it('enables independent content speed without changing anchor times and preserves its value when disabled', () => {
   const bridge = api(); const anchors = structuredClone(bridge.video!()!.anchors);
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   const toggle = screen.getByRole('checkbox', { name: 'Своя скорость прокрутки контента' });
   expect(toggle).not.toBeChecked(); fireEvent.click(toggle);
@@ -256,7 +273,7 @@ it('enables independent content speed without changing anchor times and preserve
 
 it('enables the waiting-content cap only with the master limiter and preserves the preference', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, independentContentScroll: true });
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));
   const label = 'Ограничивать скорость контента, пока видео ждёт';
   expect(screen.getByRole('checkbox', { name: label })).not.toBeChecked();
@@ -273,7 +290,8 @@ it('enables the waiting-content cap only with the master limiter and preserves t
 });
 
 it('configures a per-anchor navigation element through the page picker with speed and frozen video', () => {
-  const bridge = api(); render(<><button id="next-anchor"><span>Next anchor</span></button><VideoPanel api={bridge} /></>);
+  const bridge = api(); render(<><button id="next-anchor"><span>Next anchor</span></button><ControlledPanel bridge={bridge} /></>);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
   fireEvent.click(screen.getAllByText('Переход по нажатию')[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Выбрать: Элемент перехода к якорю 1' }));
   expect(screen.getByLabelText('Тип выбора якоря')).toHaveValue('action');
@@ -301,14 +319,14 @@ it('replaces the source through the upload menu while keeping named anchors and 
 });
 it('keeps inactive anchors editable on a gray timeline extension without seeking beyond the source', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, duration: 4, end: 4 });
-  render(<VideoPanel api={bridge} />);
+  renderPanel(bridge);
   expect(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' })).toHaveAttribute('max', '10');
   expect(screen.getByLabelText('Неактивная область после конца видео')).toHaveStyle({ left: '40%', width: '60%' });
   const mark = screen.getByRole('button', { name: /Якорь 2: Конец, 10 с/ });
   expect(mark).toHaveAttribute('data-inactive', 'true'); fireEvent.click(mark);
   expect(bridge.previewVideo).not.toHaveBeenCalled();
   const field = screen.getByLabelText('Таймкод 2, с');
-  expect(field.closest('details')).toHaveAttribute('open');
+  expect(field.closest('.scene-video__anchor')).toHaveAttribute('data-inactive', 'true');
   fireEvent.change(field, { target: { value: '3' } }); fireEvent.blur(field);
   expect(bridge.video!()!.anchors[1].time).toBe(3);
   expect(screen.getByRole('button', { name: /Якорь 2: Конец, 3 с/ })).toHaveAttribute('data-inactive', 'false');
