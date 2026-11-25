@@ -5,12 +5,30 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"testing"
 	"time"
 )
 
-// Проверяем остановку пары процессов и передачу окружения без запуска API и Vite.
+func TestApplicationSetScopesInternalToken(t *testing.T) {
+	const token = "one-run-internal-token-1234"
+	apps := applicationSet("/repo/mitoderm_fr_sr", "/repo/mitoderm_fr", token)
+	if len(apps) != 3 {
+		t.Fatalf("applications = %d", len(apps))
+	}
+	if !slices.Contains(apps[0].env, "CONTEXT_WORKSPACE_TOKEN="+token) || !slices.Contains(apps[0].env, "CONTEXT_WORKSPACE_URL=http://127.0.0.1:8092") {
+		t.Fatalf("gateway environment: %+v", apps[0].env)
+	}
+	if !slices.Contains(apps[1].env, "CONTEXT_WORKSPACE_TOKEN="+token) || !slices.Contains(apps[1].env, "MITODERM_APP_ROOT=/repo") || !slices.Contains(apps[1].env, "CONTEXT_WORKSPACE_LISTEN_ADDR=127.0.0.1:8092") {
+		t.Fatalf("context environment: %+v", apps[1].env)
+	}
+	if len(apps[2].env) != 0 {
+		t.Fatalf("frontend received internal overrides: %+v", apps[2].env)
+	}
+}
+
+// Проверяем остановку процессов и передачу окружения без запуска API и Vite.
 func TestRunInterrupt(t *testing.T) {
 	dir := t.TempDir()
 	marker := filepath.Join(dir, "started")
@@ -18,7 +36,8 @@ func TestRunInterrupt(t *testing.T) {
 	signals := make(chan os.Signal, 1)
 	done := make(chan int, 1)
 	go func() {
-		done <- run([]application{{"fake", "/bin/sh", []string{"-c", `printf '%s' "$CODEX_BIN" > "$1"; exec sleep 30`, "sh", marker}, dir}}, signals, 20*time.Millisecond)
+		apps := []application{{name: "fake", command: "/bin/sh", args: []string{"-c", `printf '%s' "$CODEX_BIN" > "$1"; exec sleep 30`, "sh", marker}, dir: dir}}
+		done <- run(apps, signals, 20*time.Millisecond)
 	}()
 	defer func() { signals <- syscall.SIGTERM }()
 	deadline := time.After(5 * time.Second)
@@ -56,8 +75,8 @@ func TestRunFailure(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			apps := []application{
-				{"waiting", "/bin/sleep", []string{"30"}, t.TempDir()},
-				{test.name, test.command, test.args, t.TempDir()},
+				{name: "waiting", command: "/bin/sleep", args: []string{"30"}, dir: t.TempDir()},
+				{name: test.name, command: test.command, args: test.args, dir: t.TempDir()},
 			}
 			if code := run(apps, make(chan os.Signal), 20*time.Millisecond); code != test.want {
 				t.Fatalf("code = %d, want %d", code, test.want)

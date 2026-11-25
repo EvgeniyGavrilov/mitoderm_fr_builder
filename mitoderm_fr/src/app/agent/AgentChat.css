@@ -99,6 +99,8 @@
 .agent-chat .agent-section-body p { margin: 0; }
 .agent-chat .agent-section-body [role=alert] { padding: 0; }
 .agent-chat .agent-context pre { margin: 0; padding: var(--editor-space-3); border: 1px solid #444; border-radius: 8px; background: #202020; }
+.agent-chat .agent-context-workspace .agent-section-body:not([hidden]) { display: block; padding: 0; overflow: hidden; }
+.agent-chat .agent-context-workspace .context-workspace { min-height: 0; }
 .agent-prompts { display: flex; flex-direction: column; gap: var(--editor-space-3); }
 /* Форма занимает собственное место под историей и не прокручивается целиком. */
 .agent-chat .agent-composer { flex: 0 0 auto; max-height: none; overflow: visible; padding: var(--editor-space-2) var(--editor-space-3); }

@@ -92,8 +92,13 @@ func main() {
 	authorization.Register(mux)
 	contextHandler := agentcontext.NewHandler(workspace)
 	pageContextHandler := agentcontext.NewPageHandler(workspace)
+	contextWorkspace, err := newContextWorkspaceProxy()
+	if err != nil {
+		log.Fatal(err)
+	}
 	// Контекст версии доступен только авторизованному локальному редактору.
 	mux.Handle("/api/components/agent-context", localAgentOnly(authorization.RequireEditor(contextHandler)))
+	mux.Handle("/api/context-workspace/", localAgentOnly(authorization.RequireEditor(contextWorkspace)))
 	mux.Handle("/api/components/scene", localAgentOnly(authorization.RequireEditor(componentscene.NewHandler(workspace))))
 	mux.Handle("/api/components/scene/video", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(componentscene.NewHandler(workspace).UploadVideo))))
 	mux.Handle("/api/components/lighting", localAgentOnly(authorization.RequireEditor(componentlighting.NewHandler(workspace))))

@@ -13,18 +13,23 @@ make -C mitoderm_fr_sr install
 make -C mitoderm_fr_sr dev
 ```
 
-`dev` устанавливает CLI по lock-файлу, собирает Go API и Go-программу запуска,
-освобождает порт 8080 через цель `kill-port`, запускает API и frontend `dev:versions`.
-Ctrl+C или завершение одного процесса останавливает связку. Адрес Vite — в терминале.
+`dev` устанавливает CLI по lock-файлу, собирает Go Gateway, отдельный Context Workspace
+и Go-программу запуска, освобождает порты 8080/8092 через `kill-port`, затем запускает
+все сервисы и frontend `dev:versions`. Ctrl+C или завершение одного процесса останавливает
+связку. Адрес Vite — в терминале.
 
-Раздельно: `make -C mitoderm_fr_sr run` и `make -C mitoderm_fr_sr frontend`.
+Раздельно: `make -C mitoderm_fr_sr run` и `make -C mitoderm_fr_sr frontend` запускают
+Gateway и frontend. `context-run` запускает Context Workspace отдельно и требует
+`CONTEXT_WORKSPACE_TOKEN`; для совместной работы Gateway и сервиса используйте `dev`.
 Только публичный сайт: `npm --prefix mitoderm_fr run dev`; Go для просмотра не нужен.
 Makefile — удобная оболочка команд, а не зависимость исполняемого Go-файла.
 
 ## Как связаны приложения
 
-Браузер → Vite `/ui-builder/*` → Go `/api/*` на localhost:8080.
+Браузер → Vite `/ui-builder/*` → Go Gateway `/api/*` на localhost:8080.
 Прокси определён в [vite.config.ts](mitoderm_fr/vite.config.ts), в production dist его нет.
+Gateway проверяет JWT редактора; запросы `/api/context-workspace/*` проксируются в
+независимый процесс на loopback с внутренним токеном вместо пользовательского JWT.
 Go сохраняет файлы frontend; Vite подхватывает изменения через HMR.
 Go запускает Codex app-server и общается по JSONL; браузер работает через HTTP API Go.
 

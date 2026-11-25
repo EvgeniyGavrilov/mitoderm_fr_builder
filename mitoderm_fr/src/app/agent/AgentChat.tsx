@@ -1,4 +1,5 @@
 import { resumePreparedContext } from "./preparedContext";
+import { AgentContextWorkspace } from "./AgentContextWorkspace";
 import { useNextVersion } from "./useNextVersion";
 import { reloadRouteAssignments } from "@app/routing/assignments";
 import { placementScope } from "@app/versioning/ComponentPlacement";
@@ -214,7 +215,7 @@ export function AgentChat() {
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
     <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
     {context?.preparedVersion && <p role="status" className="agent-note">Черновик {context.version}: следующие сообщения дополняют эту версию.</p>}
-    {offline && <p role="alert">Go-сервис недоступен. Запустите <code>go run ./manager</code> в mitoderm_fr_sr.</p>}
+    {offline && <p role="alert">Go-сервисы недоступны. Запустите <code>make -C mitoderm_fr_sr dev</code> из корня проекта.</p>}
     {nextVersionError && !nextVersion && <p role="status">Не удалось загрузить chip новой версии: {nextVersionError}</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
     <div className="agent-chat-sections" role="region" aria-label="Разделы чата">
@@ -222,6 +223,7 @@ export function AgentChat() {
       <ImagesPanel key={`images-${state.activeAccountId??"default"}`} sources={imageSources} request={agentRequest} disabled={pending||offline||state.busy||!!state.addingAccount||!state.connected} onSource={source=>{imageCatalogRevision.current++;setImageSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);}} onDelete={id=>{imageCatalogRevision.current++;setImageSources(previous=>previous.filter(item=>item.id!==id));}}/>
       <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
       {context && <RequestContext context={context} onChange={setContextDraft} />}
+      {context && <AgentContextWorkspace context={context} />}
       {state.activities.length > 0 && <ChatSection sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
       <ChatSection title="Чат" className="agent-history-section">
         <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {

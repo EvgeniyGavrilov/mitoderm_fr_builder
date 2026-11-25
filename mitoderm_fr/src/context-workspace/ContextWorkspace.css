@@ -1,0 +1,56 @@
+.context-workspace {
+  --cw-border: var(--mito-hairline-cream, #4d463b);
+  --cw-muted: var(--mito-text-mid, #b6ad9f);
+  --cw-active: var(--mito-gold, #d4b781);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 360px;
+  color: inherit;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+.context-workspace * { box-sizing: border-box; }
+.context-workspace__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; }
+.context-workspace__tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 0 12px; }
+.context-workspace__tools label { display: inline-flex; align-items: center; gap: 6px; color: var(--cw-muted); cursor: pointer; }
+.context-workspace__tools input { margin: 0; accent-color: var(--cw-active); }
+.context-workspace__body { display: grid; grid-template-rows: minmax(130px, 42%) minmax(170px, 1fr); flex: 1; min-height: 0; border: 1px solid var(--cw-border); border-radius: 10px; overflow: hidden; }
+.context-workspace__tree { min-height: 0; overflow: auto; padding: 8px; border-bottom: 1px solid var(--cw-border); scroll-padding: 8px; }
+.context-workspace__tree ul { margin: 0; padding-inline-start: 14px; list-style: none; }
+.context-workspace__tree ul[role="tree"] { padding-inline-start: 0; }
+.context-workspace__node-row { display: flex; align-items: center; min-width: 0; }
+.context-workspace .context-workspace__node,
+.context-workspace .context-workspace__expander { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.context-workspace .context-workspace__node { min-width: 0; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.context-workspace .context-workspace__node:hover { color: var(--cw-active); }
+.context-workspace .context-workspace__node:focus-visible,
+.context-workspace .context-workspace__expander:focus-visible,
+.context-workspace .context-workspace__relations button:focus-visible,
+.context-workspace .context-workspace__tools button:focus-visible,
+.context-workspace .context-workspace__tools input:focus-visible,
+.context-workspace .context-workspace__close:focus-visible,
+.context-workspace .context-workspace__header button:focus-visible { outline: 2px solid var(--cw-active); outline-offset: 1px; }
+.context-workspace .context-workspace__expander { flex: 0 0 24px; padding: 3px; color: var(--cw-muted); }
+.context-workspace .context-workspace__expander:disabled { cursor: default; opacity: .55; }
+.context-workspace__spacer { flex: 0 0 24px; }
+.context-workspace li[aria-selected="true"] > .context-workspace__node-row { color: var(--cw-active); background: color-mix(in srgb, var(--cw-active) 10%, transparent); border-radius: 5px; }
+.context-workspace li[data-context-anchor="true"] > .context-workspace__node-row { color: var(--cw-active); box-shadow: inset 2px 0 var(--cw-active); }
+.context-workspace li[data-context-anchor="true"] > .context-workspace__node-row .context-workspace__node { font-weight: 600; }
+.context-workspace__reader { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; padding: 10px 12px; }
+.context-workspace__relations { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.context-workspace .context-workspace__relations button,
+.context-workspace .context-workspace__tools button,
+.context-workspace .context-workspace__header button { border: 1px solid var(--cw-border); border-radius: 6px; background: transparent; color: inherit; padding: 4px 7px; font: inherit; cursor: pointer; }
+.context-workspace__document-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.context-workspace__document-description { display: grid; gap: 3px; min-width: 0; }
+.context-workspace__document-meta code { color: var(--cw-muted); overflow-wrap: anywhere; font-size: 11px; }
+.context-workspace .context-workspace__close { flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--cw-muted); font: 22px/1 system-ui, sans-serif; cursor: pointer; }
+.context-workspace .context-workspace__close:hover { color: var(--cw-active); background: color-mix(in srgb, var(--cw-active) 10%, transparent); }
+.context-workspace__content { flex: 1; min-height: 0; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.context-workspace__warnings { color: #e2bd83; }
+.context-workspace__empty { color: var(--cw-muted); }
+.context-workspace [role="alert"] { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .context-workspace__node-row { transition: background-color 120ms ease; }
+}

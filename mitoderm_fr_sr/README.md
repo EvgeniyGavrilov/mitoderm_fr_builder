@@ -1,12 +1,15 @@
 # Go-сервис
 
-Общий запуск — в родительском README. Сервер запускается без EDITOR_LOGIN/PASSWORD.
+Общий запуск — в родительском README. Серверы запускаются без EDITOR_LOGIN/PASSWORD.
 Код и пояснения функций находятся рядом; Markdown не дублирует исходники построчно.
 
 ## Точки входа и пакеты
 
-- [manager/main.go](manager/main.go): HTTP-маршруты, JWT, workspace, запуск сервера.
-- [cmd/dev/main.go](cmd/dev/main.go): запуск API и Vite, ожидание и остановка процессов.
+- [manager/main.go](manager/main.go): публичный HTTP Gateway, JWT, workspace и маршруты.
+- [cmd/dev/main.go](cmd/dev/main.go): запуск Gateway, Context Workspace и Vite, ожидание и остановка процессов.
+- [cmd/contextworkspace/main.go](cmd/contextworkspace/main.go): независимый внутренний read-only Markdown API.
+- `internal/gateway`: фиксированный loopback reverse proxy и замена внешних credentials внутренними.
+- `internal/contextworkspace`: физическое дерево, логические связи и чтение Markdown.
 - `internal/auth`: локальная БД пользователей, bcrypt, JWT и RequireEditor.
 - `internal/componentbuilder`: создание из шаблона, переименование, удаление, откат.
 - `internal/projectconfig`: карта путей и проверка новых контрактов без миграции runtime.
@@ -26,6 +29,11 @@ JWT выдаётся на час после проверки логина/пар
 Editor API требуют RequireEditor и проверку локального запроса; не обходить middleware.
 Персональные папки выбираются по пользователю из проверенного JWT, не по email из запроса.
 
+`make dev` задаёт `CONTEXT_WORKSPACE_URL` для Gateway, `MITODERM_APP_ROOT` и loopback-адрес
+для Context Workspace, а также генерирует общий `CONTEXT_WORKSPACE_TOKEN` на один запуск.
+Токен получают только два Go-процесса, не frontend. Прямой доступ к внутреннему API требует
+этот токен. Для отдельного `make context-run` задайте его самостоятельно (минимум 24 символа).
+
 ## API и файлы
 
 В dev frontend заменяет /ui-builder на /api. Go сохраняет конфигурации, React
@@ -33,6 +41,13 @@ Editor API требуют RequireEditor и проверку локального
 [карту frontend](../mitoderm_fr/src/app/config/README.md). Остальные потребители ещё
 требуют аудита путей. Не перемещать реальные конфигурации только изменением карты.
 Существующий откат нескольких файлов не является транзакцией после аварии процесса.
+
+Context Workspace предоставляет `GET /ui-builder/context-workspace/v1/tree`,
+`/nodes/{nodeId}/children` и `/documents/{documentId}`. Все три маршрута проходят JWT Gateway.
+Дерево соответствует реальным каталогам; owner, local/shared guideline и relatedComponents —
+отдельные логические связи. Document API читает только проиндексированные `README.md`,
+`AGENTS.md`, `GUIDELINE.md`, `GUIDELINES.md` и `*.context.md`. JSON используется сервисом
+только как внутренняя конфигурация. Методы записи на этом этапе отсутствуют.
 
 Результаты fake-тестов не доказывают работу живого OAuth или качество генерации модели.
 Не включать обращения к модели в обычный набор тестов.

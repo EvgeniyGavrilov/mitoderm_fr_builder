@@ -3,8 +3,9 @@
 # Отдельная установка агента рядом с frontend и backend.
 CODEX_BIN ?= $(abspath ../agents/node_modules/.bin/codex)
 PORT ?= 8080
+CONTEXT_PORT := 8092
 export CODEX_BIN
-.PHONY: agents-install help dev frontend install run test vet build fmt docs-install docs kill-port
+.PHONY: agents-install help dev frontend install run test vet build manager-build context-build context-run fmt docs-install docs kill-port
 .PHONY: check docs-check docs-nav
 
 # Общая проверка: документация, статический анализ и Go-тесты.
@@ -18,14 +19,16 @@ docs-nav:
 	go run ./cmd/checkdocs --write-navigation
 help:
 	@printf '%s\n' 'make check        — документация, статический анализ и Go-тесты' 'make docs-check   — проверить ссылки и навигацию Markdown' 'make docs-nav     — обновить навигацию Markdown'
-	@printf '%s\n' 'make dev          — Go API + frontend, Ctrl+C останавливает оба' 'make frontend     — только frontend (dev:versions)' 'make install      — npm ci для frontend' 'make run          — Go API + frontend на localhost:8080' 'make test         — тесты с проверкой гонок (без модели)' 'make vet          — статический анализ' 'make build        — собрать bin/manager' 'make fmt          — форматировать Go' 'make docs-install — установить/обновить pkgsite@latest в .tools/bin' 'make docs         — HTML-документация на http://localhost:6060' 'Путь к Codex: CODEX_BIN=/absolute/path/codex make run' 'make kill-port    — остановить процессы, занявшие порт 8080'
+	@printf '%s\n' 'make dev          — Gateway + Context Workspace + frontend, Ctrl+C останавливает связку' 'make frontend     — только frontend (dev:versions)' 'make install      — npm ci для frontend' 'make run          — только Go Gateway на localhost:8080' 'make context-run  — только Context Workspace (нужен CONTEXT_WORKSPACE_TOKEN)' 'make test         — тесты с проверкой гонок (без модели)' 'make vet          — статический анализ' 'make build        — собрать bin/manager и bin/contextworkspace' 'make fmt          — форматировать Go' 'make docs-install — установить/обновить pkgsite@latest в .tools/bin' 'make docs         — HTML-документация на http://localhost:6060' 'Путь к Codex: CODEX_BIN=/absolute/path/codex make run' 'make kill-port    — остановить процессы на портах 8080 и 8092'
 
 kill-port:
-	@pids=$$(lsof -ti tcp:$(PORT) 2>/dev/null || true); \
-	if [ -n "$$pids" ]; then \
-		echo "Stopping processes on port $(PORT): $$pids"; \
-		kill $$pids 2>/dev/null || true; \
-	fi
+	@for port in $(PORT) $(CONTEXT_PORT); do \
+		pids=$$(lsof -ti tcp:$$port 2>/dev/null || true); \
+		if [ -n "$$pids" ]; then \
+			echo "Stopping processes on port $$port: $$pids"; \
+			kill $$pids 2>/dev/null || true; \
+		fi; \
+	done
 
 # Собираем Go перед запуском, чтобы управлять процессом сервера напрямую.
 dev: agents-install build kill-port
@@ -47,8 +50,17 @@ test:
 vet:
 	go vet ./...
 
-build:
+build: manager-build context-build
+
+manager-build:
 	go build -o bin/manager ./manager
+
+context-build:
+	go build -o bin/contextworkspace ./cmd/contextworkspace
+
+context-run:
+	@if [ -z "$$CONTEXT_WORKSPACE_TOKEN" ]; then echo 'Задайте CONTEXT_WORKSPACE_TOKEN (минимум 24 символа)'; exit 1; fi
+	MITODERM_APP_ROOT="$(abspath ..)" go run ./cmd/contextworkspace
 
 fmt:
 	go fmt ./...

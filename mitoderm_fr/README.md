@@ -24,6 +24,7 @@ npm run build
 - [Runtime версий](src/app/versioning/README.md): preview, Confirm, выделение.
 - [Роутинг](src/app/routing/README.md): URL → Page и дерево навигации.
 - [Чат](src/app/agent/README.md): аккаунты и источники контекста.
+- `src/context-workspace`: независимый read-only Markdown Browser с внешним transport.
 - [Конфигурации](src/app/config/README.md): действующая карта и будущие паспорта.
 
 ## Разработка
