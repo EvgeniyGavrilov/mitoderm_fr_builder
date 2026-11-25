@@ -97,7 +97,7 @@ it('coalesces scroll seeks, retains only the newest target, supports reverse and
   window.dispatchEvent(new Event('scroll')); expect(frames.size).toBe(0);
   expect(document.querySelector<HTMLElement>('#start')!.style.height).toBe('');
 });
-it.each([false, true])('renames video and anchors without resetting time, preview, playback, or section styles (preview=%s)', previewMode => {
+it.each([false, true])('updates names and shared navigation speed without resetting time, preview, playback, or section styles (preview=%s)', previewMode => {
   const { runtime, config, video } = setup();
   scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(100);
   if (previewMode) { runtime.preview(7); tick(200); }
@@ -106,8 +106,8 @@ it.each([false, true])('renames video and anchors without resetting time, previe
   const viewport = track.parentElement!.querySelector<HTMLElement>('[data-scene-video-window]')!;
   const trackStyle = track.getAttribute('style'), viewportStyle = viewport.getAttribute('style');
   const pause = vi.spyOn(video, 'pause');
-  runtime.set({ ...config, name: 'Renamed video', anchors: config.anchors.map(anchor => ({ ...anchor, name: `Renamed ${anchor.id}` })) });
-  expect(runtime.get()).toMatchObject({ name: 'Renamed video', anchors: config.anchors.map(anchor => ({ id: anchor.id, name: `Renamed ${anchor.id}` })) });
+  runtime.set({ ...config, name: 'Renamed video', navigationSpeed: 900, anchors: config.anchors.map(anchor => ({ ...anchor, name: `Renamed ${anchor.id}` })) });
+  expect(runtime.get()).toMatchObject({ name: 'Renamed video', navigationSpeed: 900, anchors: config.anchors.map(anchor => ({ id: anchor.id, name: `Renamed ${anchor.id}` })) });
   expect(runtime.status().target).toBe(before.target);
   expect(runtime.status().preview).toBe(before.preview);
   expect(video.currentTime).toBe(currentTime);
@@ -393,6 +393,51 @@ it.each([false, true])('navigates to a bound anchor at its own speed with frozen
     const after = new MouseEvent('click', { bubbles: true, cancelable: true }); document.querySelector('#goto')!.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(false);
   } finally { runtime.dispose(); }
+});
+
+it.each([
+  { shared: undefined, override: undefined, expected: 60 },
+  { shared: 600, override: undefined, expected: 30 },
+  { shared: 600, override: 1200, expected: 60 },
+])('uses shared navigation speed with optional per-anchor override (shared=$shared, override=$override)', ({ shared, override, expected }) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(6000);
+  vi.spyOn(window, 'scrollTo').mockImplementation(options => { scroll = (options as ScrollToOptions).top ?? 0; });
+  const { runtime, config } = setup();
+  document.body.insertAdjacentHTML('beforeend', '<button id="goto">Next</button>');
+  config.anchors[1].navigation = { selector: '#goto', freezeVideo: true, ...(override === undefined ? {} : { speed: override }) };
+  runtime.set({ ...config, navigationSpeed: shared }); tick();
+  try {
+    document.querySelector('#goto')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    tick(50); expect(scroll).toBe(expected);
+  } finally { runtime.dispose(); }
+});
+
+it('opens shared hashes and updates the URL during instant navigation', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(6000);
+  vi.spyOn(window, 'scrollTo').mockImplementation(options => { scroll = (options as ScrollToOptions).top ?? 0; });
+  window.history.replaceState(null, '', '#end');
+  const { runtime, config } = setup();
+  try {
+    expect(scroll).toBe(3000);
+    document.body.insertAdjacentHTML('beforeend', '<button id="goto">Start</button>');
+    config.anchors[0].navigation = { selector: '#goto', freezeVideo: false };
+    runtime.set({ ...config, navigationSpeed: 'instant' }); tick(20);
+    document.querySelector('#goto')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    tick(50); expect(scroll).toBe(0); expect(window.location.hash).toBe('#start');
+    window.history.replaceState(null, '', '#end'); window.dispatchEvent(new Event('hashchange'));
+    tick(100); expect(scroll).toBe(3000);
+    window.history.replaceState(null, '', '#start'); window.dispatchEvent(new Event('popstate'));
+    tick(150); expect(scroll).toBe(0);
+  } finally {
+    runtime.dispose();
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
 });
 
 it('cancels anchor navigation on user wheel input and keeps the current page position', () => {

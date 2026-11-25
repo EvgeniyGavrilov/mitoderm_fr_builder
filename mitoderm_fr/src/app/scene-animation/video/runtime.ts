@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { isSceneEditorScroll } from '../scrollAnchors';
 import type { SceneSource } from '../objectSchema';
 import { resolveVideoURL } from './media';
-import { advanceFromScroll, parseVideo, timeAtDistance, DEFAULT_CONTENT_SMOOTHING_MS, type SceneVideo } from './model';
+import { advanceFromScroll, parseVideo, timeAtDistance, DEFAULT_CONTENT_SMOOTHING_MS, DEFAULT_NAVIGATION_SPEED, type NavigationSpeed, type SceneVideo } from './model';
 import { controlVideoLayout } from './layout';
 import { createVideoScrollLimit } from './scrollLimit';
 import { smoothVideoTime } from './smoothing';
-import { findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
+import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 
 export interface VideoStatus { time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
@@ -20,13 +20,14 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let preview: number | null = null, playing = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
   let smoothingNow: number | null = null;
   let contentNow: number | null = null;
-  let navigation: { id: string; speed: number; freezeVideo: boolean; now: number; position: number } | undefined;
-  let heldFrame: THREE.CanvasTexture | undefined;
+  let navigation: { id: string; speed: NavigationSpeed; freezeVideo: boolean; now: number; position: number } | undefined;
+  let heldFrame: THREE.CanvasTexture | undefined, hashRequest: string | null = window.location.hash;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(fn => fn());
   const schedule = () => { if (!disposed && !frame && active()) frame = requestAnimationFrame(update); };
   const resized = () => { layoutDirty = true; schedule(); };
   const active = () => !!config?.enabled && enabled;
+  const hashChanged = () => { hashRequest = window.location.hash; schedule(); };
   const scroll = (e: Event) => { if (active() && !isSceneEditorScroll(e) && !(e.target instanceof Element && e.target.hasAttribute('data-scene-video-window'))) schedule(); };
   const contentResponse = () => preview !== null || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : config?.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS;
   function releaseFrame() {
@@ -48,15 +49,22 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     } catch { /* No decoded frame yet; still defer seeking until arrival. */ }
   }
   function cancelNavigation() { if (!navigation) return; navigation = undefined; previousDistance = null; schedule(); }
+  function beginNavigation(anchor: SceneVideo['anchors'][number]) {
+    if (!active() || !config || !layout || mediaError || layoutError || layout.anchorPosition(anchor.id) === null) return false;
+    stop(); preview = null; scrollLimit?.dispose(); scrollLimit = undefined;
+    if (anchor.navigation?.freezeVideo) holdFrame(); else releaseFrame();
+    navigation = { id: anchor.id, ...anchor.navigation, freezeVideo: anchor.navigation?.freezeVideo ?? false, speed: anchor.navigation?.speed ?? config.navigationSpeed ?? DEFAULT_NAVIGATION_SPEED, now: performance.now(), position: layout.scrollDriver.read() };
+    previousDistance = null; smoothingNow = null; contentNow = null;
+    return true;
+  }
   function navigate(event: MouseEvent) {
-    if (!active() || !config || !layout || mediaError || layoutError) return;
+    if (!active() || !config) return;
     const anchor = findNavigationAnchor(event, config.anchors);
-    if (!anchor?.navigation || layout.anchorPosition(anchor.id) === null) return;
-    event.preventDefault(); stop(); preview = null;
-    scrollLimit?.dispose(); scrollLimit = undefined;
-    if (anchor.navigation.freezeVideo) holdFrame(); else releaseFrame();
-    navigation = { id: anchor.id, ...anchor.navigation, now: performance.now(), position: layout.scrollDriver.read() };
-    previousDistance = null; smoothingNow = null; contentNow = null; schedule();
+    if (!anchor?.navigation || !beginNavigation(anchor)) return;
+    event.preventDefault();
+    const hash = `#${encodeURIComponent(anchorHash(anchor))}`;
+    try { if (window.location.hash !== hash) window.history.pushState(null, '', hash); } catch { /* Navigation remains available without URL history. */ }
+    schedule();
   }
   function interruptNavigation(event: Event) {
     if (!navigation || isSceneEditorScroll(event)) return;
@@ -86,12 +94,18 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         warning = layout.refresh(); layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
+    if (hashRequest !== null && layout) {
+      const hash = hashRequest; hashRequest = null;
+      const anchor = findHashAnchor(hash, config.anchors);
+      if (anchor) beginNavigation(anchor);
+    }
     const navigating = !!navigation;
     if (navigation && layout) {
       const destination = layout.anchorPosition(navigation.id), driver = layout.scrollDriver;
       if (destination === null || (!snapToScroll && Math.abs(driver.read() - navigation.position) > 2)) cancelNavigation();
       else {
-        const next = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? destination : stepAnchorScroll(driver.read(), destination, navigation.speed, now - navigation.now);
+        const speed = navigation.speed;
+        const next = speed === 'instant' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? destination : stepAnchorScroll(driver.read(), destination, speed, now - navigation.now);
         driver.write(next); navigation.position = driver.read(); navigation.now = now;
         if (Math.abs(navigation.position - destination) < 1) { driver.write(destination); navigation = undefined; }
       }
@@ -163,14 +177,14 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     navigation = undefined; releaseFrame();
     connected = false; canvasObserver?.disconnect(); mutation?.disconnect();
     window.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', resized);
-    window.removeEventListener('click', navigate);
+    window.removeEventListener('click', navigate); window.removeEventListener('hashchange', hashChanged); window.removeEventListener('popstate', hashChanged);
     for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(event, interruptNavigation);
     cancelAnimationFrame(frame); frame = 0; smoothingNow = null; contentNow = null;
   }
   function connect() {
     disconnect(); if (!active()) return; connected = true;
     window.addEventListener('scroll', scroll, true); window.addEventListener('resize', resized);
-    window.addEventListener('click', navigate);
+    window.addEventListener('click', navigate); window.addEventListener('hashchange', hashChanged); window.addEventListener('popstate', hashChanged);
     for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, interruptNavigation, { passive: true });
     if (canvas && typeof ResizeObserver !== 'undefined') { canvasObserver = new ResizeObserver(resized); canvasObserver.observe(canvas); }
     if (typeof MutationObserver !== 'undefined') {
@@ -189,8 +203,8 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },
     set(next: SceneVideo | null) {
       const checked = next ? parseVideo(next) : null;
-      const withoutNames = (value: SceneVideo) => JSON.stringify(value, (key, item) => key === 'name' ? undefined : item);
-      if (config && checked && withoutNames(config) === withoutNames(checked)) { config = checked; return; }
+      const withoutPlaybackMetadata = (value: SceneVideo) => JSON.stringify(value, (key, item) => ['name', 'navigationSpeed'].includes(key) ? undefined : item);
+      if (config && checked && withoutPlaybackMetadata(config) === withoutPlaybackMetadata(checked)) { config = checked; return; }
       const reload = checked?.src !== config?.src || checked?.duration !== config?.duration;
       stop(); smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0;
       clearLayout(); layoutDirty = true; layoutError = ''; warning = '';

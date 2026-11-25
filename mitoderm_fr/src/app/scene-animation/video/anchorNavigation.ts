@@ -1,4 +1,4 @@
-import { EDITOR_SELECTOR, isPageElement } from '../anchors/targets';
+import { EDITOR_SELECTOR, isPageElement, resolvePageTarget } from '../anchors/targets';
 import type { VideoAnchor } from './model';
 
 /** Shared RAF drives navigation; cap long gaps when returning to a background tab. */
@@ -18,4 +18,16 @@ export function findNavigationAnchor(event: MouseEvent, anchors: VideoAnchor[]) 
     if (match && isPageElement(match) && (!closest || closest.contains(match))) { closest = match; selected = anchor; }
   }
   return selected;
+}
+export function anchorHash(anchor: VideoAnchor) {
+  try { const target = resolvePageTarget(anchor.selector); if (target.id) return target.id; } catch { /* The stable scene id remains shareable. */ }
+  return anchor.id;
+}
+export function findHashAnchor(hash: string, anchors: VideoAnchor[]) {
+  let id = hash.replace(/^#/, '');
+  try { id = decodeURIComponent(id); } catch { return; }
+  if (!id) return;
+  return anchors.find(anchor => anchor.id === id) ?? anchors.find(anchor => {
+    try { return resolvePageTarget(anchor.selector).id === id; } catch { return false; }
+  });
 }

@@ -1,6 +1,8 @@
 export const VIDEO_ID = 'scene-video';
 export const DEFAULT_CONTENT_SMOOTHING_MS = 160;
-export interface AnchorNavigation { selector: string; speed: number; freezeVideo: boolean }
+export const DEFAULT_NAVIGATION_SPEED = 1200;
+export type NavigationSpeed = number | 'instant';
+export interface AnchorNavigation { selector: string; speed?: NavigationSpeed; freezeVideo: boolean }
 export interface VideoAnchor { id: string; name: string; time: number; selector: string; hold: number; zIndex?: number; maxScrollVideoRate?: number | null; accumulateScroll?: boolean; resetScrollOnEnter?: boolean; navigation?: AnchorNavigation }
 export interface SceneVideo {
   contentMode?: 'continuous' | 'switch';
@@ -8,7 +10,7 @@ export interface SceneVideo {
   limitContentWhileVideoWaits?: boolean;
   version: 1; name: string; src: string; duration: number; start: number; end: number;
   enabled: boolean; fit: 'cover' | 'contain'; pixelsPerSecond: number; useScrollSpeed: boolean;
-  wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; anchors: VideoAnchor[];
+  wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; navigationSpeed?: NavigationSpeed; anchors: VideoAnchor[];
 }
 export function createVideo(src: string, name: string, duration: number): SceneVideo {
   return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0, contentSmoothingMs: DEFAULT_CONTENT_SMOOTHING_MS, contentMode: 'continuous',
@@ -33,10 +35,11 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.limitContentWhileVideoWaits !== undefined && typeof v.limitContentWhileVideoWaits !== 'boolean')
     || (v.contentScrollSpeed !== undefined && !finite(v.contentScrollSpeed, .1, 10))
     || (v.scrollContainer !== undefined && !text(v.scrollContainer, 300))
+    || (v.navigationSpeed !== undefined && v.navigationSpeed !== 'instant' && !finite(v.navigationSpeed, 100, 20000))
     || !finite(v.pixelsPerSecond, 1, 10000) || !text(v.wrapper, 300) || !Array.isArray(v.anchors) || v.anchors.length < 2 || v.anchors.length > 100) throw new Error('Некорректные настройки видео.');
   const ids = new Set<string>(), selectors = new Set<string>();
   v.anchors.forEach((a, i) => {
-    if (a?.navigation !== undefined && (!a.navigation || !text(a.navigation.selector, 300) || !finite(a.navigation.speed, 100, 20000) || typeof a.navigation.freezeVideo !== 'boolean')) throw new Error('Некорректные настройки перехода к якорю. Скорость: 100–20000 px/с.');
+    if (a?.navigation !== undefined && (!a.navigation || !text(a.navigation.selector, 300) || (a.navigation.speed !== undefined && a.navigation.speed !== 'instant' && !finite(a.navigation.speed, 100, 20000)) || typeof a.navigation.freezeVideo !== 'boolean')) throw new Error('Некорректные настройки перехода к якорю. Скорость: 100–20000 px/с или instant.');
     if (!a || !text(a.id, 100) || !a.id || ids.has(a.id) || !text(a.name, 120) || !a.name.trim() || !text(a.selector, 300)
       || (a.maxScrollVideoRate !== undefined && a.maxScrollVideoRate !== null && !finite(a.maxScrollVideoRate, .1, 100))
       || (a.accumulateScroll !== undefined && typeof a.accumulateScroll !== 'boolean')

@@ -4,7 +4,8 @@ import type { SceneEditorAPI } from '../sceneBridge';
 import type { SceneSource } from '../objectSchema';
 import { AnchorPicker } from '../anchors/AnchorPicker';
 import { discoverTargets } from '../anchors/targets';
-import { createVideo, parseVideo, removeVideoAnchor, replaceVideoSource, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, videoSegments, type SceneVideo } from './model';
+import { anchorHash } from './anchorNavigation';
+import { createVideo, parseVideo, removeVideoAnchor, replaceVideoSource, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, DEFAULT_NAVIGATION_SPEED, videoSegments, type SceneVideo } from './model';
 import { uploadVideo, videoMetadata } from './media';
 import './video.css';
 
@@ -103,7 +104,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
   const removalHint = video.anchors.length <= 2 ? 'Для пути нужны минимум две точки: начало и конец.' : 'Удалить точку. Длительность и диапазон видео сохранятся.';
   const segments = videoSegments(video), total = segments.reduce((sum, segment) => sum + segment.distance, 0);
   function navigation(id: string, patch: Partial<NonNullable<SceneVideo['anchors'][number]['navigation']>>) {
-    change({ anchors: video.anchors.map(a => a.id === id ? { ...a, navigation: { selector: '', speed: 1200, freezeVideo: false, ...a.navigation, ...patch } } : a) });
+    change({ anchors: video.anchors.map(a => a.id === id ? { ...a, navigation: { selector: '', freezeVideo: false, ...a.navigation, ...patch } } : a) });
   }
   function selector(id: string, value: string) {
     if (id.startsWith('navigation:')) { navigation(id.slice('navigation:'.length), { selector: value }); return; }
@@ -141,6 +142,10 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <button type="button" onClick={() => setTargets(discoverTargets())}>Найти секции на странице</button>
       <datalist id="scene-video-targets">{targets.map(t => <option key={t.selector} value={t.selector}>{t.name}</option>)}</datalist>
       <Numeric label="Пикселей прокрутки на секунду видео" value={video.pixelsPerSecond} min={1} max={10000} onChange={pixelsPerSecond => change({ pixelsPerSecond })} />
+      <label>Переход к якорям<select aria-label="Режим перехода к якорям" value={video.navigationSpeed === 'instant' ? 'instant' : 'smooth'} onChange={event => change({ navigationSpeed: event.target.value === 'instant' ? 'instant' : DEFAULT_NAVIGATION_SPEED })}><option value="smooth">Плавный</option><option value="instant">Мгновенный</option></select></label>
+      {video.navigationSpeed !== 'instant' && <Numeric label="Скорость перехода к якорям, px/с" value={video.navigationSpeed ?? DEFAULT_NAVIGATION_SPEED} min={100} max={20000} onChange={navigationSpeed => change({ navigationSpeed })} />}
+      <small>Общий режим перехода по настроенным кнопкам и ссылкам. Не изменяет обычный скролл. В настройках якоря можно задать собственную скорость или мгновенный переход.</small>
+      <button type="button" disabled={!video.anchors.some(anchor => anchor.navigation?.speed !== undefined)} onClick={() => change({ anchors: video.anchors.map(anchor => anchor.navigation ? { ...anchor, navigation: { ...anchor.navigation, speed: undefined } } : anchor) })}>Использовать общую скорость для всех якорей</button>
       <label><input type="checkbox" checked={video.limitScrollToVideo ?? false} onChange={event => change({ limitScrollToVideo: event.target.checked })} /> Включить ограничения скорости</label>
       {video.limitScrollToVideo && <Numeric label="Максимальная скорость видео, ×" value={video.maxScrollVideoRate ?? 1} min={.1} max={100} onChange={maxScrollVideoRate => change({ maxScrollVideoRate })} />}
       {!video.limitScrollToVideo && <small>Ограничения выключены для всех участков. Настройки сохраняются.</small>}
@@ -178,6 +183,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
         <div className="scene-video__row"><strong>{i === 0 ? 'Начало' : `Точка ${i + 1}`}</strong><small>{Math.round(segments[i]?.offset ?? total)} px от начала</small>
         </div>
         <label>Имя точки<input aria-label={`Имя точки видео ${i + 1}`} value={a.name} onChange={e => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, name: e.target.value } : item) })} /></label>
+        <div className="scene-video__row"><small>Ссылка: #{anchorHash(a)}</small><button type="button" aria-label={`Копировать ссылку на якорь ${i + 1}`} onClick={() => { const url = new URL(window.location.href); url.hash = encodeURIComponent(anchorHash(a)); void navigator.clipboard?.writeText(url.toString()).catch(() => {}); }}>Копировать ссылку</button></div>
         <Numeric label={`Таймкод ${i + 1}, с`} value={a.time} min={i ? video.anchors[i - 1].time + .001 : 0} max={i < video.anchors.length - 1 ? video.anchors[i + 1].time - .001 : 86400} onChange={time => change({ ...(i === 0 && time < video.end ? { start: time } : {}), anchors: video.anchors.map(item => item.id === a.id ? { ...item, time } : item) })} />
         <Numeric label={`Z-index секции ${i + 1}`} value={a.zIndex ?? 0} min={-1000} max={1000} onChange={zIndex => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, zIndex } : item) })} />
         <small>Видео — слой −1; секция по умолчанию — 0, поверх видео. Индекс действует внутри контекста наложения её родителя.</small>
@@ -186,7 +192,10 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
           {selectorField(`navigation:${a.id}`, `Элемент перехода к якорю ${i + 1}`, a.navigation?.selector ?? '')}
           <small>Нажатие выбранного элемента прокрутит страницу к этому якорю. Пустой селектор отключает переход. Ручная прокрутка прерывает его.</small>
           {a.navigation && <>
-            <Numeric label={`Скорость перехода к якорю ${i + 1}, px/с`} value={a.navigation.speed} min={100} max={20000} onChange={speed => navigation(a.id, { speed })} />
+            <label>Скорость перехода<select aria-label={`Скорость перехода к якорю ${i + 1}`} value={a.navigation.speed === undefined ? 'global' : a.navigation.speed === 'instant' ? 'instant' : 'custom'} onChange={event => navigation(a.id, { speed: event.target.value === 'global' ? undefined : event.target.value === 'instant' ? 'instant' : typeof a.navigation!.speed === 'number' ? a.navigation!.speed : typeof video.navigationSpeed === 'number' ? video.navigationSpeed : DEFAULT_NAVIGATION_SPEED })}>
+              <option value="global">Общая — {video.navigationSpeed === 'instant' ? 'мгновенно' : `${video.navigationSpeed ?? DEFAULT_NAVIGATION_SPEED} px/с`}</option><option value="custom">Своя скорость</option><option value="instant">Мгновенно</option>
+            </select></label>
+            {typeof a.navigation.speed === 'number' ? <Numeric label={`Скорость перехода к якорю ${i + 1}, px/с`} value={a.navigation.speed} min={100} max={20000} onChange={speed => navigation(a.id, { speed })} /> : a.navigation.speed === 'instant' ? <small>Переход выполняется мгновенно.</small> : <small>Якорь использует общий режим из раздела «Видео и прокрутка».</small>}
             <label><input type="checkbox" aria-label={`Не перематывать видео при переходе к якорю ${i + 1}`} checked={a.navigation.freezeVideo} onChange={event => navigation(a.id, { freezeVideo: event.target.checked })} /> Не перематывать видео во время перехода</label>
             <small>Видео остаётся на текущем кадре; после прибытия показывается кадр якоря. Скорость перехода заменяет обычные ограничения скролла на время перехода.</small>
             <button type="button" aria-label={`Отключить переход к якорю ${i + 1}`} onClick={() => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, navigation: undefined } : item) })}>Отключить переход</button>

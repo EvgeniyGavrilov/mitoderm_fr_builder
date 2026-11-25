@@ -695,8 +695,7 @@
             "name": "Start",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-start\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-start\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-1yvvbgmgij3j3\"]",
             "time": 0
@@ -707,8 +706,7 @@
             "name": "Новая точка 1",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-41a2c66a-f219-4417-8ecc-1ff5ba8f211b\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-41a2c66a-f219-4417-8ecc-1ff5ba8f211b\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-2mem9mocv4is5\"]",
             "time": 5
@@ -719,8 +717,7 @@
             "name": "Новая точка",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-edb12bfa-5c55-4744-bfc8-fcc49cdbffe7\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-edb12bfa-5c55-4744-bfc8-fcc49cdbffe7\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-1otszyp2p5ao3\"]",
             "time": 9
@@ -731,8 +728,7 @@
             "name": "Новая точка",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-0835e59b-a37f-4a72-8599-3af369e5362e\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-0835e59b-a37f-4a72-8599-3af369e5362e\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-odwot94gpv0j\"]",
             "time": 16.4
@@ -743,8 +739,7 @@
             "name": "Новая точка",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-05e68e10-4c83-435c-af1d-4c346927d4ca\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-05e68e10-4c83-435c-af1d-4c346927d4ca\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-4rwslhjs4nta\"]",
             "time": 22.99
@@ -755,8 +750,7 @@
             "name": "Новая точка",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-28e683bc-96af-4d72-9382-afcb5ad50996\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-28e683bc-96af-4d72-9382-afcb5ad50996\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-2kunlzbyovh73\"]",
             "time": 27
@@ -767,8 +761,7 @@
             "name": "Новая точка",
             "navigation": {
               "freezeVideo": false,
-              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-a8f06ac6-abc9-4fca-b783-4161dfcfc6c8\"]",
-              "speed": 1200
+              "selector": "#video-test-anchor-menu [data-anchor-id=\"video-a8f06ac6-abc9-4fca-b783-4161dfcfc6c8\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-2qnl9w3qdxdf0\"]",
             "time": 32
@@ -783,6 +776,7 @@
         "limitScrollToVideo": true,
         "maxScrollVideoRate": 1.5,
         "name": "v-tech.mp4",
+        "navigationSpeed": 1800,
         "pixelsPerSecond": 300,
         "scrollContainer": "",
         "smoothingMs": 500,

@@ -192,6 +192,19 @@ it('persists per-anchor click navigation and validates speed and freeze settings
 });
 
 
+it('persists shared navigation speed and allows anchors to inherit it', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), navigationSpeed: 900 };
+  const navigation = { selector: '#next', freezeVideo: false };
+  video.anchors[1].navigation = navigation;
+  expect(parseVideo(JSON.parse(JSON.stringify(video)))).toEqual(video);
+  const instant = { ...video, navigationSpeed: 'instant' };
+  instant.anchors[1].navigation = { ...navigation, speed: 'instant' };
+  expect(parseVideo(JSON.parse(JSON.stringify(instant)))).toEqual(instant);
+  const { navigationSpeed, ...legacy } = video;
+  expect(parseVideo(legacy).navigationSpeed).toBeUndefined();
+  for (const navigationSpeed of [99, 20001, NaN, '900', null]) expect(() => parseVideo({ ...video, navigationSpeed })).toThrow();
+});
+
 it('replaces media without retiming anchors or losing settings, clips the final interval and reactivates points for longer media', () => {
   const original = createVideo('/old.mp4', 'My video', 12);
   original.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0, maxScrollVideoRate: .5,

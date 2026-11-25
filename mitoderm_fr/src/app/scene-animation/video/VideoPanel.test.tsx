@@ -289,6 +289,52 @@ it('enables the waiting-content cap only with the master limiter and preserves t
   expect(bridge.video!()!.limitContentWhileVideoWaits).toBe(true);
 });
 
+it('sets shared navigation speed and switches an anchor between inherited and custom values', () => {
+  const bridge = api(), video = bridge.video!()!;
+  video.anchors[0].navigation = { selector: '#go', speed: 1500, freezeVideo: false };
+  bridge.setVideo!(video); renderPanel(bridge);
+  const shared = screen.getByLabelText('Скорость перехода к якорям, px/с');
+  expect(shared).toHaveValue(1200);
+  fireEvent.change(shared, { target: { value: '900' } }); fireEvent.blur(shared);
+  expect(bridge.video!()!.navigationSpeed).toBe(900);
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
+  fireEvent.click(screen.getByText('Переход по нажатию'));
+  const mode = screen.getByLabelText('Скорость перехода к якорю 1');
+  expect(mode).toHaveValue('custom');
+  expect(screen.getByLabelText('Скорость перехода к якорю 1, px/с')).toHaveValue(1500);
+  fireEvent.change(mode, { target: { value: 'global' } });
+  expect(bridge.video!()!.anchors[0].navigation?.speed).toBeUndefined();
+  expect(screen.queryByLabelText('Скорость перехода к якорю 1, px/с')).not.toBeInTheDocument();
+  fireEvent.change(mode, { target: { value: 'custom' } });
+  const custom = screen.getByLabelText('Скорость перехода к якорю 1, px/с');
+  expect(custom).toHaveValue(900);
+  fireEvent.change(custom, { target: { value: '1700' } }); fireEvent.blur(custom);
+  expect(bridge.video!()!.anchors[0].navigation?.speed).toBe(1700);
+  fireEvent.change(mode, { target: { value: 'instant' } });
+  expect(bridge.video!()!.anchors[0].navigation?.speed).toBe('instant');
+  expect(screen.queryByLabelText('Скорость перехода к якорю 1, px/с')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать видео' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Использовать общую скорость для всех якорей' }));
+  expect(bridge.video!()!.anchors[0].navigation).toMatchObject({ selector: '#go', freezeVideo: false });
+  expect(bridge.video!()!.anchors[0].navigation?.speed).toBeUndefined();
+});
+
+it('copies a shareable anchor URL and enables instant navigation globally', () => {
+  const bridge = api(); renderPanel(bridge);
+  fireEvent.change(screen.getByLabelText('Режим перехода к якорям'), { target: { value: 'instant' } });
+  expect(bridge.video!()!.navigationSpeed).toBe('instant');
+  expect(screen.queryByLabelText('Скорость перехода к якорям, px/с')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
+  const writeText = vi.fn().mockResolvedValue(undefined), clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Копировать ссылку на якорь 1' }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${window.location.pathname}${window.location.search}#video-start`);
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard); else Reflect.deleteProperty(navigator, 'clipboard');
+  }
+});
+
 it('configures a per-anchor navigation element through the page picker with speed and frozen video', () => {
   const bridge = api(); render(<><button id="next-anchor"><span>Next anchor</span></button><ControlledPanel bridge={bridge} /></>);
   fireEvent.click(screen.getByRole('button', { name: 'Якорь 1: Начало, 0 с' }));
@@ -296,7 +342,9 @@ it('configures a per-anchor navigation element through the page picker with spee
   fireEvent.click(screen.getByRole('button', { name: 'Выбрать: Элемент перехода к якорю 1' }));
   expect(screen.getByLabelText('Тип выбора якоря')).toHaveValue('action');
   fireEvent.click(screen.getByText('Next anchor'));
-  expect(bridge.video!()!.anchors[0].navigation?.selector).toBe('[id="next-anchor"]');
+  expect(bridge.video!()!.anchors[0].navigation).toMatchObject({ selector: '[id="next-anchor"]' });
+  expect(bridge.video!()!.anchors[0].navigation?.speed).toBeUndefined();
+  fireEvent.change(screen.getByLabelText('Скорость перехода к якорю 1'), { target: { value: 'custom' } });
   const speed = screen.getByLabelText('Скорость перехода к якорю 1, px/с');
   fireEvent.change(speed, { target: { value: 2500 } }); fireEvent.blur(speed);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Не перематывать видео при переходе к якорю 1' }));

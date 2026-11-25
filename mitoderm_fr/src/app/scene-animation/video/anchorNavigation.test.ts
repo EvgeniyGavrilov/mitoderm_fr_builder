@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
+import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 import type { VideoAnchor } from './model';
 afterEach(() => { document.body.innerHTML = ''; });
 it('moves at a configured speed in both directions and stops exactly at the destination', () => {
@@ -20,4 +20,12 @@ it('matches clicks on button children, prefers the closest binding and ignores e
   expect(findNavigationAnchor(click('#edit'), anchors)).toBeUndefined();
   document.querySelector('#go')!.setAttribute('disabled', '');
   expect(findNavigationAnchor(click('#go'), anchors)).toBeUndefined();
+});
+it('uses a real section id for share links and falls back to the stable video anchor id', () => {
+  document.body.innerHTML = '<section id="section-id"></section>';
+  const anchor: VideoAnchor = { id: 'video-start', name: 'Start', time: 0, selector: '#section-id', hold: 0 };
+  expect(anchorHash(anchor)).toBe('section-id');
+  expect(findHashAnchor('#section-id', [anchor])?.id).toBe('video-start');
+  expect(findHashAnchor('#video-start', [anchor])?.id).toBe('video-start');
+  expect(anchorHash({ ...anchor, selector: '' })).toBe('video-start');
 });
