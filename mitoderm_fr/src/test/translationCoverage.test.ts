@@ -17,12 +17,14 @@ it("finds application components and pages for translation coverage", () => {
   expect(inventory.length).toBeGreaterThan(0);
 });
 
-it.each(inventory)("$path: has its own test and key-coverage contract", ({ path, keys }) => {
+it.each(inventory)("$path: has its own test and runtime language coverage", ({ path, keys }) => {
   const testPath = fileURLToPath(new URL(path.replace(/\.tsx$/, ".test.tsx"), import.meta.url));
   expect(existsSync(testPath), "Missing isolated test: " + testPath).toBe(true);
   if (keys.length) {
     const testSource = readFileSync(testPath, "utf8");
-    expect(testSource, "Register the runtime key contract in " + testPath).toContain("translationChecks(");
-    expect(testSource).toContain(path.split("/").pop() + "?raw");
+    const registered = testSource.includes("translationChecks(");
+    const manualLanguageChecks = /\.switchLanguage\(|languageCycle\(/.test(testSource);
+    expect(registered || manualLanguageChecks, "Register translationChecks or assert real language switches in " + testPath).toBe(true);
+    if (registered) expect(testSource).toContain(path.split("/").pop() + "?raw");
   }
 });

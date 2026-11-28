@@ -1,3 +1,5 @@
+import { act } from "@testing-library/react";
+import { registerSceneReadiness } from "@app/scene-animation/sceneReadiness";
 import { expect, it } from "vitest";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { applyVersionConfig } from "@app/versioning/versions";
@@ -46,4 +48,18 @@ it("includes a version context bound to the template identity",async()=>{
  const {default:context}=await import("./agent-context.json");
  expect(context).toMatchObject({kind:"page",entityId:PAGE_ID,version:"v1",entityPath:`${PAGE_ID}/v1`,prompts:[]});
  expect(context.guidelinePath).toBe("src/app/pages/GUIDELINES.md");
+});
+
+it("passes scene readiness to menu buttons and revokes it when the scene disappears", () => {
+  applyVersionConfig({ ...configuredVersions, [PAGE_ID]: "v1" });
+  const view = renderWithLanguage(<Page />);
+  const button = view.target.querySelector<HTMLButtonElement>('[data-anchor-id]')!;
+  expect(button).toBeDisabled();
+  const scene = registerSceneReadiness(sections[0].sceneReadiness!);
+  try {
+    act(() => scene.setReady(true)); expect(button).toBeEnabled();
+    act(() => scene.setReady(false)); expect(button).toBeDisabled();
+    act(() => scene.setReady(true)); expect(button).toBeEnabled();
+    act(() => scene.dispose()); expect(button).toBeDisabled();
+  } finally { scene.dispose(); }
 });

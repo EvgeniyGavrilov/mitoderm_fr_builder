@@ -12,6 +12,7 @@ import { VersionControlOverlay } from "./VersionControlOverlay";
 import { EditingAvailabilityProvider } from "./EditingContext";
 import { ComponentAnchors, componentEntity } from "@app/scene-animation/anchors/ComponentAnchors";
 import { ComponentScrollZones } from '@app/component-layout/ComponentLayout';
+import { usePageBlock } from './PageBlock';
 
 export type ComponentVersion<P extends object> = { Component: ComponentType<P>; dictionary?: Dictionary };
 export type VersionedOptions = { showVersionControl?: boolean; showEditControl?: boolean };
@@ -34,6 +35,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const snapshot = useVersionSnapshot();
   const [preview, setPreview] = useState<PlacementPreview | null>(null);
   const placement = useComponentPlacement(id);
+  const pageBlock = usePageBlock(placement);
   const fallback = selectVersion(id, versions, snapshot);
   const version = placementSelection(fallback.version, Object.keys(versions), getVersionOverrides()[placementScope(id, placement)] ?? assignedVersion ?? placement?.version);
   const selected = { version, value: versions[version] };
@@ -58,7 +60,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
     </EditingAvailabilityProvider>
   );
   const content = showControl ? (
-    <VersionControlOverlay version={displayKey} control={(onClose) => <VersionControl componentId={id} versions={availableVersions} onPreview={setPreview} onClose={onClose} />}>
+    <VersionControlOverlay version={displayKey} muted={pageBlock?.hidden} onSelectionChange={pageBlock?.setSelected} control={(onClose) => <VersionControl componentId={id} versions={availableVersions} onPreview={setPreview} onClose={onClose} />}>
       {implementation}
     </VersionControlOverlay>
   ) : implementation;

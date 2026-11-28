@@ -8,7 +8,7 @@ import { componentLayoutRoots } from '@app/component-layout/ComponentLayout';
 type Bounds = { left: number; top: number; width: number; height: number };
 
 /** No layout wrapper: implementations remain direct flex/grid items of their parent. */
-export function VersionControlOverlay({ children, control, version }: { children: ReactNode; control: ReactNode | ((close: () => void) => ReactNode); version?: string }) {
+export function VersionControlOverlay({ children, control, version, muted = false, onSelectionChange }: { children: ReactNode; control: ReactNode | ((close: () => void) => ReactNode); version?: string; muted?: boolean; onSelectionChange?: (selected: boolean) => void }) {
   const start = useRef<HTMLSpanElement>(null);
   const end = useRef<HTMLSpanElement>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
@@ -16,14 +16,19 @@ export function VersionControlOverlay({ children, control, version }: { children
   const [controlTop, setControlTop] = useState<number | null>(null);
 
   const [interaction, setInteraction] = useState({ hovered: false, selected: false });
+  const [accessPending, setAccessPending] = useState(false);
   const registration = useRef<ReturnType<typeof registerVersionTarget> | null>(null);
   const parentInspection = useVersionInspection();
   const active = interaction.hovered || interaction.selected;
   const previousVersion = useRef(version);
+  const hiddenPageBlock = useRef(muted);
+  useLayoutEffect(() => { hiddenPageBlock.current = muted; }, [muted]);
 
   useLayoutEffect(() => {
     const target = registerVersionTarget({
       start: start.current!,
+      onAccessPending: setAccessPending,
+      isHiddenPageBlock: () => hiddenPageBlock.current,
       contains(node) {
         let root = start.current?.nextElementSibling;
         while (root && root !== end.current) {
@@ -39,6 +44,23 @@ export function VersionControlOverlay({ children, control, version }: { children
     registration.current = target;
     return () => { target.dispose(); registration.current = null; };
   }, []);
+
+  useLayoutEffect(() => {
+    onSelectionChange?.(interaction.selected || accessPending);
+  }, [interaction.selected, accessPending, onSelectionChange]);
+
+  useLayoutEffect(() => {
+    if (!muted) return;
+    const roots: Element[] = [];
+    let node = start.current?.nextElementSibling;
+    while (node && node !== end.current) {
+      for (const root of componentLayoutRoots(node)) {
+        if (!root.hasAttribute('hidden')) { root.setAttribute('data-page-hidden-preview', 'true'); roots.push(root); }
+      }
+      node = node.nextElementSibling;
+    }
+    return () => roots.forEach(root => root.removeAttribute('data-page-hidden-preview'));
+  }, [muted, version]);
 
   useLayoutEffect(() => {
     if (previousVersion.current === version) return;

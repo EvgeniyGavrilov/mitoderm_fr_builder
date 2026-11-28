@@ -27,9 +27,11 @@ function setup() {
   return { row, close, view };
 }
 
-it("moves the panel from its label, ignores other pointers and stops on release", () => {
+it("moves the panel from its body, keeps labels clickable, ignores other pointers and stops on release", () => {
   const { row } = setup();
   fireEvent.pointerDown(row.querySelector("label")!, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
+  expect(row.setPointerCapture).not.toHaveBeenCalled();
+  fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
   expect(row.setPointerCapture).toHaveBeenCalledWith(1);
   fireEvent.pointerMove(row, { pointerId: 2, clientX: 300, clientY: 200 });
   expect(row.style.transform).toBe("translate(0px, 0px)");

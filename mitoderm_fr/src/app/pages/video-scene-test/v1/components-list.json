@@ -42,6 +42,10 @@
           "selector": "[id=\"root\"] [data-scene-node~=\"node-2qnl9w3qdxdf0\"]"
         }
       ]
+    },
+    "sceneReadiness": {
+      "componentId": "TestAnimationComponent",
+      "version": "v1"
     }
   },
   {
@@ -57,6 +61,12 @@
     "label": "Новая секция",
     "props": {},
     "version": "v1"
+  },
+  {
+    "componentId": "component_ed3c35da867f62e0aedccf55d520301f",
+    "key": "component_ed3c35da867f62e0aedccf55d520301f",
+    "label": "Новая секция",
+    "props": {}
   },
   {
     "componentId": "component_cef287e1dd2a940ba093996c14893a2e",

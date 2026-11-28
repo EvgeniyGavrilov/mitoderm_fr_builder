@@ -5,10 +5,38 @@ import { MemoryRouter, createMemoryRouter, RouterProvider, Outlet } from "react-
 import { transferableAbortController } from "node:util";
 import definitions from "./routes.json";
 import { RoutingMap, RoutingMapLauncher } from "./RoutingMap";
+import { PageBlock } from "@app/versioning/PageBlock";
 
 const auth = vi.hoisted(() => ({ authenticated: true }));
 vi.mock("@app/auth/useEditorAuthenticated", () => ({ useEditorAuthenticated: () => auth.authenticated }));
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); auth.authenticated = true; });
+
+it("synchronizes hidden-block visibility between quick access and the routing panel without Ctrl", async () => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("MODE", "versions");
+  const user = userEvent.setup();
+  render(<MemoryRouter>
+    <PageBlock sourceFile="src/app/pages/Test/v1/components-list.json" blockKey="hidden" hidden>
+      <section>Hidden route block</section>
+    </PageBlock>
+    <RoutingMap />
+  </MemoryRouter>);
+  const quick = screen.getByRole("checkbox", { name: "Показать скрытые блоки" });
+  expect(quick).not.toBeChecked();
+  expect(screen.queryByText("Hidden route block")).not.toBeInTheDocument();
+  await user.click(quick);
+  expect(screen.getByText("Hidden route block")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Открыть карту страниц" }));
+  const panel = within(screen.getByRole("dialog", { name: "Карта роутинга" }))
+    .getByRole("checkbox", { name: "Показать скрытые блоки" });
+  expect(panel).toBeChecked();
+  await user.click(panel);
+  expect(quick).not.toBeChecked();
+  expect(screen.queryByText("Hidden route block")).not.toBeInTheDocument();
+  fireEvent.keyDown(window, { key: "Control", ctrlKey: true });
+  expect(screen.queryByText("Hidden route block")).not.toBeInTheDocument();
+  fireEvent.keyUp(window, { key: "Control" });
+});
 
 it("offers an empty creator at every expandable level and focuses it from the plus button", async () => {
   const user = userEvent.setup(); const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);

@@ -90,7 +90,7 @@ React, ReactDOM и Three логично рассматривать как peer d
 - `video/sectionFrame.ts` использует `leaseComponentZone` из того же модуля;
 - `sceneFile.ts` использует `editorFetch` из `../auth/api`;
 - `video/media.ts` использует `editorFetch` из `../../auth/api`;
-- `SceneGenerationButton.tsx` использует каталог `../components/registry`;
+- `SceneGenerationButton.tsx` использует `sceneGenerationRequest` из `sceneDocument`;
 - `SceneGenerationButton.tsx` использует тип `AgentOpenContext` из agent-контекста.
 
 Тесты дополнительно зависят от:

@@ -21,7 +21,7 @@ export function ComponentDelete({componentId,onDeleted}:{componentId:string;onDe
   finally{pending.current=false;setBusy(false);}
  }
  return <div style={{cursor:"default",maxWidth:320}}>
-  {!confirm?<button type="button" className="focus-ring" aria-label="Удалить компонент" title="Удалить компонент" onClick={()=>setConfirm(true)}><Trash2 size={18} aria-hidden="true"/></button>:
+  {!confirm?<button type="button" className="focus-ring" aria-label="Удалить компонент везде" title="Удалить компонент везде" onClick={()=>setConfirm(true)}><Trash2 size={18} aria-hidden="true"/><span>Удалить везде</span></button>:
    <div role="group" aria-label="Подтверждение удаления">
     <p>Удалить {componentId}, все его версии и все вхождения на страницах?</p>
     <button type="button" className="focus-ring" aria-label={`Подтвердить удаление ${componentId}`} disabled={busy} onClick={()=>void remove()}>{busy?"Удаляем…":"Удалить"}</button>

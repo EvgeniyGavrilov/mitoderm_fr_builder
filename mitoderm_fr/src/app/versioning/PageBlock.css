@@ -1,0 +1,19 @@
+/* Apply to implementation roots, never to the zones leased by video scrolling. */
+[data-page-hidden-preview="true"] {
+  opacity: 0.4 !important;
+}
+
+.page-placement-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 22rem;
+  cursor: default;
+}
+
+.page-placement-visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}

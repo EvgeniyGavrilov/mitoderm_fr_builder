@@ -258,7 +258,7 @@ export function createWelcomeGlass() {
       sceneUniforms.uKeyCone.value.set(Math.cos(light.angle), Math.cos(light.angle * (1 - light.penumbra)));
     },
     setTextLight(input: TextLightSettings) {
-      const next = normalizeTextLight(input);
+      const next = normalizeTextLight({ ...input, letterCase: input.letterCase ?? settings.letterCase });
       const caseChanged = next.letterCase !== settings.letterCase;
       settings = next;
       if (caseChanged) buildLetters();

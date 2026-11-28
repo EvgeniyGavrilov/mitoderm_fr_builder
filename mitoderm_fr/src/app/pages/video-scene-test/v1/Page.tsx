@@ -1,4 +1,6 @@
-import { Fragment, createElement } from "react";
+import { PageBlock } from "@app/versioning/PageBlock";
+import { useSceneReady, type SceneReadinessSource } from "@app/scene-animation/sceneReadiness";
+import { createElement } from "react";
 import identity from "../identity.json";
 import blocks from "./components-list.json";
 import { componentRegistry } from "@app/components/registry";
@@ -10,6 +12,7 @@ type Block = {
   componentId: string;
   label: string;
   props: Record<string, unknown>;
+  sceneReadiness?: SceneReadinessSource;
   hidden?: boolean;
   version?: string;
 };
@@ -17,17 +20,22 @@ const pageBlocks: readonly Block[] = blocks;
 // При создании v2 изменить версию в этом пути вместе с регистрацией index.ts.
 const sourceFile = `src/app/pages/${identity.id}/v1/components-list.json`;
 
+function ConfiguredBlock({ block }: { block: Block }) {
+  const pageIsReady = useSceneReady(block.sceneReadiness);
+  const Component = componentRegistry[block.componentId];
+  return Component ? createElement(Component, {
+    ...block.props, ...(block.sceneReadiness ? { pageIsReady } : {}),
+    __placement: { sourceFile, blockKey: block.key, componentId: block.componentId, version: block.version },
+  }) : null;
+}
+
 export function Page() {
   // До наполнения страницы используется общий title; собственные метаданные добавляет AI.
   useDocumentMeta("");
 
-  const renderBlock = (block: Block, index: number) => block.hidden === true ? null : (
-    <Fragment key={block.key}>
-      {(() => {
-        const Component = componentRegistry[block.componentId];
-        // JSON может обновиться на один HMR-цикл раньше нового модуля.
-        return Component ? createElement(Component, { ...block.props, __placement: { sourceFile, blockKey: block.key, componentId: block.componentId, version: block.version } }) : null;
-      })()}
+  const renderBlock = (block: Block, index: number) => (
+    <PageBlock key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
+      <ConfiguredBlock block={block} />
       <ComponentBuilder
         sourceFile={sourceFile}
         collection="pageBlocks"
@@ -35,7 +43,7 @@ export function Page() {
         before={pageBlocks[index + 1]?.key}
         rules={COMPONENT_BUILDER_RULES}
       />
-    </Fragment>
+    </PageBlock>
   );
 
   return (

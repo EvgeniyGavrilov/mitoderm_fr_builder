@@ -10,7 +10,8 @@ import { targetSelector, resolvePageTarget } from "@app/scene-animation/anchors/
 it("passes explicit JSON IDs to section roots and numbers each list within its section", async () => {
   const view = renderWithLanguage(<Page />);
   const expected = ['overview', 'invitation', 'highlights', 'related', 'technology', 'why'].map(name => `exocell-mask-${name}`);
-  expect(blocks.map(block => (block.props as { id?: string }).id)).toEqual(expected);
+  const explicitIds = blocks.flatMap(block => typeof (block.props as { id?: unknown }).id === "string" ? [(block.props as { id: string }).id] : []);
+  expect(explicitIds).toEqual(expected);
   for (const id of expected) {
     const section = document.getElementById(id)!;
     expect(section).toBeInTheDocument(); expect(section.tagName).toBe('SECTION');

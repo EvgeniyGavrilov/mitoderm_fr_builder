@@ -5,7 +5,7 @@ import { reloadRouteAssignments } from "@app/routing/assignments";
 import { placementScope } from "@app/versioning/ComponentPlacement";
 import { setComponentVersion } from "@app/versioning/versions";
 import { copyVersionAction } from "./versionAction";
-import {ChatSection,ChatSections} from "./ChatSection";
+import {ChatSection,ChatSections,ChatSectionNavigation} from "./ChatSection";
 import type { FigmaSource } from "./figmaSources";
 import { MessageEditor, expandMessageKeys, missingSourceKeys, type Suggestion } from "./MessageEditor";
 import {openImage} from "./openImage";
@@ -14,10 +14,11 @@ import { FigmaPanel } from "./FigmaPanel";
 import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin, type SavedCodexAccount } from "./AccountControls";
+import { SCENE_3D_CHIP, SCENE_3D_INSTRUCTIONS } from "./sceneContext";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Send, Square, X } from "lucide-react";
+import { Bot, Send, Square, X, Activity, MessageSquare } from "lucide-react";
 import "./AgentChat.css";
 
 type Approval = { id: string; method: string; details: unknown };
@@ -110,7 +111,7 @@ export function AgentChat() {
       if (detail?.builder) {
         setDraft(buildComponentPrompt(detail.builder));
       } else if (detail?.sceneGeneration) {
-        setDraft('Создай самостоятельную 3D-сцену в выбранном компоненте. Сначала прочитай src/app/scene-animation/OBJECT_STANDARD.md. Целевой файл указан в sceneGeneration.targetFile. Если указан sceneGeneration.reference, используй его HTML как образец, но не изменяй компонент-источник. Подключи Three.js и редактор анимаций непосредственно в целевом компоненте. Не добавляй переключатели HTML/3D, меню ревизий сцены и скрытые копии HTML. Требования к сцене: ');
+        setDraft(`[${SCENE_3D_CHIP.id}] Требования к сцене: `);
       } else if (detail?.sceneObject) {
         setDraft('Измени выбранный 3D-объект из sceneObject. Сначала прочитай src/app/scene-animation/OBJECT_STANDARD.md. Сохрани стабильный objectId и существующие анимации. Требуемые изменения: ');
       } else if (openedContext.current !== contextKey) {
@@ -157,6 +158,12 @@ export function AgentChat() {
           awaitingPublication.current = result.context.preparedVersion?.operationId ?? copyOperation.current ?? awaitingPublication.current;
           // Меняем цель чата сразу, но сцену/назначение — только после публикации.
           setContext(result.context);
+        } else if (context?.sceneGeneration) {
+          setContext(current => {
+            if (current !== context) return current;
+            const { sceneGeneration: _sent, ...remaining } = current;
+            return remaining;
+          });
         }
         copyOperation.current = null;
       copyVersionLabel.current = null;
@@ -180,7 +187,7 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo(()=>[...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
+  const suggestions=useMemo<Suggestion[]>(()=>[...(context?.sceneGeneration ? [SCENE_3D_CHIP] : []),...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
@@ -199,7 +206,8 @@ export function AgentChat() {
   }
   function submitDraft() {
     try {
-      const text = expandMessageKeys(draft, textSuggestions);
+      const sceneSuggestions = context?.sceneGeneration ? [{ id: SCENE_3D_CHIP.id, label: SCENE_3D_INSTRUCTIONS }] : [];
+      const text = expandMessageKeys(draft, [...textSuggestions, ...sceneSuggestions]);
       if (text.includes("[copy_version]") && !copyOperation.current) {
         copyOperation.current = crypto.randomUUID();
         copyVersionLabel.current = nextVersion;
@@ -213,7 +221,6 @@ export function AgentChat() {
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
   return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
-    <p className="agent-note">Локальный агент читает и меняет файлы frontend. Изменения появятся в предпросмотре Vite.</p>
     {context?.preparedVersion && <p role="status" className="agent-note">Черновик {context.version}: следующие сообщения дополняют эту версию.</p>}
     {offline && <p role="alert">Go-сервисы недоступны. Запустите <code>make -C mitoderm_fr_sr dev</code> из корня проекта.</p>}
     {nextVersionError && !nextVersion && <p role="status">Не удалось загрузить chip новой версии: {nextVersionError}</p>}
@@ -224,8 +231,8 @@ export function AgentChat() {
       <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
       {context && <RequestContext context={context} onChange={setContextDraft} />}
       {context && <AgentContextWorkspace context={context} />}
-      {state.activities.length > 0 && <ChatSection sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
-      <ChatSection title="Чат" className="agent-history-section">
+      {state.activities.length > 0 && <ChatSection icon={Activity} order={5} sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
+      <ChatSection icon={MessageSquare} order={6} title="Чат" className="agent-history-section">
         <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {
           const node = transcript.current!; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60;
         }}>
@@ -241,5 +248,6 @@ export function AgentChat() {
         </form>
       </ChatSection>
     </div>
+    <ChatSectionNavigation />
   </aside></ChatSections>;
 }

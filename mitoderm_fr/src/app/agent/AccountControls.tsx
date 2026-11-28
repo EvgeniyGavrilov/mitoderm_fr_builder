@@ -1,3 +1,4 @@
+import { UserRound as SectionIcon } from "lucide-react";
 import {ChatSection} from "./ChatSection";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Plus, Check } from "lucide-react";
@@ -85,7 +86,7 @@ export function AccountControls({ account, login, disabled, run, accounts, activ
   async function logout() {
     if (await run("logout")) closePopup();
   }
-  return <ChatSection title="Аккаунт OpenAI" defaultOpen className="agent-account-section"
+  return <ChatSection icon={SectionIcon} order={2} title="Аккаунт OpenAI" defaultOpen className="agent-account-section"
     collapsedHeader={active ? <AccountAvatar entry={active} label={`Активный аккаунт: ${active.account.email || active.account.type}`}/> : undefined}>
     <div className="agent-connect agent-accounts">
       {available.length>0 && <div className="agent-account-grid" role="group" aria-label="Добавленные аккаунты OpenAI">

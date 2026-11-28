@@ -1,4 +1,5 @@
-import { Fragment, createElement, useId, useState } from "react";
+import { PageBlock } from "@app/versioning/PageBlock";
+import { createElement, useId, useState } from "react";
 import { Navigate } from "react-router";
 import { products, productLines } from "@data/products";
 import { useLang } from "@i18n/i18n";
@@ -6,7 +7,7 @@ import { useDocumentMeta } from "@hooks/useDocumentMeta";
 import { componentRegistry } from "@app/components/registry";
 import { ComponentBuilder, COMPONENT_BUILDER_RULES } from "@app/versioning/ComponentBuilder";
 import { EditableText } from "@app/versioning/EditableText";
-import { tabs, navigationLabel } from "./Page.dict";
+import { tabs, navigationLabel } from "./Page.tabs";
 import "./Page.css";
 import identity from "../identity.json";
 import blocks from "./components-list.json";
@@ -80,8 +81,8 @@ export function Page() {
         </div>
       </div>
       <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${activeTab}`} tabIndex={0}>
-      {pageBlocks.map((block, index) => block.hidden === true || (block.tabId && block.tabId !== activeTab) ? null : (
-        <Fragment key={block.key}>
+      {pageBlocks.map((block, index) => (block.tabId && block.tabId !== activeTab) ? null : (
+        <PageBlock key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
           {(() => {
             const Component = componentRegistry[block.componentId];
             // Во время HMR JSON может обновиться раньше нового модуля.
@@ -104,7 +105,7 @@ export function Page() {
             }}
             rules={COMPONENT_BUILDER_RULES}
           />
-        </Fragment>
+        </PageBlock>
       ))}
       </div>
     </div>

@@ -19,7 +19,7 @@ beforeEach(() => {
     const element = create(tag, options);
     if (tag === 'video') {
       const video = element as HTMLVideoElement; videos.push(video);
-      Object.defineProperties(video, { readyState: { value: 2 }, duration: { value: 10 }, seeking: { writable: true, value: false } });
+      Object.defineProperties(video, { readyState: { configurable: true, value: 2 }, duration: { value: 10 }, seeking: { writable: true, value: false } });
     }
     return element;
   });
@@ -30,10 +30,10 @@ beforeEach(() => {
 });
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function tick(now = 0) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
-function setup() {
+function setup(initialReadyState = 2) {
   const scene = new THREE.Scene(), cube = new THREE.Mesh(); scene.add(cube); const wake = vi.fn(), runtime = createVideoRuntime(scene, wake);
   const config = createVideo('/video.mp4', 'Video', 10); config.anchors[0].selector = '#start'; config.anchors[1].selector = '#end';
-  runtime.set(config); tick(); return { runtime, scene, cube, config, video: videos[0], wake };
+  runtime.set(config); Object.defineProperty(videos[0], 'readyState', { value: initialReadyState }); tick(); return { runtime, scene, cube, config, video: videos[0], wake };
 }
 
 it.each([0, 160])('uses one scroll clock while decoding is delayed (text smoothing=%i)', contentSmoothingMs => {
@@ -529,4 +529,57 @@ it('reloads a replaced source when the URL is unchanged but its duration changes
     expect(videos[0].hasAttribute('src')).toBe(false);
     expect(runtime.get()!.anchors).toEqual(config.anchors);
   } finally { runtime.dispose(); }
+});
+
+it('requires a decoded video and valid layout before reporting ready for navigation', () => {
+  const { runtime, config, video } = setup();
+  try {
+    expect(runtime.status().ready).toBe(true);
+    runtime.enable(false); expect(runtime.status().ready).toBe(false);
+    runtime.enable(true); tick(); expect(runtime.status().ready).toBe(true);
+    runtime.set({ ...config, anchors: [{ ...config.anchors[0], selector: '#missing' }, config.anchors[1]] });
+    tick(); expect(runtime.status().ready).toBe(false);
+    runtime.set(config); tick(); expect(runtime.status().ready).toBe(true);
+    video.dispatchEvent(new Event('error')); expect(runtime.status().ready).toBe(false);
+  } finally { runtime.dispose(); }
+  expect(runtime.status().ready).toBe(false);
+});
+
+it('does not enable navigation on metadata alone; readiness follows first decoded frame and replacement', () => {
+  const { runtime, video, config } = setup(1);
+  try {
+    Object.defineProperty(video, 'readyState', { value: 1 });
+    video.dispatchEvent(new Event('loadedmetadata')); tick();
+    expect(runtime.status().ready).toBe(false);
+    Object.defineProperty(video, 'readyState', { value: 2 });
+    video.dispatchEvent(new Event('loadeddata'));
+    expect(runtime.status().ready).toBe(true);
+    runtime.set({ ...config, src: '/replacement.mp4' });
+    expect(runtime.status().ready).toBe(false);
+    Object.defineProperty(videos.at(-1)!, 'readyState', { value: 0 }); tick();
+    expect(runtime.status().ready).toBe(false);
+  } finally { runtime.dispose(); }
+});
+
+it('keeps page readiness stable during slow seeks and routine layout refreshes', () => {
+  const { runtime, video } = setup();
+  const reported: boolean[] = [];
+  const unsubscribe = runtime.subscribe(() => reported.push(runtime.status().ready));
+  try {
+    for (const position of [10, 20, 30, 20, 10]) {
+      Object.defineProperty(video, 'readyState', { value: 1 });
+      video.seeking = true;
+      scroll = position; window.dispatchEvent(new Event('scroll')); tick(position * 100);
+      expect(runtime.status().ready).toBe(true);
+      Object.defineProperty(video, 'readyState', { value: 2 }); video.seeking = false;
+      video.currentTime = runtime.status().target; video.dispatchEvent(new Event('seeked'));
+      window.dispatchEvent(new Event('resize'));
+      // A decoder notification may arrive before the scheduled layout refresh.
+      video.dispatchEvent(new Event('seeked')); tick(position * 100 + 16);
+    }
+    expect(reported.length).toBeGreaterThan(0);
+    expect(reported.every(Boolean)).toBe(true);
+    video.dispatchEvent(new Event('error'));
+    expect(reported.at(-1)).toBe(false);
+  } finally { unsubscribe(); runtime.dispose(); }
 });

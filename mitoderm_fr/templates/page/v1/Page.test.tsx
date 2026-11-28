@@ -11,7 +11,9 @@ it("starts with an empty list and renders through the public v1 wrapper", () => 
   const view = renderWithLanguage(<Page />);
   expect(sections).toEqual([]);
   expect(getVersions()).toEqual(["v1"]);
-  expect(view.target).toBeEmptyDOMElement();
+  expect(view.target).toHaveTextContent(/^$/);
+  expect(view.target.querySelector("section")).not.toBeInTheDocument();
+  expect(view.target.querySelector("[data-component-content-zone]")).toHaveStyle({ display: "contents" });
   expect(document.title).toBe("Mitoderm — Where Science Meets Beauty");
 });
 

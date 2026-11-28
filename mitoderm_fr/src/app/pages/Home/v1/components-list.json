@@ -18,6 +18,7 @@
   },
   {
     "componentId": "MyNewComponent1",
+    "hidden": true,
     "key": "MyNewComponent1",
     "label": "Новая секция",
     "props": {},
@@ -30,12 +31,6 @@
     "props": {}
   },
   {
-    "componentId": "component_b0ac82edf03b71e0226b284f2194a1c9",
-    "key": "component_b0ac82edf03b71e0226b284f2194a1c9",
-    "label": "Новая секция",
-    "props": {}
-  },
-  {
     "componentId": "ProductCategories",
     "key": "categories",
     "label": "Product categories",
@@ -43,6 +38,7 @@
   },
   {
     "componentId": "TechExplainer",
+    "hidden": true,
     "key": "tech",
     "label": "Tech explainer",
     "props": {
@@ -64,6 +60,7 @@
   {
     "componentId": "ProductShowcase",
     "dataSource": "products",
+    "hidden": true,
     "key": "showcase",
     "label": "Product showcase",
     "props": {}
@@ -84,6 +81,7 @@
     "componentId": "CTA",
     "key": "cta",
     "label": "CTA",
-    "props": {}
+    "props": {},
+    "version": "v1"
   }
 ]

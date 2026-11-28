@@ -57,8 +57,7 @@ export function Component() {
     } finally { if (saveRequest.current === controller) saveRequest.current = null; }
   }
 
-  // Diagnostic: the DOM form is hidden; do not focus its fields.
-  // useEffect(() => { if (ready) firstField.current?.focus({ preventScroll: true }); }, [ready]);
+  useEffect(() => { if (ready) firstField.current?.focus({ preventScroll: true }); }, [ready]);
   return (
     <section className="mito-envelope mito-envelope--v36 mito-envelope--v17 mito-envelope--v18 mito-envelope--v19 mito-envelope--v23" data-open={opened} aria-label="MITODERM">
       <div className="mito-envelope__light-editors">
@@ -70,7 +69,7 @@ export function Component() {
       <div className="mito-envelope__stage" ref={stage}>
         {!webgl && !ready && <div className="mito-envelope__fallback" aria-hidden="true"><span>MITODERM</span></div>}
         {!opened && <EditableText as="button" type="button" className="mito-envelope__trigger" onClick={() => setOpened(true)} translationKey="SpecialistsInvitation.open" />}
-        <div className="mito-envelope__card" ref={formCard} data-visible={false /* ready — temporarily disabled for lighting diagnosis */} aria-hidden={true} inert={true}>
+        <div className="mito-envelope__card" ref={formCard} data-visible={ready} aria-hidden={!ready} inert={!ready}>
           <span className="mito-envelope__brand">MITODERM</span>
           <EditableText as="h2" translationKey="SpecialistsInvitation.title" />
           <form onSubmit={(event) => event.preventDefault()}>

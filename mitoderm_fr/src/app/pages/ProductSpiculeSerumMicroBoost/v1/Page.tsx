@@ -1,4 +1,5 @@
-import { Fragment, createElement } from "react";
+import { PageBlock } from "@app/versioning/PageBlock";
+import { createElement } from "react";
 import { Navigate } from "react-router";
 import { products, productLines } from "@data/products";
 import { useLang } from "@i18n/i18n";
@@ -38,8 +39,8 @@ export function Page() {
 
   return (
     <div style={{ backgroundColor: "var(--mito-ink)" }}>
-      {pageBlocks.map((block, index) => block.hidden === true ? null : (
-        <Fragment key={block.key}>
+      {pageBlocks.map((block, index) => (
+        <PageBlock key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
           {(() => {
             const Component = componentRegistry[block.componentId];
             // Во время HMR JSON может обновиться раньше нового модуля.
@@ -62,7 +63,7 @@ export function Page() {
             }}
             rules={COMPONENT_BUILDER_RULES}
           />
-        </Fragment>
+        </PageBlock>
       ))}
     </div>
   );

@@ -8,6 +8,7 @@ import { readVersions } from "@app/versioning/versions";
 beforeEach(async () => {
   localStorage.setItem(TOKEN_KEY, "jwt-for-test");
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ canEdit: true }))));
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 400, left: 0, right: 800, width: 800, height: 300 } as DOMRect);
   await checkEditPermission();
 });
 

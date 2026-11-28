@@ -8,11 +8,13 @@ import { buildRouteTree, type RouteDefinition } from "./model";
 import "./RoutingMap.css";
 import { RouteBranch } from "./RouteBranch";
 import { readVersions, useVersionSnapshot } from "@app/versioning/versions";
+import { setHiddenPageBlocksVisible, useHiddenPageBlocksVisible } from "@app/versioning/pageVisibility";
 
 export function RoutingMap({ activeRouteId }: { activeRouteId?: string }) {
   const snapshot = useVersionSnapshot();
   const versions = readVersions(snapshot);
   const [open, setOpen] = useState(false);
+  const hiddenBlocksVisible = useHiddenPageBlocksVisible();
   const routes = useRouteDefinitions();
   const setRoutes = acceptRouteAssignments;
 
@@ -21,9 +23,15 @@ export function RoutingMap({ activeRouteId }: { activeRouteId?: string }) {
   function saved(next: RouteDefinition[]) { setRoutes(next); setEditingId(null); }
   return (
     <Dialog.Root open={open} onOpenChange={next => { setOpen(next); if (!next) setEditingId(null); }}>
-      <Dialog.Trigger className="routing-map-launcher focus-ring" aria-label="Открыть карту страниц" title="Карта страниц">
-        <FolderTree size={21} aria-hidden="true" />
-      </Dialog.Trigger>
+      <div className="routing-map-quick-access">
+        <label className="routing-map-visibility routing-map-visibility-quick">
+          <input type="checkbox" checked={hiddenBlocksVisible} onChange={event => setHiddenPageBlocksVisible(event.currentTarget.checked)} />
+          <span>Показать скрытые блоки</span>
+        </label>
+        <Dialog.Trigger className="routing-map-launcher focus-ring" aria-label="Открыть карту страниц" title="Карта страниц">
+          <FolderTree size={21} aria-hidden="true" />
+        </Dialog.Trigger>
+      </div>
       <Dialog.Portal>
         <Dialog.Overlay className="routing-map-backdrop" onPointerDown={event => {
           if (event.target === event.currentTarget) setOpen(false);
@@ -45,6 +53,10 @@ export function RoutingMap({ activeRouteId }: { activeRouteId?: string }) {
             </div>
             <Dialog.Close className="routing-map-close focus-ring" aria-label="Закрыть карту страниц"><X size={20} /></Dialog.Close>
           </header>
+          <label className="routing-map-visibility routing-map-visibility-panel">
+            <input type="checkbox" checked={hiddenBlocksVisible} onChange={event => setHiddenPageBlocksVisible(event.currentTarget.checked)} />
+            <span>Показать скрытые блоки</span>
+          </label>
           <nav className="routing-map-scroll" aria-label="Иерархия страниц">
             <RouteBranch nodes={tree} activeRouteId={activeRouteId} onNavigate={() => setOpen(false)}
               versions={versions} editingId={editingId} onEdit={setEditingId} onLoaded={setRoutes} onSaved={saved} />

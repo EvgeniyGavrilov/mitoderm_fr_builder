@@ -2,14 +2,14 @@ import { expect, it } from 'vitest';
 import { parseComponentScene, readSceneDefinition, sceneGenerationRequest } from './sceneDocument';
 import { createRequestContext } from '../agent/RequestContext';
 
-it('uses the selected component and reads legacy scenes without HTML state', () => {
-  const revision = { id: 's2', name: 'Second', objects: [] };
-  const legacy = { version: 1, defaultMode: 'html', activeRevision: 's2', revisions: [{ ...revision, htmlVersion: 'v1', htmlFingerprint: 'old' }] };
+it('uses the selected component and preserves legacy scene metadata', () => {
+  const revision = { id: 's2', name: 'Second', objects: [], htmlVersion: 'v1', htmlFingerprint: 'old' };
+  const legacy = { version: 1, defaultMode: 'html', activeRevision: 's2', revisions: [revision] };
   const document = parseComponentScene(legacy);
-  expect(sceneGenerationRequest('Example', 'v2')).toEqual({ targetFile: 'src/app/components/Example/v2/Component.tsx', sceneFile: 'src/app/components/Example/v2/scene.json', standard: 'src/app/scene-animation/OBJECT_STANDARD.md' });
+  expect(sceneGenerationRequest('Example', 'v2')).toEqual({ targetFile: 'src/app/components/Example/v2/Component.tsx', sceneFile: 'src/app/components/Example/v2/scene.json', preserveReference: true, standaloneComponent: true, standard: 'src/app/scene-animation/OBJECT_STANDARD.md' });
   expect(readSceneDefinition(document)).toEqual(revision);
-  expect(document).not.toHaveProperty('defaultMode');
-  expect(readSceneDefinition({ version: 2, objects: [] })).not.toHaveProperty('htmlVersion');
+  expect(document).toHaveProperty('defaultMode', 'html');
+  expect(readSceneDefinition({ version: 2, objects: [] })).toMatchObject({ id: 'scene', htmlVersion: 'v1', objects: [] });
   expect(() => sceneGenerationRequest('../Example', 'v2')).toThrow();
   expect(() => parseComponentScene({ ...document, activeRevision: 's3' })).toThrow();
   expect(() => parseComponentScene({ ...document, revisions: [revision, revision] })).toThrow();

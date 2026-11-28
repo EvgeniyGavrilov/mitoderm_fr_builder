@@ -1,3 +1,4 @@
+import { Images as SectionIcon } from "lucide-react";
 import {useEffect,useState} from "react";
 import {Image as ImageIcon,Plus} from "lucide-react";
 import {ChatSection} from "./ChatSection";
@@ -42,7 +43,7 @@ export function ImagesPanel({sources,request,onSource,onDelete,disabled}:{source
   try{const value=await request("images/delete",{id:selected.id});if(!value.ok)throw new Error("Удаление не подтверждено");onDelete(selected.id);setSelected(null);setConfirm(false);}
   catch(reason){setError(reason instanceof Error?reason.message:String(reason));}finally{setPending(false);}
  }
- return <ChatSection title="Изображения" className="agent-figma-panel agent-images-panel">
+ return <ChatSection icon={SectionIcon} order={1} title="Изображения" className="agent-figma-panel agent-images-panel">
   <div className="agent-account-grid agent-figma-source-grid" role="group" aria-label="Сохранённые изображения">
    {sources.map(source=><button type="button" className="agent-account-tile" key={source.id} title={source.name} aria-label={`Изображение: ${source.name}`} onContextMenu={event=>{event.preventDefault();void openImage(source.id);}} aria-pressed={selected?.id===source.id} disabled={pending} onClick={()=>{setSelected(source);setCreating(false);setConfirm(false);setError("");}}><ImageIcon size={16}/><span className="agent-figma-source-name">{source.name}</span></button>)}
    <button type="button" className="agent-account-tile" aria-label="Новое изображение" aria-pressed={creating} disabled={disabled||pending} onClick={create}><Plus size={16}/></button>

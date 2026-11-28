@@ -767,7 +767,7 @@
             "time": 32
           }
         ],
-        "contentMode": "switch",
+        "contentMode": "continuous",
         "contentSmoothingMs": 160,
         "duration": 36.377686,
         "enabled": true,

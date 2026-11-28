@@ -8,7 +8,7 @@ export function normalizeTextLight(settings: TextLightSettings): Required<TextLi
     glow: clamp(settings.glow, 0, 2, DEFAULT_TEXT_LIGHT.glow),
     diffusion: clamp(settings.diffusion, .008, .12, DEFAULT_TEXT_LIGHT.diffusion),
     distortion: clamp(settings.distortion ?? DEFAULT_TEXT_LIGHT.distortion, 0, 4, DEFAULT_TEXT_LIGHT.distortion),
-    letterCase: settings.letterCase === "upper" || settings.letterCase === "title" ? settings.letterCase : "lower",
+    letterCase: settings.letterCase === "upper" || settings.letterCase === "lower" || settings.letterCase === "title" ? settings.letterCase : DEFAULT_TEXT_LIGHT.letterCase,
     fontSize: clamp(settings.fontSize ?? 100, 50, 150, 100),
     positionX: clamp(settings.positionX ?? 0, -5, 5, 0),
     positionY: clamp(settings.positionY ?? 0, -3, 8, 0),

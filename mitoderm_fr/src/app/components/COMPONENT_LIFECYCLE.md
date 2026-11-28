@@ -34,6 +34,11 @@ ID, ключ экземпляра в списке и label — разные су
   Это не простое переименование UI-подписи. Старые имена файлов/экспортов сохраняются.
 - DELETE /ui-builder/components/delete: удаляет всю сущность, её регистрацию и ссылки
   в списках. Прямые ссылки из другого кода блокируют удаление; их нельзя вырезать молча.
+- PATCH /ui-builder/components/placements: сохраняет hidden только конкретной записи
+  списка страницы; DELETE по этому адресу удаляет только эту запись. Оба запроса
+  содержат componentId, placement (sourceFile/blockKey/expectedVersion), expectedHidden;
+  PATCH дополнительно передаёт hidden. Проверки конфликта и запись принадлежат Go.
+  Эти действия не меняют файлы компонента и остальные страницы.
 - POST /ui-builder/components/versions/prepare с componentId/sourceVersion готовит
   копию следующей свободной версии. Контекст копируется с prompts, а componentId,
   version, componentPath и guidelinePath обновляются Go. Отсутствующий контекст

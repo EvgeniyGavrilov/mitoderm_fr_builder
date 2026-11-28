@@ -1,10 +1,17 @@
-.routing-map-launcher {
+.routing-map-quick-access {
   position: fixed;
   inset-inline-start: 24px;
   bottom: 24px;
   z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 48px);
+}
+.routing-map-launcher {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
   border: 1px solid var(--mito-gold-faint);
@@ -12,6 +19,38 @@
   color: var(--mito-gold);
   background: var(--mito-black);
   cursor: pointer;
+}
+.routing-map-visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mito-cream);
+  font: .8rem/1.4 var(--font-body);
+  cursor: pointer;
+}
+.routing-map-visibility input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--mito-gold);
+  cursor: pointer;
+}
+.routing-map-visibility input:focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 3px; }
+.routing-map-visibility-quick {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mito-gold-faint);
+  border-radius: 12px;
+  background: var(--mito-black);
+  white-space: nowrap;
+}
+.routing-map-visibility-panel { align-self: flex-start; flex-shrink: 0; margin: 16px 24px 0; }
+@media (max-width: 640px) {
+  .routing-map-quick-access { inset-inline-start: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
+  .routing-map-visibility-quick { padding: 0 10px; font-size: .75rem; }
+  .routing-map-visibility-panel { margin: 12px 16px 0; }
 }
 .routing-map-backdrop {
   position: fixed;

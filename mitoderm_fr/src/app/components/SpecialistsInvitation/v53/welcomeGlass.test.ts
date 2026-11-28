@@ -3,9 +3,11 @@ import { expect, it, vi } from "vitest";
 import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
 import rubik from "./assets/welcome-rubik.json";
 import { createWelcomeGlass } from "./welcomeGlass";
+import { DEFAULT_TEXT_LIGHT } from "./textLightSettings";
 
 it("uses actual Rubik outlines with natural lowercase heights, baseline and shallow depth", () => {
   const artwork = createWelcomeGlass();
+  artwork.setTextLight({ ...DEFAULT_TEXT_LIGHT, letterCase: "lower" });
   const font = new FontLoader().parse(rubik);
   expect(artwork.group.children.map(child => child.name).join("")).toBe("welcome");
   for (const letter of artwork.group.children as THREE.Mesh<THREE.ExtrudeGeometry>[]) {
@@ -268,7 +270,7 @@ it("changes screen-space distortion without replacing the background or geometry
   letter.material.onBeforeCompile(shader, {});
   const background = shader.uniforms.uSceneTexture.value;
   const geometry = letter.geometry;
-  expect(shader.uniforms.uDistortion.value).toBe(.6);
+  expect(shader.uniforms.uDistortion.value).toBe(DEFAULT_TEXT_LIGHT.distortion);
   artwork.setTextLight({ intensity: 1, glow: .45, diffusion: .038, color: "#d8bd7e", distortion: 0 });
   expect(shader.uniforms.uDistortion.value).toBe(0);
   artwork.setTextLight({ intensity: 1, glow: .45, diffusion: .038, color: "#d8bd7e", distortion: 2 });

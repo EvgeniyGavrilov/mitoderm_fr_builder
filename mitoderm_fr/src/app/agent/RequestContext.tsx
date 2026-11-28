@@ -1,3 +1,4 @@
+import { FileText as SectionIcon } from "lucide-react";
 import project from "@app/config/project.json";
 import {ChatSection} from "./ChatSection";
 import { useEffect, useRef, useState } from "react";
@@ -100,7 +101,7 @@ export function RequestContext({ context, repository: suppliedRepository, onChan
     }catch(err){if(!controller.signal.aborted)setError(err instanceof Error ? err.message : String(err));}
     finally{if(!controller.signal.aborted)setSaving(false);}
   }
-  return <ChatSection title="Контекст запроса" className="agent-context">
+  return <ChatSection icon={SectionIcon} order={3} title="Контекст запроса" className="agent-context">
     {available ? <>
       {loading && <p role="status">Загрузка промптов…</p>}
       <PromptChips key={`${context.componentId}/${context.version}`} prompts={prompts} onChange={setPrompts} disabled={loading || saving || !snapshot}/>

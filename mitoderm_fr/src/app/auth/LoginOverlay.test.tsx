@@ -28,6 +28,7 @@ function submit() {
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 
 it("opens login without a token and selects the original block only after server permission", async () => {
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
   const fetch = vi.fn().mockResolvedValueOnce(json({ token: "jwt" })).mockResolvedValueOnce(json({ canEdit: true }));
   vi.stubGlobal("fetch", fetch);
   mount();
@@ -40,6 +41,14 @@ it("opens login without a token and selects the original block only after server
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(localStorage.getItem(TOKEN_KEY)).toBe("jwt");
   expect(new Headers(fetch.mock.calls[1][1].headers).get("Authorization")).toBe("Bearer jwt");
+  const received = log.mock.calls.find(([stage]) => String(stage).endsWith("received"));
+  const prefix = String(received?.[0]).split("]")[0] + "]";
+  expect(log).toHaveBeenCalledWith(`${prefix} login-requested`, expect.any(Object));
+  expect(log).toHaveBeenCalledWith(`${prefix} access-finished`, expect.objectContaining({ allowed: true }));
+  expect(log).toHaveBeenCalledWith(`${prefix} selected`, expect.any(Object));
+  expect(log).toHaveBeenCalledWith(`${prefix} element-under-pointer`, screen.getByText("Editable block"));
+  const metadataLogs = log.mock.calls.filter(([, details]) => !(details instanceof Node));
+  expect(JSON.stringify(metadataLogs)).not.toMatch(/jwt|test-password-123/);
 });
 
 it("checks an existing token on every Ctrl+E", async () => {

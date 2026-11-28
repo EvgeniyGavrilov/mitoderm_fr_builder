@@ -6,6 +6,8 @@ type Target = {
   start: HTMLElement;
   contains: (node: Node) => boolean;
   update: (hovered: boolean, selected: boolean) => void;
+  onAccessPending?: (pending: boolean) => void;
+  isHiddenPageBlock?: () => boolean;
 };
 const targets = new Set<Target>();
 let selected: Target | null = null;
@@ -13,6 +15,16 @@ let hovered: Target | null = null;
 let pointer: Node | null = null;
 let pointerPosition: { x: number; y: number } | null = null;
 let controlHeld = false;
+let shortcutSequence = 0;
+
+// Stable metadata snapshot alongside the separately inspectable hovered DOM element.
+function describeNode(node: EventTarget | null) {
+  return node instanceof Element ? {
+    tag: node.tagName, id: node.id,
+    editorTools: Boolean(node.closest(".version-tools-row, [data-editor-tools]")),
+    connected: node.isConnected,
+  } : null;
+}
 
 function notify() {
   // A pinned selection owns the outline. Ctrl+E can still switch to the hovered
@@ -22,10 +34,15 @@ function notify() {
 function find(node: Node | null) {
   if (!node || (node instanceof Element && node.closest(".version-tools-row, [data-editor-tools]"))) return null;
   let match: Target | null = null;
+  let hiddenPageBlock: Target | null = null;
   for (const target of targets) {
-    if (target.contains(node) && (!match || match.start.compareDocumentPosition(target.start) & Node.DOCUMENT_POSITION_FOLLOWING)) match = target;
+    if (!target.contains(node)) continue;
+    if (!match || match.start.compareDocumentPosition(target.start) & Node.DOCUMENT_POSITION_FOLLOWING) match = target;
+    // A revealed page slot owns visibility/removal. Its nested implementation
+    // components do not have that page placement and must not intercept Ctrl+E.
+    if (target.isHiddenPageBlock?.() && (!hiddenPageBlock || hiddenPageBlock.start.compareDocumentPosition(target.start) & Node.DOCUMENT_POSITION_FOLLOWING)) hiddenPageBlock = target;
   }
-  return match;
+  return hiddenPageBlock ?? match;
 }
 
 /** Selection owns Ctrl+E over a component, even if an insertion button retained hover/focus. */
@@ -56,19 +73,43 @@ function refreshPointer() {
 }
 function key(event: KeyboardEvent) {
   if (event.type === "keydown" && event.ctrlKey && (event.code === "KeyE" || event.key.toLowerCase() === "e")) {
-    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.metaKey) return;
-    const target = find(currentPointer());
-    if (!target) return;
+    const id = ++shortcutSequence;
+    const started = performance.now();
+    const trace = (stage: string, details: Record<string, unknown> = {}) => {
+      console.info(`[Ctrl+E #${id}] ${stage}`, { elapsedMs: Math.round(performance.now() - started), ...details });
+    };
+    const pointerNode = currentPointer();
+    const pointerElement = pointerNode instanceof Element ? pointerNode : pointerNode?.parentElement ?? null;
+    console.info(`[Ctrl+E #${id}] element-under-pointer`, pointerElement);
+    trace("received", {
+      code: event.code, defaultPrevented: event.defaultPrevented, repeat: event.repeat,
+      isComposing: event.isComposing, altKey: event.altKey, metaKey: event.metaKey, shiftKey: event.shiftKey,
+      eventTarget: describeNode(event.target), activeElement: describeNode(document.activeElement),
+      documentFocused: document.hasFocus(), visibility: document.visibilityState,
+      registeredTargets: targets.size, pointerPosition: pointerPosition ? { ...pointerPosition } : null,
+    });
+    const reason = event.defaultPrevented ? "default-prevented" : event.repeat ? "repeat"
+      : event.isComposing ? "composing" : event.altKey ? "alt-key" : event.metaKey ? "meta-key" : null;
+    if (reason) { trace("ignored", { reason }); return; }
+    const target = find(pointerNode);
+    if (!target) { trace("ignored", { reason: "no-target-under-pointer", pointer: describeNode(pointer) }); return; }
+    trace("target-found", { target: describeNode(target.start) });
     event.preventDefault();
     // Other window listeners must not turn the same shortcut into an insertion.
     event.stopImmediatePropagation();
     resetSelection();
+    target.onAccessPending?.(true);
     requestEditAccess(() => {
       // Компонент мог исчезнуть, пока пользователь вводил пароль.
-      if (!targets.has(target)) return;
+      if (!targets.has(target)) { trace("ignored", { reason: "target-disposed-while-awaiting-access" }); return; }
       selected = target;
       hovered = null;
       notify();
+      target.onAccessPending?.(false);
+      trace("selected", { target: describeNode(target.start) });
+    }, (stage, details) => {
+      if (stage === "access-pending-cleared" || stage === "access-superseded") target.onAccessPending?.(false);
+      trace(stage, details);
     });
     return;
   }
@@ -112,6 +153,7 @@ function resetSelection() {
 }
 
 function listen(add: boolean) {
+  console.info(`[Ctrl+E] listeners-${add ? "attached" : "detached"}`);
   const method = add ? "addEventListener" : "removeEventListener";
   window[method](AUTH_LOST_EVENT, resetSelection);
   window[method]("pointerdown", move as EventListener, true);

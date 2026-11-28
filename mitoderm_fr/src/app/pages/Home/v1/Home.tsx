@@ -1,3 +1,4 @@
+import { PageBlock } from "@app/versioning/PageBlock";
 import project from "@app/config/project.json";
 import versionInfo from "./version.json";
 import { compositionPath } from "@app/config/versionMetadata";
@@ -5,7 +6,6 @@ import identity from "../identity.json";
 import pageBlocks from "./components-list.json";
 import { componentRegistry } from "@app/components/registry";
 import { createElement, type ComponentType } from "react";
-import { Fragment } from "react";
 
 import { products } from "@data/products";
 import { useLang } from "@i18n/i18n";
@@ -18,7 +18,7 @@ export function Home() {
   return (
     <>
       {pageBlocks.map((block, index) => (
-        "hidden" in block && block.hidden === true ? null : <Fragment key={block.key}>
+        <PageBlock key={block.key} sourceFile={compositionPath(project, identity, versionInfo)} blockKey={block.key} hidden={"hidden" in block && block.hidden === true}>
           {(() => {
             const Component = (componentRegistry as Record<string, ComponentType<any>>)[block.componentId];
             // Новый модуль может появиться на один HMR-цикл позже JSON.
@@ -40,7 +40,7 @@ export function Home() {
             }}
             rules={COMPONENT_BUILDER_RULES}
           />
-        </Fragment>
+        </PageBlock>
       ))}
     </>
   );

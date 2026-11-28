@@ -142,7 +142,7 @@ it("shows a collapsible formatted context and replaces it when another version i
   render(<AgentChat />);
   act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId: "Footer", version: "v4" } })));
   const summary = screen.getByRole("button", {name:"Контекст запроса"});
-  const details = summary.closest("section")!;
+  const details = document.getElementById(summary.getAttribute("aria-controls")!)!;
   expect(summary).toHaveAttribute("aria-expanded","false");
   await user.click(summary);
   expect(summary).toHaveAttribute("aria-expanded","true");
@@ -161,7 +161,7 @@ it("sends the displayed chips as structured context separately from the user req
  const mock=vi.fn(async(url:string)=>new Response(JSON.stringify(url.includes("agent-context")?{context,revision:"r1"}:state)));
  vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();
  act(()=>window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{componentId:"Intro",version:"v1"}})));
- await user.click(screen.getByText("Контекст запроса"));
+ await user.click(screen.getByRole("button", {name: "Контекст запроса"}));
  expect(await screen.findByRole("button",{name:"Удалить промпт: Сохрани RTL"})).toBeInTheDocument();
  await user.type(screen.getByRole("textbox",{name:"Новый промпт"}),"Сохрани шрифты{Enter}");
  setMessage("Измени заголовок ");
@@ -188,7 +188,7 @@ function setMessage(value: string) { const chat=screen.getByRole("button",{name:
 it("inserts a persisted Figma source as an atomic key in the editor",async()=>{
  const source={id:"figma_mock",name:"Card",description:"Main card",url:"https://www.figma.com/design/abc/Test?node-id=1-2",email:"me@example.com",connectionId:"figma_preview",options:{designContext:true,screenshot:true,metadata:false,variables:false}};
  const mock=vi.fn(async(url:string,init?:RequestInit)=>new Response(JSON.stringify(url.endsWith("/figma/sources")?(init?.method==="POST"?{source}:{sources:[]}):url.endsWith("/figma/session")?{status:"connected",email:"me@example.com"}:{threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]})));
- vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));await user.click(screen.getByText("Figma"));await screen.findByText("me@example.com");
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));await user.click(screen.getByRole("button", {name: "Figma"}));await screen.findByText("me@example.com");
  await user.click(screen.getByRole("button",{name:"Новый макет Figma"}));
  await user.type(screen.getByLabelText("Название макета"),"Card");await user.type(screen.getByLabelText("Описание макета"),"Main card");await user.type(screen.getByLabelText("Ссылка на макет Figma"),source.url);await user.click(screen.getByRole("button",{name:"Добавить в контекст"}));
  await user.click(screen.getByRole("button",{name:"Чат"}));
@@ -222,8 +222,8 @@ it("keeps the composer inside the chat section of the shared region",async()=>{
  const chat=screen.getByRole("complementary",{name:"Чат Codex"});
  const region=screen.getByRole("region",{name:"Разделы чата"});
  expect(region.parentElement).toBe(chat);
- expect(region).toContainElement(screen.getByRole("button",{name:"Figma"}));
- expect(region).toContainElement(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
+ expect(screen.getByRole("navigation",{name:"Вкладки чата"})).toContainElement(screen.getByRole("button",{name:"Figma"}));
+ expect(screen.getByRole("navigation",{name:"Вкладки чата"})).toContainElement(screen.getByRole("button",{name:"Аккаунт OpenAI"}));
  const composer=screen.getByRole("textbox",{name:"Запрос Codex"}).closest("form")!;
  expect(region).toContainElement(composer);
  expect(screen.getByRole("region",{name:"Чат"})).toContainElement(composer);

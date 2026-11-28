@@ -5,6 +5,7 @@ import { placementScope, useComponentPlacement } from "./ComponentPlacement";
 import { placementSelection } from "./placementSelection";
 import { getVersionOverrides } from "./versions";
 import { ComponentDelete } from "./ComponentDelete";
+import { PagePlacementActions } from './PagePlacementActions';
 import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
@@ -97,7 +98,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
     event.stopPropagation();
     if (event.button !== 0 || drag.current) return;
     // closest also excludes icons nested inside buttons.
-    if (event.target instanceof Element && event.target.closest("select, option, button, input, textarea, a")) return;
+    if (event.target instanceof Element && event.target.closest("select, option, button, input, textarea, label, a")) return;
     const row = event.currentTarget;
     const rect = row.getBoundingClientRect();
     const container = row.closest(".version-control-overlay")?.getBoundingClientRect();
@@ -200,6 +201,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       </span>}
       </div>}
       </>}
+      {placement && <PagePlacementActions placement={placement} />}
       <SceneGenerationButton key={`${componentId}/${agentVersion}`} componentId={componentId} version={agentVersion} disabled={replacementPending} owner={placement ? { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? '' } : undefined} />
       <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} disabled={replacementPending} title={replacementPending ? tr(L("Confirm the component replacement first", "Сначала подтвердите замену компонента", "יש לאשר קודם את החלפת הרכיב")) : undefined} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: agentVersion, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
       {onClose && <button type="button" className="focus-ring version-control-close"

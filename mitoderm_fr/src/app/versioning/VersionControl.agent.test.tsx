@@ -39,7 +39,7 @@ it('opens the selected component in 3D context without a reference menu or copyi
  try {
   fireEvent.click(screen.getByRole('button', {name:'Создать 3D-сцену: Current'}));
   expect(listener).toHaveBeenCalledOnce();
-  expect(listener.mock.calls[0][0].detail).toEqual({componentId:'Current',version:'v2',owner:{sourceFile:'page.json',blockKey:'slot',expectedVersion:'v2'},sceneGeneration:{targetFile:'src/app/components/Current/v2/Component.tsx',sceneFile:'src/app/components/Current/v2/scene.json',standard:'src/app/scene-animation/OBJECT_STANDARD.md'}});
+  expect(listener.mock.calls[0][0].detail).toEqual({componentId:'Current',version:'v2',owner:{sourceFile:'page.json',blockKey:'slot',expectedVersion:'v2'},sceneGeneration:{targetFile:'src/app/components/Current/v2/Component.tsx',sceneFile:'src/app/components/Current/v2/scene.json',preserveReference:true,standaloneComponent:true,standard:'src/app/scene-animation/OBJECT_STANDARD.md'}});
   expect(screen.queryByLabelText('HTML-образец')).not.toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
  } finally {window.removeEventListener('mitoderm-agent-open',listener);vi.unstubAllGlobals();}

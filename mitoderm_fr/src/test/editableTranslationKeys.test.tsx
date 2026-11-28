@@ -13,21 +13,22 @@ const sources = import.meta.glob<string>([
 it("passes translation identity instead of calling t/tr in rendered children or translated component props", () => {
   const violations: string[] = [];
   for (const [file, source] of Object.entries(sources)) {
-    function visit(node: any, inText = false) {
+    function visit(node: any, inText = false, jsxName = "") {
       if (!node || typeof node !== "object") return;
       if (node.type === "JSXAttribute") {
-        if (node.name.name === "localized") violations.push(`${file}:${node.loc.start.line} localized prop`);
+        if (node.name.name === "localized" && jsxName !== "EditableText") violations.push(`${file}:${node.loc.start.line} localized prop outside EditableText`);
         // Native attributes such as alt and aria-label require actual strings.
         inText = ["kicker", "title", "intro", "label", "allLabel", "children"].includes(node.name.name);
       }
       if (inText && node.type === "CallExpression" && ["t", "tr"].includes(node.callee?.name)) {
         violations.push(`${file}:${node.loc.start.line} translated JSX content`);
       }
+      const childElement = node.type === "JSXOpeningElement" && node.name.type === "JSXIdentifier" ? node.name.name : jsxName;
       for (const [key, value] of Object.entries(node)) {
         if (["loc", "comments", "leadingComments", "trailingComments"].includes(key)) continue;
         const childText = node.type === "JSXElement" && key === "children" ? true : inText;
-        if (Array.isArray(value)) value.forEach(child => visit(child, childText));
-        else if (value && typeof value === "object") visit(value, childText);
+        if (Array.isArray(value)) value.forEach(child => visit(child, childText, childElement));
+        else if (value && typeof value === "object") visit(value, childText, childElement);
       }
     }
     visit(parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] }));

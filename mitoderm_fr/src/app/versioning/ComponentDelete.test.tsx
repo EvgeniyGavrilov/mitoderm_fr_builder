@@ -5,7 +5,7 @@ afterEach(()=>vi.unstubAllGlobals());
 it("requires confirmation and sends the component ID",async()=>{
  const done=vi.fn();const fetch=vi.fn(async()=>new Response("{}"));vi.stubGlobal("fetch",fetch);
  render(<ComponentDelete componentId="Example" onDeleted={done}/>);
- fireEvent.click(screen.getByRole("button",{name:"Удалить компонент"}));
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
  expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Example"}));
  await waitFor(()=>expect(done).toHaveBeenCalledTimes(1));
@@ -14,10 +14,10 @@ it("requires confirmation and sends the component ID",async()=>{
 it("cancels and shows server errors without reporting success",async()=>{
  const done=vi.fn();vi.stubGlobal("fetch",vi.fn(async()=>new Response("Есть внешний импорт",{status:409})));
  render(<ComponentDelete componentId="Example" onDeleted={done}/>);
- fireEvent.click(screen.getByRole("button",{name:"Удалить компонент"}));
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
  fireEvent.click(screen.getByRole("button",{name:"Отмена"}));
  expect(screen.queryByRole("button",{name:"Подтвердить удаление Example"})).toBeNull();
- fireEvent.click(screen.getByRole("button",{name:"Удалить компонент"}));
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
  fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Example"}));
  expect(await screen.findByRole("alert")).toHaveTextContent("Есть внешний импорт");
  expect(done).not.toHaveBeenCalled();

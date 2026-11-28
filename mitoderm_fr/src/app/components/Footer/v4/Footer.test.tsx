@@ -1,6 +1,6 @@
 vi.mock("@app/auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
 
-import { afterEach, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { checkEditPermission, TOKEN_KEY } from "@app/auth/api";
 import { Footer as VersionedFooter, getFooterDictionary } from "@components/Footer";
@@ -16,6 +16,9 @@ const checks = translationChecks("Footer", source);
 
 import { productLines } from "@data/products";
 
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 400, left: 0, right: 800, width: 800, height: 300 } as DOMRect);
+});
 afterEach(() => vi.unstubAllEnvs());
 
 it.each(footerFixtures.filter(({ viewport }) => viewport.width === 390))(

@@ -8,11 +8,14 @@ import { createVideoScrollLimit } from './scrollLimit';
 import { smoothVideoTime } from './smoothing';
 import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 
-export interface VideoStatus { time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
+export interface VideoStatus { ready: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
 export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let config: SceneVideo | null = null, source: SceneSource | undefined, canvas: HTMLCanvasElement | undefined;
   let video: HTMLVideoElement | undefined, texture: THREE.VideoTexture | undefined;
+  // Page readiness is initialization state, not the decoder's transient seek state.
+  // Reset for a new media resource; ordinary seeks must not blink dependent UI.
+  let mediaInitialized = false;
   let mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | undefined;
   let layout: ReturnType<typeof controlVideoLayout> | undefined;
   let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
@@ -23,6 +26,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let navigation: { id: string; speed: NavigationSpeed; freezeVideo: boolean; now: number; position: number } | undefined;
   let heldFrame: THREE.CanvasTexture | undefined, hashRequest: string | null = window.location.hash;
   const listeners = new Set<() => void>();
+  const isReady = () => !disposed && active() && !!layout && !mediaError && !layoutError && mediaInitialized;
   const notify = () => listeners.forEach(fn => fn());
   const schedule = () => { if (!disposed && !frame && active()) frame = requestAnimationFrame(update); };
   const resized = () => { layoutDirty = true; schedule(); };
@@ -50,7 +54,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   function cancelNavigation() { if (!navigation) return; navigation = undefined; previousDistance = null; schedule(); }
   function beginNavigation(anchor: SceneVideo['anchors'][number]) {
-    if (!active() || !config || !layout || mediaError || layoutError || layout.anchorPosition(anchor.id) === null) return false;
+    if (!isReady() || !config || !layout || layout.anchorPosition(anchor.id) === null) return false;
     stop(); preview = null; scrollLimit?.dispose(); scrollLimit = undefined;
     if (anchor.navigation?.freezeVideo) holdFrame(); else releaseFrame();
     navigation = { id: anchor.id, ...anchor.navigation, freezeVideo: anchor.navigation?.freezeVideo ?? false, speed: anchor.navigation?.speed ?? config.navigationSpeed ?? DEFAULT_NAVIGATION_SPEED, now: performance.now(), position: layout.scrollDriver.read() };
@@ -84,6 +88,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   function stop() { playing = false; video?.pause(); }
   function update(now: number) {
     frame = 0; if (disposed || !active() || !config || !video) return;
+    if (video.readyState >= 2) mediaInitialized = true;
     const snapToScroll = layoutDirty || previousDistance === null;
     let catchingUp = false;
     if (layoutDirty) {
@@ -94,7 +99,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         warning = layout.refresh(); layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
-    if (hashRequest !== null && layout) {
+    if (hashRequest !== null && isReady()) {
       const hash = hashRequest; hashRequest = null;
       const anchor = findHashAnchor(hash, config.anchors);
       if (anchor) beginNavigation(anchor);
@@ -149,10 +154,12 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   const ready = () => { mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule(); };
   const decoded = () => {
-    if (texture) texture.needsUpdate = true; seek(); wake(); notify();
+    if (video && video.readyState >= 2) mediaInitialized = true;
+    if (texture) texture.needsUpdate = true; seek(); if (hashRequest !== null) schedule(); wake(); notify();
   };
   const failed = () => { mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify(); };
   function disposeMedia() {
+    mediaInitialized = false;
     navigation = undefined; releaseFrame();
     if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); }
     texture?.dispose(); mesh?.geometry.dispose(); mesh?.material.dispose(); mesh?.removeFromParent(); mesh = undefined; texture = undefined; video = undefined;
@@ -197,7 +204,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   return {
     active,
     get: () => config ? structuredClone(config) : null,
-    status: (): VideoStatus => ({ time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning }),
+    status: (): VideoStatus => ({ ready: !disposed && (!config || isReady()), time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning }),
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     bind(next: HTMLCanvasElement) { if (canvas !== next) { clearLayout(); } canvas = next; if (active()) { connect(); resized(); } },
     source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },
@@ -216,6 +223,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     enable(value: boolean) {
       if (enabled === value) return; enabled = value;
       if (!enabled) { stop(); clearLayout(); disconnect(); } else { connect(); resized(); }
+      notify();
     },
     preview(time: number | null) { cancelNavigation(); scrollLimit?.dispose(); scrollLimit = undefined; stop(); smoothingNow = null; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },
     async play() {

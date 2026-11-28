@@ -1,3 +1,4 @@
+import { Figma as SectionIcon } from "lucide-react";
 import {Figma, Plus} from "lucide-react";
 import {ChatSection} from "./ChatSection";
 import type { FigmaSource, FigmaOptions } from "./figmaSources";
@@ -87,7 +88,7 @@ export function FigmaPanel({request, disabled, onSource, sources=[], onUpdate, o
     } finally { mutation.current = false; if (operation === revision.current) setPending(false); }
   }
   const loginURL = safeLogin(session.authUrl);
-  return <ChatSection title="Figma" className="agent-figma-panel">
+  return <ChatSection icon={SectionIcon} order={0} title="Figma" className="agent-figma-panel">
     <p>Вход использует текущий аккаунт Figma в браузере. Сначала войдите в OpenAI в чате.</p>
     {session.email && <p>Аккаунт Figma: <strong>{session.email}</strong></p>}
     <button type="button" disabled={disabled || pending || session.status === "connecting"} onClick={() => void run("login")}>Войти в Figma</button>

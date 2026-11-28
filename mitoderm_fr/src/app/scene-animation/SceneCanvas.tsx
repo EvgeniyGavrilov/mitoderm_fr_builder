@@ -1,3 +1,4 @@
+import { registerSceneReadiness } from './sceneReadiness';
 import { videoBackdropViewport, VIDEO_VIEWPORT_EVENT } from './video/backdrop';
 import { observeSceneVisibility } from './sceneVisibility';
 import { applySceneFile } from './sceneFile';
@@ -15,9 +16,10 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
   const [launcherHost, setLauncherHost] = useState<HTMLDivElement | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
+    const readiness = registerSceneReadiness({ ...source, instanceId });
     const container = host.current!;
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { setUnavailable(true); onUnavailable?.(); return; }
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { setUnavailable(true); onUnavailable?.(); return () => readiness.dispose(); }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
@@ -35,16 +37,21 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
       applySceneFile(bridge.api, revision, source);
     } catch {
       disposed = true; cancelAnimationFrame(frame); visibility.dispose(); bridge.dispose(); renderer.dispose(); renderer.domElement.remove();
-      setUnavailable(true); onUnavailable?.(); return;
+      setUnavailable(true); onUnavailable?.(); return () => readiness.dispose();
     }
+    let contextLost = false;
+    const updateReadiness = () => readiness.setReady(!disposed && !contextLost &&
+      (bridge.api.videoStatus?.().ready ?? true));
+    const unsubscribeReadiness = bridge.api.onVideoStatus?.(updateReadiness);
+    updateReadiness();
     const resize = () => { const viewport = videoBackdropViewport(renderer.domElement); const width = viewport?.width || container.clientWidth || 1, height = viewport?.height || container.clientHeight || 480; renderer.setSize(width, height); camera.aspect = width / height; camera.updateProjectionMatrix(); wake(); };
     renderer.domElement.addEventListener(VIDEO_VIEWPORT_EVENT, resize);
     const observer = new ResizeObserver(resize); observer.observe(container); resize(); setApi(bridge.api);
-    const lost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
+    const lost = (event: Event) => { event.preventDefault(); contextLost = true; readiness.setReady(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.document.addEventListener('visibilitychange', wake);
-    return () => { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
-  }, [revision, onUnavailable]);
+    return () => { unsubscribeReadiness?.(); readiness.dispose(); disposed = true; cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
+  }, [revision, onUnavailable, source.componentId, source.version, instanceId]);
   const storageKey = `mitoderm:scene:${source.componentId}:${source.version}:${revision.id}:${instanceId}`;
   return <><div ref={host} className="scene-component__canvas" style={{ width: '100%', height }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;
 }

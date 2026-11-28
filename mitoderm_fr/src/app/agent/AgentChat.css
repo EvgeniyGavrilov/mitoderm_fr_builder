@@ -1,7 +1,7 @@
 @import "../../styles/editor-fields.css";
 
 .agent-launch { position: fixed; inset-inline-end: 20px; bottom: 20px; z-index: 110; display: flex; gap: 8px; align-items: center; padding: 12px 18px; border: 1px solid #c9a96e; border-radius: 999px; background: #151515; color: #f7ead5; cursor: pointer; }
-.agent-chat { position: fixed; right: 16px; bottom: 16px; z-index: 110; width: min(460px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: #181818; color: #f2eee7; border: 1px solid #786747; border-radius: 16px; box-shadow: 0 20px 70px #0008; overflow: hidden; font: 14px/1.5 system-ui, sans-serif; }
+.agent-chat { position: fixed; right: 16px; bottom: 16px; z-index: 110; --agent-panel-width: min(460px, calc(100vw - 88px)); width: max-content; min-width: calc(var(--agent-panel-width) + 52px); max-width: calc(100vw - 32px); padding-right: 52px; box-sizing: border-box; height: min(760px, calc(100dvh - 32px)); display: flex; flex-direction: column; background: #181818; color: #f2eee7; border: 1px solid #786747; border-radius: 16px; box-shadow: 0 20px 70px #0008; overflow: hidden; font: 14px/1.5 system-ui, sans-serif; }
 .agent-chat header, .agent-chat footer { display: flex; justify-content: space-between; align-items: center; gap: var(--editor-space-3); }
 .agent-chat header { padding: var(--editor-space-3) var(--editor-space-4); border-bottom: 1px solid #444; }
 .agent-chat header strong, .agent-chat button { display: inline-flex; align-items: center; gap: 8px; }
@@ -81,7 +81,7 @@
 .agent-figma-panel fieldset label { display: flex; align-items: center; gap: var(--editor-space-2); }
 .agent-figma-panel input[type=checkbox] { width: auto; }
 
-/* Заголовки не участвуют в прокрутке тела; открыт только один раздел. */
+/* Заголовки остаются вне прокручиваемого тела панели. */
 .agent-chat .agent-section { display: flex; flex-direction: column; flex: 0 0 45px; min-height: 45px; box-sizing: border-box; overflow: hidden; border-top: 1px solid #444; }
 .agent-chat .agent-section-toggle { flex: 0 0 44px; height: 44px; min-height: 44px; box-sizing: border-box; width: 100%; justify-content: space-between; border: 0; border-radius: 0; background: #211f1c; padding: var(--editor-space-2) var(--editor-space-4); font-size: 13px; font-weight: 600; }
 .agent-chat .agent-section-toggle:hover { background: #2c2821; }
@@ -137,12 +137,46 @@
 
 .agent-prompt-chips:empty { display: none; }
 
-/* Открытый раздел получает остаток высоты; поле сообщения принадлежит вкладке чата. */
-.agent-chat-sections { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
-.agent-chat-sections > .agent-section[data-expanded="true"] { flex: 1 1 0; }
+/* Панели получают доступную высоту; поле сообщения принадлежит вкладке чата. */
+.agent-chat-sections { display: flex; flex-direction: row; flex: 1 1 0; min-height: 0; min-width: 0; max-width: calc(100vw - 86px); overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scroll-snap-type: x proximity; }
 /* Прокрутка истории находится внутри вкладки, без второго скроллбара. */
 .agent-chat .agent-history-section .agent-section-body:not([hidden]) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .agent-history-section .agent-transcript { min-height: 0; }
 .agent-chat > header, .agent-chat > .agent-note { flex-shrink: 0; }
 
 .agent-image-preview { width: 100%; max-height: 180px; object-fit: contain; border-radius: 8px; background: #222; }
+
+/* Full-width panels share a horizontal viewport; the icon rail always remains reachable. */
+.agent-chat .agent-section-panel,
+.agent-chat-sections > .agent-section-panel[data-expanded="true"] {
+  flex: 0 0 var(--agent-panel-width);
+  width: var(--agent-panel-width);
+  height: 100%;
+  min-height: 0;
+  border-top: 0;
+  border-right: 1px solid #444;
+  scroll-snap-align: start;
+  animation: agent-panel-enter 180ms ease-out;
+}
+.agent-chat .agent-section-panel[hidden] { display: none; }
+.agent-chat .agent-section-panel-header { flex: 0 0 auto; min-height: 48px; }
+.agent-section-panel-header > strong { min-width: 0; overflow-wrap: anywhere; }
+.agent-section-panel-header > div { display: flex; gap: 4px; flex-shrink: 0; }
+.agent-chat .agent-section-panel-header button { padding: 6px; min-height: 32px; }
+.agent-chat .agent-section-panel-header button[aria-pressed="true"] { color: #f3d58b; background: #403622; }
+.agent-section-navigation {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 52px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 8px 4px; border-left: 1px solid #444; background: #211f1c;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.agent-chat .agent-section-icon {
+  position: relative; flex: 0 0 42px; width: 42px; height: 42px;
+  padding: 0; justify-content: center; border-color: transparent; background: transparent;
+}
+.agent-chat .agent-section-icon:hover { background: #353027; }
+.agent-chat .agent-section-icon[aria-expanded="true"] { color: #f3d58b; background: #403622; border-color: #786747; }
+.agent-chat .agent-section-icon:focus-visible { outline: 2px solid #d4b781; outline-offset: -2px; }
+.agent-section-pin-mark { position: absolute; right: 2px; bottom: 2px; }
+@keyframes agent-panel-enter { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .agent-chat .agent-section-panel { animation: none; } }

@@ -1,4 +1,5 @@
-import { Fragment, createElement } from "react";
+import { PageBlock } from "@app/versioning/PageBlock";
+import { createElement } from "react";
 import identity from "../identity.json";
 import blocks from "./components-list.json";
 import { componentRegistry } from "@app/components/registry";
@@ -30,8 +31,8 @@ export function Page() {
         before={pageBlocks[0]?.key}
         rules={COMPONENT_BUILDER_RULES}
       />
-      {pageBlocks.map((block, index) => block.hidden === true ? null : (
-        <Fragment key={block.key}>
+      {pageBlocks.map((block, index) => (
+        <PageBlock key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
           {(() => {
             const Component = componentRegistry[block.componentId];
             // JSON может обновиться на один HMR-цикл раньше нового модуля.
@@ -44,7 +45,7 @@ export function Page() {
             before={pageBlocks[index + 1]?.key}
             rules={COMPONENT_BUILDER_RULES}
           />
-        </Fragment>
+        </PageBlock>
       ))}
     </>
   );

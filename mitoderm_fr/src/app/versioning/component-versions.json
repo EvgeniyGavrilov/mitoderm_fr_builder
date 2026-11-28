@@ -5,7 +5,7 @@
   "CookieBanner": "v1",
   "Events": "v1",
   "ExocellMaskMain": "v2",
-  "Footer": "v4",
+  "Footer": "v1",
   "Hero": "v1",
   "Home": "v1",
   "HyphenText": "v1",
@@ -56,8 +56,9 @@
   "component_956c1457d578d1442343816a274f319c": "v1",
   "component_983d456621ee842db2827782bd14f7df": "v1",
   "component_ad06fd2bb7c90cd400a7000c726a6ba9": "v1",
-  "component_b0ac82edf03b71e0226b284f2194a1c9": "v1",
   "component_cef287e1dd2a940ba093996c14893a2e": "v1",
   "component_e045380a9d41b70f403cda8fd050a4cb": "v1",
-  "component_e78c88f39586af327b67abeeb0720437": "v1"
+  "component_e78c88f39586af327b67abeeb0720437": "v1",
+  "component_ed3c35da867f62e0aedccf55d520301f": "v1",
+  "video-scene-test": "v1"
 }

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ContextWorkspaceTransport } from "../../context-workspace";
 import { AgentContextWorkspace } from "./AgentContextWorkspace";
-import { ChatSection, ChatSections } from "./ChatSection";
+import { ChatSection, ChatSections, ChatSectionNavigation } from "./ChatSection";
 import type { RequestContextData } from "./RequestContext";
 
 const context: RequestContextData = {
@@ -27,7 +27,7 @@ function transport(): ContextWorkspaceTransport {
 
 it("loads the workspace only after opening its section and maps the existing agent owner", async () => {
   const api = transport();
-  render(<ChatSections initialSection="Чат"><AgentContextWorkspace context={context} transport={api} /><ChatSection title="Чат">Chat</ChatSection></ChatSections>);
+  render(<ChatSections initialSection="Чат"><ChatSectionNavigation /><AgentContextWorkspace context={context} transport={api} /><ChatSection title="Чат">Chat</ChatSection></ChatSections>);
   expect(api.loadTree).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Context Workspace" }));
   expect(await screen.findByText("agent workspace body")).toBeInTheDocument();
@@ -37,9 +37,9 @@ it("loads the workspace only after opening its section and maps the existing age
 it("supports page selection and hides the workspace without an entity version", () => {
   const api = transport();
   const page: RequestContextData = { kind: "page", entityId: "video-scene-test", entityPath: "video-scene-test/v1", componentId: null, componentPath: null, version: "v1", guidelinePath: "src/app/pages/GUIDELINES.md", prompts: [] };
-  const view = render(<ChatSections><AgentContextWorkspace context={page} transport={api} /></ChatSections>);
+  const view = render(<ChatSections><ChatSectionNavigation /><AgentContextWorkspace context={page} transport={api} /></ChatSections>);
   fireEvent.click(screen.getByRole("button", { name: "Context Workspace" }));
   expect(api.loadTree).toHaveBeenCalledWith({ kind: "page", id: "video-scene-test", version: "v1" }, expect.any(AbortSignal));
-  view.rerender(<ChatSections><AgentContextWorkspace context={{ ...page, version: null }} transport={api} /></ChatSections>);
+  view.rerender(<ChatSections><ChatSectionNavigation /><AgentContextWorkspace context={{ ...page, version: null }} transport={api} /></ChatSections>);
   expect(screen.queryByRole("button", { name: "Context Workspace" })).not.toBeInTheDocument();
 });

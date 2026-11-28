@@ -1,3 +1,4 @@
+import { FolderTree as SectionIcon } from "lucide-react";
 import { useMemo } from "react";
 import { ContextWorkspace, type ContextSelection, type ContextWorkspaceTransport } from "../../context-workspace";
 import { ChatSection } from "./ChatSection";
@@ -17,7 +18,7 @@ export function AgentContextWorkspace({ context, transport = contextWorkspaceTra
     };
   }, [context]);
   if (!selection) return null;
-  return <ChatSection title="Context Workspace" sectionKey="context-workspace" className="agent-context-workspace" lazy>
+  return <ChatSection icon={SectionIcon} order={4} title="Context Workspace" sectionKey="context-workspace" className="agent-context-workspace" lazy>
     <ContextWorkspace selection={selection} transport={transport} />
   </ChatSection>;
 }
