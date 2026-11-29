@@ -13,25 +13,41 @@ make -C mitoderm_fr_sr install
 make -C mitoderm_fr_sr dev
 ```
 
-`dev` устанавливает CLI по lock-файлу, собирает Go Gateway, отдельный Context Workspace
-и Go-программу запуска, освобождает порты 8080/8092 через `kill-port`, затем запускает
-все сервисы и frontend `dev:versions`. Ctrl+C или завершение одного процесса останавливает
-связку. Адрес Vite — в терминале.
+`dev` устанавливает CLI по lock-файлу, собирает Go Gateway, отдельные Context Workspace
+и Figma Transfer и Go-программу запуска, затем запускает все сервисы и frontend
+`dev:versions`. Ctrl+C или завершение одного процесса останавливает связку. Адрес Vite —
+в терминале. Чужие процессы автоматически не завершаются; `kill-port` — отдельная команда.
+Для параллельного запуска: `make -C mitoderm_fr_sr dev PORT=18080 CONTEXT_PORT=18092 FIGMA_TRANSFER_PORT=18093`.
 
 Раздельно: `make -C mitoderm_fr_sr run` и `make -C mitoderm_fr_sr frontend` запускают
 Gateway и frontend. `context-run` запускает Context Workspace отдельно и требует
-`CONTEXT_WORKSPACE_TOKEN`; для совместной работы Gateway и сервиса используйте `dev`.
-Только публичный сайт: `npm --prefix mitoderm_fr run dev`; Go для просмотра не нужен.
-Makefile — удобная оболочка команд, а не зависимость исполняемого Go-файла.
+`CONTEXT_WORKSPACE_TOKEN`; для совместной работы Gateway и сервисов используйте `dev`.
+Figma Transfer отдельно запускает `figma-transfer-run`; ему нужны `FIGMA_TRANSFER_DATA_DIR`
+вне frontend и `FIGMA_TRANSFER_TOKEN` минимум из 24 символов. Только публичный сайт:
+`npm --prefix mitoderm_fr run dev`; Go для просмотра не нужен. Makefile — удобная оболочка
+команд, а не зависимость исполняемого Go-файла.
+
+В авторизованном редакторе откройте чат Codex → вкладку **Figma Make**. Она принимает
+ZIP или папку и показывает файлы, исходники и замечания. Импорт хранится отдельно
+в `agent-data/figma-transfer`. Основной preview — HTML-снимок элемента работающего
+приложения: URL автоматически подставляется из зарегистрированной привязки с тем же
+`sourceRevision`; если её нет, поле остаётся пустым для ручного ввода. После выбора
+страницы задайте CSS-селектор. BrowserCapture сохранит DOM, computed styles, ресурсы и контрольный PNG,
+а интерфейс покажет автономный HTML в iframe без scripts и внешней сети. Снимок имеет
+стабильные `snapshotId/revision` и передаёт их в DnD payload. Автоматический запуск
+исходного runtime и создание новой версии по drop ещё не подключены.
+Дополнительный TSX/JSX preview сохранён: выберите экспорт, задайте props и изображение,
+затем нажмите «Открыть preview». Он не заменяет основной HTML capture.
 
 ## Как связаны приложения
 
 Браузер → Vite `/ui-builder/*` → Go Gateway `/api/*` на localhost:8080.
 Прокси определён в [vite.config.ts](mitoderm_fr/vite.config.ts), в production dist его нет.
-Gateway проверяет JWT редактора; запросы `/api/context-workspace/*` проксируются в
-независимый процесс на loopback с внутренним токеном вместо пользовательского JWT.
-Go сохраняет файлы frontend; Vite подхватывает изменения через HMR.
-Go запускает Codex app-server и общается по JSONL; браузер работает через HTTP API Go.
+Gateway проверяет JWT редактора; запросы `/api/context-workspace/*` и
+`/api/figma-transfer/*` проксируются в независимые процессы на loopback с внутренним
+токеном вместо пользовательского JWT. Go сохраняет файлы frontend; Vite подхватывает
+изменения через HMR. Go запускает Codex app-server и общается по JSONL; браузер работает
+через HTTP API Go.
 
 Ctrl+E запрашивает права редактирования. Локальный тестовый вход:
 `editor` / `editor-local-123`. Это данные имитации БД, не production-аккаунт.

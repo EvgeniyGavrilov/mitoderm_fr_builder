@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     proxy: mode === "versions" ? {
       "/ui-builder": {
-        target: "http://localhost:8080",
+        target: process.env.MITODERM_GATEWAY_URL || "http://localhost:8080",
         changeOrigin: true,
         rewrite: (requestPath) => requestPath.replace(/^\/ui-builder(?=\/|$)/, '/api'),
       },

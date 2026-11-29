@@ -1,5 +1,6 @@
 import { resumePreparedContext } from "./preparedContext";
 import { AgentContextWorkspace } from "./AgentContextWorkspace";
+import { FigmaMakeTransferHost } from "./FigmaMakeTransferHost";
 import { useNextVersion } from "./useNextVersion";
 import { reloadRouteAssignments } from "@app/routing/assignments";
 import { placementScope } from "@app/versioning/ComponentPlacement";
@@ -231,6 +232,7 @@ export function AgentChat() {
       <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
       {context && <RequestContext context={context} onChange={setContextDraft} />}
       {context && <AgentContextWorkspace context={context} />}
+      <FigmaMakeTransferHost />
       {state.activities.length > 0 && <ChatSection icon={Activity} order={5} sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
       <ChatSection icon={MessageSquare} order={6} title="Чат" className="agent-history-section">
         <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {

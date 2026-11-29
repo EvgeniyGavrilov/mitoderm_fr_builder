@@ -6,10 +6,12 @@
 ## Точки входа и пакеты
 
 - [manager/main.go](manager/main.go): публичный HTTP Gateway, JWT, workspace и маршруты.
-- [cmd/dev/main.go](cmd/dev/main.go): запуск Gateway, Context Workspace и Vite, ожидание и остановка процессов.
+- [cmd/dev/main.go](cmd/dev/main.go): запуск Gateway, Context Workspace, Figma Transfer и Vite, ожидание и остановка процессов.
 - [cmd/contextworkspace/main.go](cmd/contextworkspace/main.go): независимый внутренний read-only Markdown API.
+- [cmd/figmatransfer/main.go](cmd/figmatransfer/main.go): отдельный процесс переноса компонентов Figma Make.
 - `internal/gateway`: фиксированный loopback reverse proxy и замена внешних credentials внутренними.
 - `internal/contextworkspace`: физическое дерево, логические связи и чтение Markdown.
+- `internal/figmatransfer`: безопасный импорт ZIP/папки, каталог и чтение исходников; генерация ещё не реализована.
 - `internal/auth`: локальная БД пользователей, bcrypt, JWT и RequireEditor.
 - `internal/componentbuilder`: создание из шаблона, переименование, удаление, откат.
 - `internal/projectconfig`: карта путей и проверка новых контрактов без миграции runtime.
@@ -29,10 +31,55 @@ JWT выдаётся на час после проверки логина/пар
 Editor API требуют RequireEditor и проверку локального запроса; не обходить middleware.
 Персональные папки выбираются по пользователю из проверенного JWT, не по email из запроса.
 
-`make dev` задаёт `CONTEXT_WORKSPACE_URL` для Gateway, `MITODERM_APP_ROOT` и loopback-адрес
-для Context Workspace, а также генерирует общий `CONTEXT_WORKSPACE_TOKEN` на один запуск.
-Токен получают только два Go-процесса, не frontend. Прямой доступ к внутреннему API требует
-этот токен. Для отдельного `make context-run` задайте его самостоятельно (минимум 24 символа).
+`make dev` задаёт `CONTEXT_WORKSPACE_URL` и `FIGMA_TRANSFER_URL` для Gateway,
+loopback-адреса и данные независимых сервисов, а также генерирует общий внутренний token
+на один запуск. Токен получают только Go-процессы, не frontend. Прямой доступ к внутренним
+API требует этот токен. Для отдельного `make context-run` задайте его самостоятельно
+(минимум 24 символа).
+
+Figma Transfer использует `FIGMA_TRANSFER_DATA_DIR` вне frontend; в общем запуске это
+игнорируемый `agent-data/figma-transfer`. Для standalone задайте этот путь и
+`FIGMA_TRANSFER_TOKEN`, затем выполните `make figma-transfer-run`. Сейчас реализованы
+health, авторизованные `POST /v1/imports`, `GET /v1/imports/{id}`,
+`GET /v1/imports/{id}/tree`, `GET /v1/imports/{id}/nodes/{nodeId}/source`.
+Upload принимает multipart: одно поле `archive` с ZIP либо поля `file:<relative path>`
+для файлов выбранной папки. `POST /v1/imports/{id}/previews` принимает
+`nodeId`, `exportName`, объект `props` и необязательный `imageNodeId`.
+Ответ содержит `previewId`, HTML для sandboxed `srcDoc`, зависимости и диагностику.
+`POST /v1/projects` регистрирует локальный HTTP(S) URL и необязательный `importId`
+с `clientOperationId`; `GET /v1/projects` и `GET /v1/projects/{id}` читают реестр.
+Origin связывается с immutable source revision. Повтор того же URL/revision идемпотентен,
+включая новый importId с идентичным содержимым; смена страницы или revision даёт 409.
+Регистрация не проверяет доступность URL, не запускает процесс и не берёт владение чужим PID.
+Runtime и transfer endpoints ещё не подключены.
+Проверки и оставшаяся работа описаны в [плане](docs/figma-make-transfer-plan.md).
+
+Preview worker использует Node.js из PATH и уже установленные frontend esbuild/React.
+Сборка ограничена 7 секундами, Node heap — 128 MiB; загружаются только найденные
+зависимости (до 24 MiB суммарно, 8 MiB на файл). Конфиги, scripts и зависимости архива
+не выполняются и не устанавливаются. Поддержаны TS/TSX/JS/JSX, CSS Modules,
+CSS-совместимый SCSS, `@/` → `src/`, `figma:asset/` и локальные изображения.
+`next/image` заменён явным img-адаптером; остальные Next.js-модули и Sass-конструкции
+дают диагностику. Глобальные стили и провайдеры проекта автоматически не подключаются.
+Проверка worker: `make figma-preview-test`. Preview не изменяет импорт или frontend.
+
+Основной сценарий — выбор элемента на работающей странице и сохранение HTML-снимка
+с вычисленными стилями, ресурсами и контрольным PNG. `POST /v1/captures` принимает
+`projectId`, `selector` и `clientOperationId`; ответ содержит `snapshotId`, revision,
+автономный HTML, PNG как data URL и диагностику. `GET /v1/snapshots/{id}` восстанавливает
+тот же пакет после перезапуска. BrowserCapture открывает URL в отдельном Chrome и
+разрешает сетевые запросы только внутри зарегистрированного origin. UI вкладки Figma Make
+показывает HTML в `iframe sandbox=""` и не передаёт токены в снимок.
+Fixture-регрессия: `make figma-capture-test` (Chrome, при необходимости `CHROME_BIN`).
+Описание и ограничения: [BrowserCapture](internal/figmatransfer/capture/README.md).
+Автоматический prepare/install/start/stop исходного проекта ещё не подключён: для capture
+URL должен принадлежать уже запущенной отдельной копии. Runtime lifecycle остаётся в [плане](docs/figma-make-transfer-plan.md).
+
+`make dev` не завершает процессы, занимающие порты. `PORT`, `CONTEXT_PORT`,
+`FIGMA_TRANSFER_PORT` задают отдельные порты (по умолчанию 8080/8092/8093).
+Например: `make dev PORT=18080 CONTEXT_PORT=18092 FIGMA_TRANSFER_PORT=18093`.
+Launcher согласует адрес Gateway с Vite через серверную `MITODERM_GATEWAY_URL`;
+внутренние токены удаляются из наследуемого окружения и передаются нужным сервисам.
 
 ## API и файлы
 
@@ -158,6 +205,7 @@ Makefile содержит команды сборки и запуска. `make d
 
 - [docs/figma-make-transfer-plan.md](docs/figma-make-transfer-plan.md)
 - [internal/figma/README.md](internal/figma/README.md)
+- [internal/figmatransfer/capture/README.md](internal/figmatransfer/capture/README.md)
 - [internal/images/README.md](internal/images/README.md)
 - [internal/promptcontext/README.md](internal/promptcontext/README.md)
 <!-- docs-nav:end -->

@@ -37,6 +37,7 @@ import (
 	"os/signal"
 	// Импорт: Построение и нормализация путей файловой системы.
 	"path/filepath"
+	"strconv"
 	// Импорт: Проверки и преобразования строк.
 	"strings"
 	// Импорт: Константы сигналов ОС, здесь SIGTERM.
@@ -55,6 +56,10 @@ type UpdateVersionRequest struct {
 
 // main — Вход в Go-программу: настраивает маршруты и запускает сервер.
 func main() {
+	address, err := gatewayAddress(os.Getenv("PORT"))
+	if err != nil {
+		log.Fatal(err)
+	}
 	// Создаёт локальную имитацию БД с тестовым пользователем; вход выполняется через frontend.
 	users, err := auth.NewLocalUsers()
 	if err != nil {
@@ -96,9 +101,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	figmaTransfer, err := newFigmaTransferProxy()
+	if err != nil {
+		log.Fatal(err)
+	}
 	// Контекст версии доступен только авторизованному локальному редактору.
 	mux.Handle("/api/components/agent-context", localAgentOnly(authorization.RequireEditor(contextHandler)))
 	mux.Handle("/api/context-workspace/", localAgentOnly(authorization.RequireEditor(contextWorkspace)))
+	mux.Handle("/api/figma-transfer/", localAgentOnly(authorization.RequireEditor(figmaTransfer)))
 	mux.Handle("/api/components/scene", localAgentOnly(authorization.RequireEditor(componentscene.NewHandler(workspace))))
 	mux.Handle("/api/components/scene/video", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(componentscene.NewHandler(workspace).UploadVideo))))
 	mux.Handle("/api/components/lighting", localAgentOnly(authorization.RequireEditor(componentlighting.NewHandler(workspace))))
@@ -132,13 +142,13 @@ func main() {
 	)
 
 	// Выводит адрес и рабочую папку в терминал. Сообщение печатается до фактического открытия порта.
-	fmt.Println("Manager listening on http://localhost:8080; frontend:", workspace)
+	fmt.Println("Manager listening on http://"+address+"; frontend:", workspace)
 	// Создаёт контекст, который отменится по Ctrl+C или SIGTERM. Он нужен для остановки HTTP-сервера.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	// Освобождает подписку на системные сигналы при завершении main.
 	defer stop()
-	// Настраивает сервер только на localhost:8080, задаёт маршрутизатор и 5 секунд на чтение заголовков запроса.
-	server := &http.Server{Addr: "localhost:8080", Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	// Gateway всегда слушает loopback; PORT позволяет запускать отдельную dev-связку.
+	server := &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	// Начинает отдельную goroutine: она будет работать параллельно с вызывающим кодом.
 	go func() {
 		// Блокирует эту goroutine до отмены контекста; основной HTTP-сервер при этом продолжает работать.
@@ -156,6 +166,17 @@ func main() {
 		log.Print(err)
 	}
 
+}
+
+func gatewayAddress(port string) (string, error) {
+	if port == "" {
+		port = "8080"
+	}
+	number, err := strconv.Atoi(port)
+	if err != nil || number < 1 || number > 65535 {
+		return "", fmt.Errorf("PORT must be between 1 and 65535")
+	}
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(number)), nil
 }
 
 // findProjectRoot — Вспомогательный поиск корня Git. В текущем main не вызывается.

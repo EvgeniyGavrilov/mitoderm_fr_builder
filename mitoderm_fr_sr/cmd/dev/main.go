@@ -1,7 +1,7 @@
 //go:build darwin || linux
 
-// Command dev запускает Go Gateway, Context Workspace и Vite вместе и управляет их завершением.
-// Makefile сначала собирает manager, contextworkspace и dev в один каталог bin.
+// Command dev запускает Go Gateway, Context Workspace, Figma Transfer и Vite вместе.
+// Makefile сначала собирает manager, contextworkspace, figmatransfer и dev в один каталог bin.
 // Примеры ниже относятся к запуску через make dev на этой машине.
 // Для краткости ROOT в комментариях = /Users/evgeniy_gavrilov/Desktop/mitoderm.
 // В самих переменных находятся полные пути, а не строка ROOT.
@@ -24,6 +24,8 @@ import (
 	"os/signal"
 	// Составление путей и получение родительского каталога.
 	"path/filepath"
+	"strconv"
+	"strings"
 	// Сигналы и группы процессов macOS/Linux.
 	"syscall"
 	// Интервал ожидания: 3 секунды.
@@ -45,25 +47,64 @@ type result struct {
 	err  error
 }
 
-func applicationSet(serviceDir, frontendDir, token string) []application {
-	const address = "127.0.0.1:8092"
+func applicationSet(serviceDir, frontendDir, token string, getenv func(string) string) ([]application, error) {
+	ports := []string{"8080", "8092", "8093"}
+	seen := make(map[int]bool)
+	for index, key := range []string{"PORT", "CONTEXT_PORT", "FIGMA_TRANSFER_PORT"} {
+		if value := getenv(key); value != "" {
+			ports[index] = value
+		}
+		port, err := strconv.Atoi(ports[index])
+		if err != nil || port < 1 || port > 65535 || seen[port] {
+			return nil, fmt.Errorf("%s must be a distinct port between 1 and 65535", key)
+		}
+		seen[port] = true
+		ports[index] = strconv.Itoa(port)
+	}
+	contextAddress := "127.0.0.1:" + ports[1]
+	transferAddress := "127.0.0.1:" + ports[2]
 	return []application{
 		{
 			name: "Go Gateway", command: filepath.Join(serviceDir, "bin", "manager"), dir: serviceDir,
-			env: []string{"CONTEXT_WORKSPACE_URL=http://" + address, "CONTEXT_WORKSPACE_TOKEN=" + token},
+			env: []string{
+				"PORT=" + ports[0],
+				"CONTEXT_WORKSPACE_URL=http://" + contextAddress, "CONTEXT_WORKSPACE_TOKEN=" + token,
+				"FIGMA_TRANSFER_URL=http://" + transferAddress, "FIGMA_TRANSFER_TOKEN=" + token,
+			},
 		},
 		{
 			name: "Context Workspace", command: filepath.Join(serviceDir, "bin", "contextworkspace"), dir: serviceDir,
 			env: []string{
-				"CONTEXT_WORKSPACE_LISTEN_ADDR=" + address,
+				"CONTEXT_WORKSPACE_LISTEN_ADDR=" + contextAddress,
 				"CONTEXT_WORKSPACE_TOKEN=" + token,
 				"MITODERM_APP_ROOT=" + filepath.Dir(serviceDir),
 			},
 		},
 		{
-			name: "Frontend", command: "npm", args: []string{"run", "dev:versions"}, dir: frontendDir,
+			name: "Figma Transfer", command: filepath.Join(serviceDir, "bin", "figmatransfer"), dir: serviceDir,
+			env: []string{
+				"FIGMA_TRANSFER_LISTEN_ADDR=" + transferAddress, "FIGMA_TRANSFER_TOKEN=" + token,
+				"FIGMA_TRANSFER_DATA_DIR=" + filepath.Join(filepath.Dir(serviceDir), "agent-data", "figma-transfer"),
+				"MITODERM_FRONTEND_DIR=" + frontendDir,
+			},
 		},
+		{
+			name: "Frontend", command: "npm", args: []string{"run", "dev:versions"}, dir: frontendDir,
+			env: []string{"MITODERM_GATEWAY_URL=http://127.0.0.1:" + ports[0]},
+		},
+	}, nil
+}
+
+// Internal credentials are passed only by explicit per-service overrides.
+func applicationEnvironment(inherited, overrides []string) []string {
+	environment := make([]string, 0, len(inherited)+len(overrides))
+	for _, entry := range inherited {
+		key, _, _ := strings.Cut(entry, "=")
+		if key != "CONTEXT_WORKSPACE_TOKEN" && key != "FIGMA_TRANSFER_TOKEN" {
+			environment = append(environment, entry)
+		}
 	}
+	return append(environment, overrides...)
 }
 
 // Точка входа после запуска ./bin/dev; ещё ни одно приложение не запущено.
@@ -75,7 +116,11 @@ func main() {
 	}
 	serviceDir := filepath.Dir(filepath.Dir(executable))
 	frontendDir := filepath.Join(filepath.Dir(serviceDir), "mitoderm_fr")
-	apps := applicationSet(serviceDir, frontendDir, rand.Text())
+	apps, err := applicationSet(serviceDir, frontendDir, rand.Text(), os.Getenv)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	// Ctrl+C превращается в событие; программа успевает остановить дочерние процессы.
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
@@ -93,7 +138,7 @@ func run(apps []application, signals <-chan os.Signal, grace time.Duration) int 
 		cmd := exec.Command(app.command, app.args...)
 		cmd.Dir = app.dir
 		// Последнее значение ключа имеет приоритет: случайный token перекрывает старое окружение.
-		cmd.Env = append(os.Environ(), app.env...)
+		cmd.Env = applicationEnvironment(os.Environ(), app.env)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		if err := cmd.Start(); err != nil {

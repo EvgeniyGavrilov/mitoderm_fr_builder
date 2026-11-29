@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -13,18 +14,73 @@ import (
 
 func TestApplicationSetScopesInternalToken(t *testing.T) {
 	const token = "one-run-internal-token-1234"
-	apps := applicationSet("/repo/mitoderm_fr_sr", "/repo/mitoderm_fr", token)
-	if len(apps) != 3 {
+	apps, err := applicationSet("/repo/mitoderm_fr_sr", "/repo/mitoderm_fr", token, func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(apps) != 4 {
 		t.Fatalf("applications = %d", len(apps))
 	}
 	if !slices.Contains(apps[0].env, "CONTEXT_WORKSPACE_TOKEN="+token) || !slices.Contains(apps[0].env, "CONTEXT_WORKSPACE_URL=http://127.0.0.1:8092") {
-		t.Fatalf("gateway environment: %+v", apps[0].env)
+		t.Fatalf("gateway context environment: %+v", apps[0].env)
+	}
+	if !slices.Contains(apps[0].env, "FIGMA_TRANSFER_TOKEN="+token) || !slices.Contains(apps[0].env, "FIGMA_TRANSFER_URL=http://127.0.0.1:8093") {
+		t.Fatalf("gateway Figma transfer environment: %+v", apps[0].env)
 	}
 	if !slices.Contains(apps[1].env, "CONTEXT_WORKSPACE_TOKEN="+token) || !slices.Contains(apps[1].env, "MITODERM_APP_ROOT=/repo") || !slices.Contains(apps[1].env, "CONTEXT_WORKSPACE_LISTEN_ADDR=127.0.0.1:8092") {
 		t.Fatalf("context environment: %+v", apps[1].env)
 	}
-	if len(apps[2].env) != 0 {
-		t.Fatalf("frontend received internal overrides: %+v", apps[2].env)
+	if !slices.Contains(apps[2].env, "FIGMA_TRANSFER_TOKEN="+token) || !slices.Contains(apps[2].env, "FIGMA_TRANSFER_LISTEN_ADDR=127.0.0.1:8093") || !slices.Contains(apps[2].env, "FIGMA_TRANSFER_DATA_DIR=/repo/agent-data/figma-transfer") || !slices.Contains(apps[2].env, "MITODERM_FRONTEND_DIR=/repo/mitoderm_fr") {
+		t.Fatalf("Figma transfer environment: %+v", apps[2].env)
+	}
+	if !slices.Contains(apps[3].env, "MITODERM_GATEWAY_URL=http://127.0.0.1:8080") {
+		t.Fatalf("frontend proxy environment: %+v", apps[3].env)
+	}
+	inherited := []string{"PATH=/usr/bin:/bin", "CODEX_BIN=/local/codex", "CONTEXT_WORKSPACE_TOKEN=old-context", "FIGMA_TRANSFER_TOKEN=old-transfer"}
+	for index, app := range apps {
+		env := applicationEnvironment(inherited, app.env)
+		for _, entry := range env {
+			key, value, _ := strings.Cut(entry, "=")
+			if key == "CONTEXT_WORKSPACE_TOKEN" || key == "FIGMA_TRANSFER_TOKEN" {
+				if index == 3 || value != token || (index == 1 && key != "CONTEXT_WORKSPACE_TOKEN") || (index == 2 && key != "FIGMA_TRANSFER_TOKEN") {
+					t.Fatalf("%s received an unexpected internal credential", app.name)
+				}
+			}
+		}
+		if !slices.Contains(env, "PATH=/usr/bin:/bin") || !slices.Contains(env, "CODEX_BIN=/local/codex") {
+			t.Fatalf("%s lost its runtime environment", app.name)
+		}
+	}
+}
+
+func TestApplicationSetCustomPorts(t *testing.T) {
+	values := map[string]string{"PORT": "18080", "CONTEXT_PORT": "18092", "FIGMA_TRANSFER_PORT": "18093"}
+	apps, err := applicationSet("/repo/service", "/repo/frontend", "test-token", func(key string) string { return values[key] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index, entries := range map[int][]string{
+		0: {"PORT=18080", "CONTEXT_WORKSPACE_URL=http://127.0.0.1:18092", "FIGMA_TRANSFER_URL=http://127.0.0.1:18093"},
+		1: {"CONTEXT_WORKSPACE_LISTEN_ADDR=127.0.0.1:18092"},
+		2: {"FIGMA_TRANSFER_LISTEN_ADDR=127.0.0.1:18093"},
+		3: {"MITODERM_GATEWAY_URL=http://127.0.0.1:18080"},
+	} {
+		for _, entry := range entries {
+			if !slices.Contains(apps[index].env, entry) {
+				t.Errorf("%s missing %s", apps[index].name, entry)
+			}
+		}
+	}
+	for _, port := range []string{"0", "-1", "65536", "host:8080", "8092", "08092"} {
+		_, err := applicationSet("/repo/service", "/repo/frontend", "test-token", func(key string) string {
+			if key == "PORT" {
+				return port
+			}
+			return ""
+		})
+		if err == nil {
+			t.Errorf("accepted invalid or duplicate port %q", port)
+		}
 	}
 }
 
