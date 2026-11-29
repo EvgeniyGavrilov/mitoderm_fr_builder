@@ -156,6 +156,7 @@ Makefile содержит команды сборки и запуска. `make d
 
 Дочерние документы:
 
+- [docs/figma-make-transfer-plan.md](docs/figma-make-transfer-plan.md)
 - [internal/figma/README.md](internal/figma/README.md)
 - [internal/images/README.md](internal/images/README.md)
 - [internal/promptcontext/README.md](internal/promptcontext/README.md)
