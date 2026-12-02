@@ -1,16 +1,15 @@
+import { Component as V1 } from "./v1/Component";
+import { dictionary as V1Dictionary } from "./v1/Component.dict";
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
-import * as v1 from "./v1/Logo";
 
 export const LOGO_COMPONENT_ID = identity.id;
 
 // Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { ...v1 },
+  v1: { Component: V1, dictionary: V1Dictionary },
 });
 
-export const Logo = createVersionedComponent<VersionedProps<typeof v1.Logo>>(LOGO_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Logo }]),
-), { showVersionControl: false, showEditControl: false });
+export const Logo = createVersionedComponent<VersionedProps<typeof V1>>(LOGO_COMPONENT_ID, versions, { showVersionControl: false, showEditControl: false });
 
 export { Logo as Component };

@@ -1,10 +1,11 @@
 {
   "id": "ProductCategories",
   "kind": "component",
-  "nextVersionNumber": 2,
+  "nextVersionNumber": 3,
   "recommendedVersion": "v1",
   "schemaVersion": 1,
   "versions": [
-    "v1"
+    "v1",
+    "v2"
   ]
 }

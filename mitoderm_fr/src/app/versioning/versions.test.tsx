@@ -58,6 +58,6 @@ it("starts a fresh module from JSON, ignoring both legacy storage and the previo
   setComponentVersion("Footer", "v2");
   vi.resetModules();
   const fresh = await import("./versions");
-  expect(fresh.selectVersion("Footer", { v1: 1, v2: 2, v3: 3, v4: 4 }).version).toBe("v4");
+  expect(fresh.selectVersion("Footer", { v1: 1, v2: 2, v3: 3, v4: 4 }).version).toBe(configuredVersions.Footer);
   expect(fresh.getVersionOverrides()).toEqual({});
 });

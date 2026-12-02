@@ -1,0 +1,19 @@
+{
+  "componentId": "SpotlightImageMask",
+  "fromVersion": "v1",
+  "toVersion": "v2",
+  "locales": [
+    "en",
+    "ru",
+    "he"
+  ],
+  "fields": [],
+  "removedFields": [],
+  "media": {
+    "imgTopSrc": "imgTopSrc",
+    "imgBottomSrc": "imgBottomSrc"
+  },
+  "newOptionalProps": [
+    "mobileSources"
+  ]
+}

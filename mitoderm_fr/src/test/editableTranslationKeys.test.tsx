@@ -1,7 +1,7 @@
 import { parse } from "@babel/parser";
 import { expect, it, vi } from "vitest";
 import { EditableText } from "@app/versioning/EditableText";
-import { Footer } from "@components/Footer/v3/Footer";
+import { Component as Footer } from "@components/Footer/v3/Component";
 import { PageHeader } from "@components/PageHeader";
 import { productLines } from "@data/products";
 import { renderWithLanguage } from "./renderWithLanguage";

@@ -1,5 +1,5 @@
 import { it } from "vitest";
-import { LineFootnote } from "./ProductShowcase";
+import { LineFootnote } from "./Component";
 import { productLines } from "@data/products";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { languageCycle, expectLocalized } from "@test/translationChecks";

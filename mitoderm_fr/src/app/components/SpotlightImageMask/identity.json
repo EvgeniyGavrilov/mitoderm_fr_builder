@@ -1,11 +1,14 @@
 {
   "id": "SpotlightImageMask",
   "kind": "component",
-  "nextVersionNumber": 3,
+  "nextVersionNumber": 6,
   "recommendedVersion": "v2",
   "schemaVersion": 1,
   "versions": [
     "v1",
-    "v2"
+    "v2",
+    "v3",
+    "v4",
+    "v5"
   ]
 }

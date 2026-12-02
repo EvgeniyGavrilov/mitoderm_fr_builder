@@ -14,7 +14,8 @@
       "radius": 230,
       "imgBottomSrc": "https://range-unify-55494204.figma.site/_components/v2/e257315aa58617cb87d78b7992ee2b1dc18a6239/112.c9695e2c.png",
       "imgTopSrc": "https://range-unify-55494204.figma.site/_components/v2/e257315aa58617cb87d78b7992ee2b1dc18a6239/111.40a77c3c.png"
-    }
+    },
+    "version": "v5"
   },
   {
     "componentId": "MyNewComponent1",
@@ -34,7 +35,8 @@
     "componentId": "ProductCategories",
     "key": "categories",
     "label": "Product categories",
-    "props": {}
+    "props": {},
+    "version": "v2"
   },
   {
     "componentId": "TechExplainer",

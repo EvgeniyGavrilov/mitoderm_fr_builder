@@ -14,7 +14,7 @@
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/SpotlightImageMask.tsx](v1/SpotlightImageMask.tsx)
+- [v1/Component.tsx](v1/Component.tsx)
 - [v2/Component.css](v2/Component.css)
 - [v2/Component.dict.ts](v2/Component.dict.ts)
 - [v2/Component.tsx](v2/Component.tsx)
@@ -23,7 +23,7 @@ ID — [identity.json](identity.json); версии и публичные экс
 
 Локальные тесты:
 
-- [v1/SpotlightImageMask.test.tsx](v1/SpotlightImageMask.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
 - [v2/Component.test.tsx](v2/Component.test.tsx)
 
 <!-- docs-nav:start -->

@@ -14,14 +14,14 @@
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/ProductSpotlight.dict.ts](v1/ProductSpotlight.dict.ts)
-- [v1/ProductSpotlight.tsx](v1/ProductSpotlight.tsx)
+- [v1/Component.dict.ts](v1/Component.dict.ts)
+- [v1/Component.tsx](v1/Component.tsx)
 
 Прямые внешние импорты: `@imports/111.png`, `@imports/112.png`, `@imports/hero-mobile-base.png`, `@imports/hero-mobile-glow.png`, `react`, `react-router`. Версии пакетов — в package.json/lock-файле.
 
 Локальные тесты:
 
-- [v1/ProductSpotlight.test.tsx](v1/ProductSpotlight.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
 
 <!-- docs-nav:start -->
 [Родительский раздел](../GUIDELINES.md)

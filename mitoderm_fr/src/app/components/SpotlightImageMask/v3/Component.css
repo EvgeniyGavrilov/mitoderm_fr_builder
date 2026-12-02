@@ -1,0 +1,10 @@
+.SpotlightImageMask-v3 { background: var(--mito-black); overflow: hidden; }
+.SpotlightImageMask-v3__art { position: relative; width: 100%; }
+.SpotlightImageMask-v3__art img { display: block; width: 100%; height: auto; }
+.SpotlightImageMask-v3__art--mobile { display: none; }
+.SpotlightImageMask-v3__hotspot { position: absolute; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; outline-offset: 2px; }
+.SpotlightImageMask-v3__hotspot:focus-visible { outline: 2px solid var(--mito-gold); }
+.SpotlightImageMask-v3__tooltip { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -8px); background: var(--mito-charcoal); color: var(--mito-cream); border: 1px solid var(--mito-gold-edge); border-radius: 8px; padding: 10px 14px; font: 12px var(--font-body); white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; z-index: 2; }
+.SpotlightImageMask-v3__hotspot:hover, .SpotlightImageMask-v3__hotspot:focus-visible { z-index: 2; }
+.SpotlightImageMask-v3__hotspot:hover .SpotlightImageMask-v3__tooltip, .SpotlightImageMask-v3__hotspot:focus-visible .SpotlightImageMask-v3__tooltip { opacity: 1; visibility: visible; }
+@media (max-width: 767px) { .SpotlightImageMask-v3__art--desktop { display: none; } .SpotlightImageMask-v3__art--mobile { display: block; } }

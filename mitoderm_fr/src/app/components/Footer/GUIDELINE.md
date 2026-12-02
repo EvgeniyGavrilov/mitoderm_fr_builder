@@ -14,24 +14,24 @@ VersionControl находится только в общей обёртке, н�
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/Footer.dict.ts](v1/Footer.dict.ts)
-- [v1/Footer.tsx](v1/Footer.tsx)
-- [v2/Footer.dict.ts](v2/Footer.dict.ts)
-- [v2/Footer.tsx](v2/Footer.tsx)
-- [v3/Footer.dict.ts](v3/Footer.dict.ts)
-- [v3/Footer.tsx](v3/Footer.tsx)
-- [v4/Footer.css](v4/Footer.css)
-- [v4/Footer.dict.ts](v4/Footer.dict.ts)
-- [v4/Footer.tsx](v4/Footer.tsx)
+- [v1/Component.dict.ts](v1/Component.dict.ts)
+- [v1/Component.tsx](v1/Component.tsx)
+- [v2/Component.dict.ts](v2/Component.dict.ts)
+- [v2/Component.tsx](v2/Component.tsx)
+- [v3/Component.dict.ts](v3/Component.dict.ts)
+- [v3/Component.tsx](v3/Component.tsx)
+- [v4/Component.css](v4/Component.css)
+- [v4/Component.dict.ts](v4/Component.dict.ts)
+- [v4/Component.tsx](v4/Component.tsx)
 
 Прямые внешние импорты: `lucide-react`, `react-router`. Версии пакетов — в package.json/lock-файле.
 
 Локальные тесты:
 
-- [v1/Footer.test.tsx](v1/Footer.test.tsx)
-- [v2/Footer.test.tsx](v2/Footer.test.tsx)
-- [v3/Footer.test.tsx](v3/Footer.test.tsx)
-- [v4/Footer.test.tsx](v4/Footer.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
+- [v2/Component.test.tsx](v2/Component.test.tsx)
+- [v3/Component.test.tsx](v3/Component.test.tsx)
+- [v4/Component.test.tsx](v4/Component.test.tsx)
 
 <!-- docs-nav:start -->
 [Родительский раздел](../GUIDELINES.md)

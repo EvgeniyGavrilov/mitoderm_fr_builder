@@ -3,7 +3,7 @@
 Component ID: `Footer`; исходная активная версия v1, новый дизайн v4.
 Область: дизайн и декоративная CSS-анимация. Preview: `/` и любой маршрут
 с `Root`, `npm run dev:versions`, селектор Footer → v4.
-Fixture props: `{}`; EN/RU/HE; размеры в `Footer.fixtures.ts`.
+Fixture props: `{}`; EN/RU/HE; размеры в `Component.fixtures.ts`.
 
 | Контракт | v1/v2/v3 → v4 |
 | --- | --- |

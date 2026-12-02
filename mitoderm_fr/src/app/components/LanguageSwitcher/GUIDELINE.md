@@ -14,17 +14,17 @@
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/LanguageSwitcher.tsx](v1/LanguageSwitcher.tsx)
-- [v2/LanguageSwitcher.css](v2/LanguageSwitcher.css)
-- [v2/LanguageSwitcher.tsx](v2/LanguageSwitcher.tsx)
+- [v1/Component.tsx](v1/Component.tsx)
+- [v2/Component.css](v2/Component.css)
+- [v2/Component.tsx](v2/Component.tsx)
 
 Прямые внешние импорты: `lucide-react`, `react`. Версии пакетов — в package.json/lock-файле.
 
 Локальные тесты:
 
 - [LanguageSwitcher.test.tsx](LanguageSwitcher.test.tsx)
-- [v1/LanguageSwitcher.test.tsx](v1/LanguageSwitcher.test.tsx)
-- [v2/LanguageSwitcher.test.tsx](v2/LanguageSwitcher.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
+- [v2/Component.test.tsx](v2/Component.test.tsx)
 
 <!-- docs-nav:start -->
 [Родительский раздел](../GUIDELINES.md)

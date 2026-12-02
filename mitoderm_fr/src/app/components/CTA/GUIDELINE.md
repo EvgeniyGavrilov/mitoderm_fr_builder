@@ -14,18 +14,18 @@
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/CTA.dict.ts](v1/CTA.dict.ts)
-- [v1/CTA.tsx](v1/CTA.tsx)
-- [v2/CTA.css](v2/CTA.css)
-- [v2/CTA.dict.ts](v2/CTA.dict.ts)
-- [v2/CTA.tsx](v2/CTA.tsx)
+- [v1/Component.dict.ts](v1/Component.dict.ts)
+- [v1/Component.tsx](v1/Component.tsx)
+- [v2/Component.css](v2/Component.css)
+- [v2/Component.dict.ts](v2/Component.dict.ts)
+- [v2/Component.tsx](v2/Component.tsx)
 
 Прямые внешние импорты: `lucide-react`, `motion/react`, `react`. Версии пакетов — в package.json/lock-файле.
 
 Локальные тесты:
 
-- [v1/CTA.test.tsx](v1/CTA.test.tsx)
-- [v2/CTA.test.tsx](v2/CTA.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
+- [v2/Component.test.tsx](v2/Component.test.tsx)
 
 <!-- docs-nav:start -->
 [Родительский раздел](../GUIDELINES.md)

@@ -1,0 +1,6 @@
+.editable-area { position: absolute; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; }
+.editable-area[data-area-editing] { outline: 1px solid var(--mito-gold); z-index: 3; }
+.editable-area__move, .editable-area__resize { position: absolute; z-index: 3; touch-action: none; background: var(--mito-gold); border: 1px solid var(--mito-black); }
+.editable-area__move { left: 0; top: 0; width: 24px; height: 24px; cursor: move; }
+.editable-area__resize { right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; }
+.editable-area__move:focus-visible, .editable-area__resize:focus-visible { outline: 2px solid white; outline-offset: 2px; }

@@ -14,8 +14,8 @@ ProductShowcase требует products:Product[]. Экспортирует та
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/ProductShowcase.dict.ts](v1/ProductShowcase.dict.ts)
-- [v1/ProductShowcase.tsx](v1/ProductShowcase.tsx)
+- [v1/Component.dict.ts](v1/Component.dict.ts)
+- [v1/Component.tsx](v1/Component.tsx)
 
 Прямые внешние импорты: `lucide-react`, `motion/react`, `react`, `react-router`. Версии пакетов — в package.json/lock-файле.
 
@@ -23,7 +23,7 @@ ID — [identity.json](identity.json); версии и публичные экс
 
 - [v1/LineFootnote.test.tsx](v1/LineFootnote.test.tsx)
 - [v1/LineHeader.test.tsx](v1/LineHeader.test.tsx)
-- [v1/ProductShowcase.test.tsx](v1/ProductShowcase.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
 
 <!-- docs-nav:start -->
 [Родительский раздел](../GUIDELINES.md)

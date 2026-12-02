@@ -14,13 +14,13 @@
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 
-- [v1/PageHeader.tsx](v1/PageHeader.tsx)
+- [v1/Component.tsx](v1/Component.tsx)
 
 Прямые внешние импорты: `motion/react`. Версии пакетов — в package.json/lock-файле.
 
 Локальные тесты:
 
-- [v1/PageHeader.test.tsx](v1/PageHeader.test.tsx)
+- [v1/Component.test.tsx](v1/Component.test.tsx)
 
 <!-- docs-nav:start -->
 [Родительский раздел](../GUIDELINES.md)

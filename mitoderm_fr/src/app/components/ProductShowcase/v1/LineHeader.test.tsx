@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { LineHeader } from "./ProductShowcase";
+import { LineHeader } from "./Component";
 import { productLines } from "@data/products";
 import { getDictionary } from "@i18n/dictionaries";
 import { renderWithLanguage } from "@test/renderWithLanguage";

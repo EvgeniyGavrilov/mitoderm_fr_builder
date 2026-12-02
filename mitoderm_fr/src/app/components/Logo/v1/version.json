@@ -1,5 +1,5 @@
 {
   "schemaVersion": 1,
   "version": "v1",
-  "entry": "Logo.tsx"
+  "entry": "Component.tsx"
 }

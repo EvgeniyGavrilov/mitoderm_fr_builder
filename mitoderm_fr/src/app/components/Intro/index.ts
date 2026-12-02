@@ -1,20 +1,19 @@
+import { Component as V1 } from "./v1/Component";
+import { dictionary as V1Dictionary } from "./v1/Component.dict";
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
-import * as v1 from "./v1/Intro";
-import { introDictionary } from "./v1/Intro.dict";
-export * from "./v1/Intro.dict";
+
+export { dictionary as introDictionary, type IntroKey } from "./v1/Component.dict";
 
 export const INTRO_COMPONENT_ID = identity.id;
 
 // Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { ...v1, dictionary: introDictionary },
+  v1: { Component: V1, dictionary: V1Dictionary },
 });
 
-export const Intro = createVersionedComponent<VersionedProps<typeof v1.Intro>>(INTRO_COMPONENT_ID, () => Object.fromEntries(
-  Object.entries(versions()).map(([version, module]) => [version, { Component: module.Intro, dictionary: module.dictionary }]),
-));
+export const Intro = createVersionedComponent<VersionedProps<typeof V1>>(INTRO_COMPONENT_ID, versions);
 
 export function getIntroDictionary() {
   return selectVersion(INTRO_COMPONENT_ID, versions()).value.dictionary;
