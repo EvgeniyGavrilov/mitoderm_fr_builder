@@ -4,7 +4,6 @@
 
 ## Управляемые секции
 
-- [BeforeAfter](BeforeAfter/GUIDELINE.md)
 - [CTA](CTA/GUIDELINE.md)
 - [CookieBanner](CookieBanner/GUIDELINE.md)
 - [ExocellMaskMain](ExocellMaskMain/GUIDELINE.md)
@@ -33,6 +32,8 @@
 - [component_b0ac82edf03b71e0226b284f2194a1c9](component_b0ac82edf03b71e0226b284f2194a1c9/GUIDELINE.md)
 
 ## UI и дополнительные экспорты
+
+- [BeforeAfter](ui/BeforeAfter/GUIDELINE.md)
 
 - [UI-примитивы](ui/GUIDELINES.md)
 - [LineHeader](ProductShowcase/LineHeader.GUIDELINE.md)

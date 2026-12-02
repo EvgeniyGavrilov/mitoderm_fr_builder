@@ -79,7 +79,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   try {
     for (const block of blocks) frames.push(createSectionFrame(block, resized));
     resizeFrames();
-    if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false);
+    if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false, video.backdropExtendToTop ?? false);
     blocks.forEach(block => owners.set(block, token));
   } catch (error) { backdrop?.dispose(); frames.reverse().forEach(frame => frame.dispose()); throw error; }
   const tracks = frames.map(frame => frame.track);

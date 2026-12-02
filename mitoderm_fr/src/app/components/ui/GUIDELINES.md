@@ -54,6 +54,7 @@ RTL, viewport края и editor event arbitration. Screenshot без keyboard �
 - [alert-dialog.guideline.md](alert-dialog.guideline.md)
 - [alert.guideline.md](alert.guideline.md)
 - [aspect-ratio.guideline.md](aspect-ratio.guideline.md)
+- [BeforeAfter/GUIDELINE.md](BeforeAfter/GUIDELINE.md)
 - [avatar.guideline.md](avatar.guideline.md)
 - [badge.guideline.md](badge.guideline.md)
 - [breadcrumb.guideline.md](breadcrumb.guideline.md)

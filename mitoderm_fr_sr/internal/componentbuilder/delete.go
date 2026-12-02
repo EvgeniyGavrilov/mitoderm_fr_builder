@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/componentareas"
 	"mitoderm.local/service/internal/projectconfig"
 	"os"
 	"path/filepath"
@@ -16,6 +17,8 @@ import (
 func DeleteComponent(frontendRoot, id string) (result error) {
 	renameMu.Lock()
 	defer renameMu.Unlock()
+	unlockAreas := componentareas.LockDocuments()
+	defer unlockAreas()
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(id) {
 		return fmt.Errorf("некорректный ID")
 	}

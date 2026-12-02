@@ -8,6 +8,7 @@ import { articles } from "@data/articles";
 import { events, pastEvents } from "@data/events";
 import { legalDocs } from "@data/legal";
 import { dataDictionary } from "./dataTranslations";
+import { beforeAfterDictionary } from "@components/ui/BeforeAfter";
 
 const dictionary = getDictionary();
 
@@ -39,6 +40,11 @@ describe("translation completeness", () => {
     }
     for (const [key, entry] of Object.entries(dataDictionary)) {
       expect(keys.has(key), "Duplicate data translation key: " + key).toBe(false);
+      keys.add(key);
+      expect(dictionary[key as keyof typeof dictionary]).toEqual(entry);
+    }
+    for (const [key, entry] of Object.entries(beforeAfterDictionary)) {
+      expect(keys.has(key), "Duplicate UI translation key: " + key).toBe(false);
       keys.add(key);
       expect(dictionary[key as keyof typeof dictionary]).toEqual(entry);
     }

@@ -1,0 +1,7 @@
+{
+  "componentId": "BeforeAfter",
+  "componentPath": "ui/BeforeAfter/v1",
+  "guidelinePath": "src/app/components/ui/BeforeAfter/GUIDELINE.md",
+  "prompts": [],
+  "version": "v1"
+}

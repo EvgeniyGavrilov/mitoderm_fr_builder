@@ -57,6 +57,12 @@ it('keeps the backdrop class in the component scene file and validates it', () =
   expect(readSceneDefinition(mergeSceneFile(document, readSceneDefinition(document))).video?.backdropClass).toBe('product-video dark');
   expect(() => parseVideo({ ...video, backdropClass: '<script>' })).toThrow();
 });
+it('preserves and validates the optional backdrop start setting', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), backdropExtendToTop: true };
+  expect(parseVideo(video).backdropExtendToTop).toBe(true);
+  expect(parseVideo(createVideo('/video.mp4', 'Video', 10)).backdropExtendToTop).toBeUndefined();
+  expect(() => parseVideo({ ...video, backdropExtendToTop: 'yes' })).toThrow();
+});
 
 it('round-trips the 1x limit and per-anchor stacking values with backward compatibility', () => {
   const video = { ...createVideo('/video.mp4', 'Video', 10), limitScrollToVideo: true };

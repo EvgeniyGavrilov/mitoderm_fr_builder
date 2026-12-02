@@ -688,6 +688,7 @@
         "version": 2
       },
       "video": {
+        "accumulateScroll": true,
         "anchors": [
           {
             "hold": 0,
@@ -697,7 +698,7 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-start\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-1yvvbgmgij3j3\"]",
+            "selector": "",
             "time": 0
           },
           {
@@ -708,7 +709,7 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-41a2c66a-f219-4417-8ecc-1ff5ba8f211b\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-2mem9mocv4is5\"]",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-xup4u535t3jp\"]",
             "time": 5
           },
           {
@@ -719,7 +720,7 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-edb12bfa-5c55-4744-bfc8-fcc49cdbffe7\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-1otszyp2p5ao3\"]",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-1ult4pmmf0u8x\"]",
             "time": 9
           },
           {
@@ -730,7 +731,7 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-0835e59b-a37f-4a72-8599-3af369e5362e\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-odwot94gpv0j\"]",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-1b6devxegr4s9\"]",
             "time": 16.4
           },
           {
@@ -741,7 +742,7 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-05e68e10-4c83-435c-af1d-4c346927d4ca\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-4rwslhjs4nta\"]",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-3s4tdbs32vvih\"]",
             "time": 22.99
           },
           {
@@ -752,7 +753,7 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-28e683bc-96af-4d72-9382-afcb5ad50996\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-2kunlzbyovh73\"]",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-2tyfcqto11c61\"]",
             "time": 27
           },
           {
@@ -763,26 +764,29 @@
               "freezeVideo": false,
               "selector": "#video-test-anchor-menu [data-anchor-id=\"video-a8f06ac6-abc9-4fca-b783-4161dfcfc6c8\"]"
             },
-            "selector": "[id=\"root\"] [data-scene-node~=\"node-2qnl9w3qdxdf0\"]",
+            "selector": "[id=\"root\"] [data-scene-node~=\"node-3fn5zplb3ekat\"]",
             "time": 32
           }
         ],
-        "contentMode": "continuous",
-        "contentSmoothingMs": 160,
+        "backdropExtendToTop": true,
+        "contentMode": "switch",
+        "contentScrollSpeed": 1,
+        "contentSmoothingMs": 300,
         "duration": 36.377686,
         "enabled": true,
         "end": 36.377686,
         "fit": "cover",
+        "independentContentScroll": true,
         "limitScrollToVideo": true,
-        "maxScrollVideoRate": 1.5,
+        "maxScrollVideoRate": 3,
         "name": "v-tech.mp4",
-        "navigationSpeed": 1800,
+        "navigationSpeed": "instant",
         "pixelsPerSecond": 300,
         "scrollContainer": "",
-        "smoothingMs": 500,
+        "smoothingMs": 900,
         "src": "./media/3384e709a954bda1d732eead16afd1e4493c1cf9c6aec6e0cfbf845b7fd0bb04.mp4",
         "start": 0,
-        "stickyExit": false,
+        "stickyExit": true,
         "useScrollSpeed": false,
         "version": 1,
         "wrapper": ""

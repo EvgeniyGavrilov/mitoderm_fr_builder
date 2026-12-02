@@ -1,0 +1,53 @@
+.scene-nav-menu-v2 {
+  position: sticky;
+  top: calc(var(--anchor-menu-top, 0px) + 12px);
+  margin-block-end: calc(-1 * var(--anchor-menu-height, 0px));
+  z-index: 40;
+  background: transparent;
+  color: var(--mito-cream);
+  font-family: var(--font-body);
+}
+.scene-nav-menu-v2__items {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  margin-inline: auto;
+  padding: 0 clamp(16px, 4.5vw, 25px);
+  scrollbar-width: thin;
+}
+.scene-nav-menu-v2__items button:first-child { margin-inline-start: auto; }
+.scene-nav-menu-v2__items button:last-child { margin-inline-end: auto; }
+.scene-nav-menu-v2 button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 25px;
+  color: color-mix(in srgb, var(--mito-cream) 90%, var(--mito-ink));
+  background: color-mix(in srgb, var(--mito-black) 48%, transparent);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms, border-color 200ms, color 200ms;
+}
+.scene-nav-menu-v2 button:hover:not(:disabled) { background: color-mix(in srgb, var(--mito-black) 72%, transparent); }
+.scene-nav-menu-v2 button[aria-current=location] {
+  color: var(--mito-gold-soft);
+  background: color-mix(in srgb, var(--mito-black) 80%, transparent);
+  border-color: var(--mito-gold-rim);
+}
+.scene-nav-menu-v2 button:focus-visible { outline: 2px solid var(--mito-gold); outline-offset: 2px; }
+.scene-nav-menu-v2 button:disabled { opacity: .45; cursor: default; }
+.scene-nav-menu-v2__number { color: var(--mito-gold-soft); direction: ltr; font-size: 11px; font-variant-numeric: tabular-nums; }
+@media (max-width: 768px) {
+  .scene-nav-menu-v2__items { gap: 4px; padding-inline: 16px; }
+  .scene-nav-menu-v2 button { gap: 0; padding: 8px 12px; border-radius: 23px; }
+  .scene-nav-menu-v2__number { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .scene-nav-menu-v2 button { transition: none; } }

@@ -16,7 +16,6 @@ import (
 	"mitoderm.local/service/internal/agent"
 	"mitoderm.local/service/internal/agentcontext"
 	"mitoderm.local/service/internal/componentbuilder"
-	"mitoderm.local/service/internal/componentareas"
 	"mitoderm.local/service/internal/componentlighting"
 	"mitoderm.local/service/internal/componentscene"
 	"mitoderm.local/service/internal/componenttextlighting"
@@ -111,7 +110,7 @@ func main() {
 	mux.Handle("/api/context-workspace/", localAgentOnly(authorization.RequireEditor(contextWorkspace)))
 	mux.Handle("/api/figma-transfer/", localAgentOnly(authorization.RequireEditor(figmaTransfer)))
 	mux.Handle("/api/components/scene", localAgentOnly(authorization.RequireEditor(componentscene.NewHandler(workspace))))
-	mux.Handle("/api/components/areas", localAgentOnly(authorization.RequireEditor(componentareas.NewHandler(workspace))))
+	registerComponentAreas(mux, workspace, authorization)
 	mux.Handle("/api/components/scene/video", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(componentscene.NewHandler(workspace).UploadVideo))))
 	mux.Handle("/api/components/lighting", localAgentOnly(authorization.RequireEditor(componentlighting.NewHandler(workspace))))
 	mux.Handle("/api/components/text-lighting", localAgentOnly(authorization.RequireEditor(componenttextlighting.NewHandler(workspace))))

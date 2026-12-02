@@ -41,6 +41,16 @@ it('follows a nested scroll viewport and clips it to the visible browser window'
   expect(videoBackdropViewport(canvas)).toMatchObject({ width: 600, height: 400 });
   backdrop.dispose();
 });
+it('can extend the backdrop above the first anchor while preserving its end boundary', () => {
+  const { canvas, blocks, scroll } = setup();
+  vi.spyOn(blocks[0], 'getBoundingClientRect').mockImplementation(() => ({ top: 150, bottom: 2000 } as DOMRect));
+  const backdrop = createVideoBackdrop(canvas, blocks, null, '', false, true);
+  backdrop.update();
+  expect(canvas.parentElement!.style.clipPath).toBe('inset(0px 0px 0px 0px)');
+  scroll(3000); backdrop.update();
+  expect(videoBackdropViewport(canvas)?.visible).toBe(false);
+  backdrop.dispose();
+});
 it('measures the real parent through neutral zones and releases the canvas source zone', () => {
   const { canvas, parent, blocks, source } = setup();
   addComponentZoneFixtures(parent);

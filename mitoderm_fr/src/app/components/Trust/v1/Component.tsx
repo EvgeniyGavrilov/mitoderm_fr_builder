@@ -8,7 +8,7 @@ import { EditableText } from "@app/versioning/EditableText";
 import { motion } from "motion/react";
 import { Quote, ShieldCheck, FlaskConical, Sparkles, Award, Instagram, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { ImageWithFallback } from "@components/ImageWithFallback";
-import { BeforeAfter } from "@components/BeforeAfter";
+import { BeforeAfter } from "@components/ui/BeforeAfter";
 import { specialists } from "@data/specialists";
 
 

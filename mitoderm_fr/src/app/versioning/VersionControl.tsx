@@ -1,4 +1,5 @@
 import { SceneGenerationButton } from '../scene-animation/SceneGenerationButton';
+import { LinkAreasPanel } from './link-areas/ComponentLinkAreas';
 import { PlacementPicker } from "./PlacementPicker";
 import type { PlacementPreview } from "./ComponentPlacement";
 import { placementScope, useComponentPlacement } from "./ComponentPlacement";
@@ -202,6 +203,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       </div>}
       </>}
       {placement && <PagePlacementActions placement={placement} />}
+      <LinkAreasPanel disabled={replacementPending} />
       <SceneGenerationButton key={`${componentId}/${agentVersion}`} componentId={componentId} version={agentVersion} disabled={replacementPending} owner={placement ? { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? '' } : undefined} />
       <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} disabled={replacementPending} title={replacementPending ? tr(L("Confirm the component replacement first", "Сначала подтвердите замену компонента", "יש לאשר קודם את החלפת הרכיב")) : undefined} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: agentVersion, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
       {onClose && <button type="button" className="focus-ring version-control-close"

@@ -6,6 +6,7 @@ import { useOptionalLang } from "@i18n/i18n";
 import initialData from "./areas.json";
 import { EditableText } from "@app/versioning/EditableText";
 import { HoverReveal } from "@app/versioning/HoverReveal";
+import { AREAS_SAVED_EVENT, type AreasSavedDetail, type AreasDocument } from "./areasDocument";
 import { EditableArea, type AreaBounds } from "./EditableArea";
 import { Link } from "react-router";
 import { products } from "@data/products";
@@ -23,8 +24,7 @@ export interface SpotlightImageMaskProps {
 }
 
 type Bounds = AreaBounds;
-type Area = { id: string; name?: string; href: string; desktop: Bounds; mobile: Bounds; label: Record<"en" | "ru" | "he", string> };
-type Document = { schemaVersion: number; images: { desktop: string; mobile: string }; areas: Area[] };
+type Document = AreasDocument;
 const initial = initialData as Document;
 const assets: Record<string, string> = { "collection-desktop.webp": desktopImage, "collection-mobile.webp": mobileImage };
 function imageSource(source: string) { return assets[source] ?? source; }
@@ -59,6 +59,7 @@ export function Component({ imgTopSrc, className = "", mobileSources }: Spotligh
   const authenticated = useEditorAuthenticated();
   const editing = inspection && enabled && authenticated;
   const [document, setDocument] = useState<Document>(initial);
+  const visibleDocument = document.enabled === false ? { ...document, areas: [] } : document;
   const [saved, setSaved] = useState<Document | null>(null);
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
@@ -67,6 +68,16 @@ export function Component({ imgTopSrc, className = "", mobileSources }: Spotligh
   const [addError, setAddError] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const select = (id: string, checked: boolean) => setSelected((current) => { const next = new Set(current); if (checked) next.add(id); else next.delete(id); return next; });
+  useEffect(() => {
+    const onSaved = (event: Event) => {
+      const detail = (event as CustomEvent<AreasSavedDetail>).detail;
+      if (detail.componentId !== "SpotlightImageMask" || detail.version !== "v5") return;
+      setSaved(detail.document);
+      setDocument(current => ({ ...current, enabled: detail.document.enabled }));
+    };
+    window.addEventListener(AREAS_SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(AREAS_SAVED_EVENT, onSaved);
+  }, []);
   useEffect(() => {
     if (!editing) return;
     const controller = new AbortController();
@@ -101,13 +112,17 @@ export function Component({ imgTopSrc, className = "", mobileSources }: Spotligh
     try {
       const response = await editorFetch("/ui-builder/components/areas", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ componentId: "SpotlightImageMask", version: "v5", expected: saved, document }) });
       if (!response.ok) throw new Error(response.status === 409 ? "Данные изменились. Перезагрузите перед сохранением." : "Не удалось сохранить данные");
-      const result = await response.json(); setSaved(result.document); setStatus("Сохранено");
+      const result = await response.json();
+      setSaved(result.document);
+      setDocument(result.document);
+      window.dispatchEvent(new CustomEvent<AreasSavedDetail>(AREAS_SAVED_EVENT, { detail: { componentId: "SpotlightImageMask", version: "v5", document: result.document } }));
+      setStatus("Сохранено");
     } catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось сохранить данные"); }
     finally { setSaving(false); }
   };
   return <section className={`SpotlightImageMask-v3 SpotlightImageMask-v5 ${className}`}>
-    <Collection mobile={false} fallback={imgTopSrc} document={document} update={(id, bounds) => update(id, "desktop", bounds)} selected={selected} select={select} lang={lang} editing={editing} />
-    <Collection mobile fallback={mobileSources?.imgTopSrc ?? imgTopSrc} document={document} update={(id, bounds) => update(id, "mobile", bounds)} selected={selected} select={select} lang={lang} editing={editing} />
+    <Collection mobile={false} fallback={imgTopSrc} document={visibleDocument} update={(id, bounds) => update(id, "desktop", bounds)} selected={selected} select={select} lang={lang} editing={editing} />
+    <Collection mobile fallback={mobileSources?.imgTopSrc ?? imgTopSrc} document={visibleDocument} update={(id, bounds) => update(id, "mobile", bounds)} selected={selected} select={select} lang={lang} editing={editing} />
     {editing && <div data-editor-tools className="area-editor">
       <h3>Области и подписи</h3>
       {(["desktop", "mobile"] as const).map((kind) => <label key={kind}>{kind === "desktop" ? "Изображение для компьютера" : "Изображение для телефона"}<input disabled={!saved} value={document.images[kind]} onChange={(e) => setDocument((current) => ({ ...current, images: { ...current.images, [kind]: e.target.value } }))} /></label>)}

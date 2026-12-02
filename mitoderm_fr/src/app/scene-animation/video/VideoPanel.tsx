@@ -132,6 +132,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       </div>
       <p>Отмечайте якоря на шкале и выбирайте компонент для каждого отрезка ниже. Его зона прокрутки получит рассчитанную высоту, а контент — окно высотой не более одного экрана. Длинный контент прокручивается вместе с видео.</p>
       <label>CSS-класс фонового слоя<input aria-label="CSS-класс фонового слоя" value={video.backdropClass ?? ''} placeholder="product-video-background" onChange={event => change({ backdropClass: event.target.value })} /></label>
+      <label><input type="checkbox" checked={video.backdropExtendToTop ?? false} onChange={event => change({ backdropExtendToTop: event.target.checked })} /> Показывать фон до первого якоря</label>
       <label><input type="checkbox" checked={video.stickyExit ?? false} onChange={event => change({ stickyExit: event.target.checked })} /> Уходить вместе с последней секцией (sticky)</label>
       <small>Включено — фон уходит вверх вместе с последней секцией. Выключено — фон закреплён и обрезается по границе участка. Настройка независима от ограничения скорости.</small>
       {selectorField('scrollContainer', 'Контейнер общей прокрутки', video.scrollContainer ?? '')}

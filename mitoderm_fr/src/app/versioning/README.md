@@ -165,4 +165,5 @@ scroll, stacking и clipping дополнительно проверяются �
 
 - [ComponentBuilder/README.md](ComponentBuilder/README.md)
 - [detection/README.md](detection/README.md)
+- [link-areas/README.md](link-areas/README.md)
 <!-- docs-nav:end -->

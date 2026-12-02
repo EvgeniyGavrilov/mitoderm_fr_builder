@@ -3,6 +3,8 @@ import { expect,it } from "vitest";
 import { useState } from "react";
 import { act } from "react";
 import { ComponentModuleStore } from "./moduleStore";
+import { componentRegistry } from "./registry";
+import { BeforeAfter } from "./ui/BeforeAfter";
 it("replaces a registered implementation without remounting a sibling chat",()=>{
  const store=new ComponentModuleStore();
  store.update({Example:"example"},{example:{Component:()=> <p>old</p>}});
@@ -26,4 +28,9 @@ it("derives the catalog lazily from registered components, including legacy vers
   {id:"Legacy",versions:["v1"],defaultVersion:"v1"},
   {id:"Modern",versions:["v2","v4"],defaultVersion:"v2"},
  ]);
+});
+
+it("keeps BeforeAfter available as a UI component outside the section registry", () => {
+ expect(BeforeAfter).toBeTypeOf("function");
+ expect(componentRegistry.BeforeAfter).toBeUndefined();
 });

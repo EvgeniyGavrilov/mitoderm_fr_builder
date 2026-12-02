@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/componentareas"
 	"mitoderm.local/service/internal/projectconfig"
 	"os"
 	"path/filepath"
@@ -22,6 +23,8 @@ var renameMu sync.Mutex
 func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 	renameMu.Lock()
 	defer renameMu.Unlock()
+	unlockAreas := componentareas.LockDocuments()
+	defer unlockAreas()
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(currentID) {
 		return fmt.Errorf("некорректный текущий ID")
 	}
@@ -88,6 +91,11 @@ func RenameComponent(frontendRoot, currentID, newName string) (result error) {
 			return fmt.Errorf("символическая ссылка требует ручной проверки: %s", path)
 		}
 		if entry.IsDir() {
+			return nil
+		}
+		// Areas belong to the containing folder. Their IDs, captions, URLs and legacy
+		// image metadata are user content, not component-ID references to rewrite.
+		if (filepath.Base(path) == "areas.json" || filepath.Base(path) == "link-areas.json") && strings.HasPrefix(path, project.Paths.ComponentsRoot+"/") {
 			return nil
 		}
 		switch filepath.Ext(path) {

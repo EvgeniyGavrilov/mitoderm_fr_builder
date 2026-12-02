@@ -1,0 +1,48 @@
+vi.mock('../auth/access', () => ({ requestEditAccess: (allow: () => void) => allow() }));
+vi.mock('@app/auth/api', async original => ({ ...await original<typeof import('@app/auth/api')>(), editorFetch: vi.fn() }));
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SpotlightImageMask } from '@components/SpotlightImageMask';
+import { editorFetch } from '@app/auth/api';
+import { renderWithLanguage } from '@test/renderWithLanguage';
+import { emptyLayer, type LayerResponse } from './link-areas/document';
+let stored: LayerResponse;
+let writes: any[];
+beforeEach(() => {
+  vi.stubEnv('MODE', 'versions'); vi.stubEnv('DEV', true);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 100, left: 0, top: 100, right: 800, bottom: 400, width: 800, height: 300, toJSON() {} });
+  stored = { componentId: 'SpotlightImageMask', version: 'v5', revision: 'a'.repeat(64), exists: false, document: emptyLayer() }; writes = [];
+  vi.mocked(editorFetch).mockImplementation(async (path, options) => {
+    expect(path).toContain('/ui-builder/components/link-areas');
+    if (options?.method !== 'PATCH') return Response.json(stored);
+    const payload = JSON.parse(String(options.body));
+    expect(payload.expectedRevision).toBe(stored.revision);
+    stored = { ...stored, revision: 'b'.repeat(64), exists: true, document: payload.document };
+    writes.push(payload); return Response.json(stored);
+  });
+});
+afterEach(() => vi.unstubAllEnvs());
+it('offers the new layer in the real version toolbar without changing existing Spotlight hotspots', async () => {
+  const view = renderWithLanguage(<SpotlightImageMask imgTopSrc="/top.png" imgBottomSrc="/bottom.png" __placement={{ sourceFile: 'src/app/pages/Home/v1/components-list.json', blockKey: 'spotlight', componentId: 'SpotlightImageMask', version: 'v5' }} />);
+  const hotspots = () => view.target.querySelectorAll('.SpotlightImageMask-v3__hotspot');
+  const count = hotspots().length; expect(count).toBeGreaterThan(0);
+  fireEvent.pointerMove(view.target.querySelector('.SpotlightImageMask-v3')!, { ctrlKey: true });
+  fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true }); fireEvent.keyUp(window, { key: 'Control' });
+  const checkbox = await screen.findByRole('checkbox', { name: 'Link areas' });
+  await waitFor(() => expect(checkbox).toBeEnabled()); expect(checkbox).not.toBeChecked();
+  await view.user.click(checkbox);
+  await view.user.click(screen.getByRole('button', { name: 'Add area' }));
+  await view.user.type(screen.getByLabelText('Area name'), 'New area');
+  await view.user.type(screen.getByLabelText('Area link'), '/catalog');
+  await view.user.click(screen.getByRole('button', { name: 'Save areas' }));
+  await screen.findByText('Areas saved');
+  expect(writes[0]).toMatchObject({ componentId: 'SpotlightImageMask', version: 'v5', document: { enabled: true } });
+  expect(writes[0].document).not.toHaveProperty('images');
+  expect(hotspots()).toHaveLength(count);
+  expect(screen.getByRole('link', { name: 'New area' })).toHaveAttribute('href', '/catalog');
+  await view.user.click(checkbox);
+  await view.user.click(screen.getByRole('button', { name: 'Save areas' }));
+  await screen.findByText('Areas saved');
+  expect(hotspots()).toHaveLength(count);
+  expect(document.querySelector('[data-link-areas-owner="SpotlightImageMask/v5"]')).toBeNull();
+});

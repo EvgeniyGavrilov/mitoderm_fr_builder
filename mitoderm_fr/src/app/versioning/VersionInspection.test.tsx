@@ -14,6 +14,7 @@ import { CTA } from "@components/CTA";
 import { Home } from "@pages/Home";
 import { ProductShowcase } from "@components/ProductShowcase";
 import { products } from "@data/products";
+import { Trust } from "@components/Trust";
 
 beforeEach(async () => {
   applyVersionConfig({ ...configuredVersions, Footer: "v3", Form: "v1", Fields: "v1", PageWithoutEditor: "v1" });
@@ -35,6 +36,17 @@ function inspect(node: HTMLElement) {
   fireEvent.keyDown(window, { code: "KeyE", key: "e", ctrlKey: true });
   fireEvent.keyUp(window, { key: "Control" });
 }
+
+it("selects Trust rather than its BeforeAfter control, while retaining text selection", async () => {
+  const view = renderWithLanguage(<Trust />);
+  const slider = view.component.getByRole("slider");
+  inspect(slider);
+  expect(screen.getByRole("button", { name: "Close version selection: Trust" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Close version selection: BeforeAfter" })).not.toBeInTheDocument();
+  const text = view.target.querySelector<HTMLElement>('[data-translation-key="trust.before"]')!;
+  await view.user.dblClick(text);
+  expect(text).toHaveClass("editable-text--active");
+});
 
 it("selects individual product card texts in both mobile and desktop markup without selecting the link", async () => {
   dev();

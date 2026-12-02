@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"mitoderm.local/service/internal/componentareas"
 	"mitoderm.local/service/internal/entityversion"
 	"os"
 	"path"
@@ -43,6 +44,8 @@ func PrepareEntityVersion(frontend string, kind projectconfig.EntityKind, id, so
 	}
 	renameMu.Lock()
 	defer renameMu.Unlock()
+	unlockAreas := componentareas.LockDocuments()
+	defer unlockAreas()
 	if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,127}$`).MatchString(id) || !regexp.MustCompile(`^v[1-9][0-9]*$`).MatchString(source) {
 		return "", fmt.Errorf("invalid component or version")
 	}

@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkEditPermission, clearToken, TOKEN_KEY } from "../auth/api";
-import { Component as BeforeAfter } from "@components/BeforeAfter/v1/Component";
+import { BeforeAfter } from "@components/ui/BeforeAfter";
 import { Component as CTA } from "@components/CTA/v1/Component";
 import { Component as CookieBanner } from "@components/CookieBanner/v1/Component";
 import { Component as FooterV1 } from "@components/Footer/v1/Component";

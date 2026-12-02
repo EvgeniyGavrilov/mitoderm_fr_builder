@@ -44,6 +44,18 @@ UI сохранения — в PagePlacementActions.test.tsx. Также про�
 содержимого при включении/выключении переключателя: с включённым и отключённым browser
 scroll anchoring, после ручной прокрутки и во вложенном scroll-контейнере.
 
+## Области ссылок
+
+`npx vitest run --config vitest.integration.config.ts integration/linkAreas.test.tsx`
+проверяет добавление, сохранение, повторное чтение, удаление, выключение и включение
+через настоящий Go Gateway с JWT и временным frontend. Проверяет 409 от конкурирующей
+записи, независимость версии и неизменность старого areas.json. В транспортном адаптере
+jsdom AbortSignal не передаётся Node fetch; отмена проверяется отдельными unit-тестами.
+
+`node --test integration/linkAreas.browser.test.mjs` проверяет реальную геометрию слоя
+в Chrome: content/scroll-зоны, grid-поток, desktop/mobile, клавиатуру и прокрутку.
+Детали и ограничения — в [описании слоя](../src/app/versioning/link-areas/README.md).
+
 <!-- docs-nav:start -->
 [Родительский раздел](../README.md)
 

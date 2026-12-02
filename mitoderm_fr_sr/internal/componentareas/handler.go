@@ -1,9 +1,8 @@
-// Package componentscene stores portable scene documents with their owning component version.
+// Package componentareas stores link layers with their owning component version.
 package componentareas
 
 import (
-	"crypto/rand"
-	"encoding/hex"
+	"bytes"
 	"encoding/json"
 	"io"
 	"mitoderm.local/service/internal/projectconfig"
@@ -13,12 +12,10 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
-	"sync"
 )
 
 type Handler struct {
 	frontend string
-	mu       sync.Mutex
 }
 
 func NewHandler(frontend string) *Handler { return &Handler{frontend: frontend} }
@@ -30,7 +27,8 @@ const maxDocument = 2_000_000
 
 func validDocument(data json.RawMessage) bool {
 	var doc struct {
-		SchemaVersion int `json:"schemaVersion"`
+		SchemaVersion int             `json:"schemaVersion"`
+		Enabled       json.RawMessage `json:"enabled"`
 		Images        struct {
 			Desktop string `json:"desktop"`
 			Mobile  string `json:"mobile"`
@@ -46,12 +44,18 @@ func validDocument(data json.RawMessage) bool {
 	if len(data) > maxDocument || json.Unmarshal(data, &doc) != nil || doc.SchemaVersion != 1 || doc.Areas == nil || len(doc.Areas) > 200 {
 		return false
 	}
+	if doc.Enabled != nil {
+		var enabled bool
+		if bytes.Equal(bytes.TrimSpace(doc.Enabled), []byte("null")) || json.Unmarshal(doc.Enabled, &enabled) != nil {
+			return false
+		}
+	}
 	if len(doc.Images.Desktop) == 0 || len(doc.Images.Desktop) > 2048 || len(doc.Images.Mobile) == 0 || len(doc.Images.Mobile) > 2048 {
 		return false
 	}
 	seen := map[string]bool{}
 	for _, area := range doc.Areas {
-		if len(area.ID) == 0 || len(area.ID) > 128 || seen[area.ID] || !strings.HasPrefix(area.Href, "/") || strings.HasPrefix(area.Href, "//") || len(area.Href) > 2048 {
+		if len(area.ID) == 0 || len(area.ID) > 128 || seen[area.ID] || !validHref(area.Href) {
 			return false
 		}
 		seen[area.ID] = true
@@ -105,8 +109,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid component version", 400)
 		return
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	unlock := LockDocuments()
+	defer unlock()
 	cfg, err := projectconfig.Load(h.frontend)
 	if err != nil {
 		http.Error(w, "invalid project config", 500)
@@ -135,12 +139,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var owner struct {
 		ID string `json:"id"`
 	}
-	identity, err := root.ReadFile(path.Join(cfg.Paths.ComponentsRoot, req.ComponentID, "identity.json"))
+	identityPath := path.Join(cfg.Paths.ComponentsRoot, req.ComponentID, cfg.EntityFiles.Identity)
+	if err := checkPath(root, identityPath, false); err != nil {
+		http.Error(w, "invalid areas owner", 400)
+		return
+	}
+	identity, err := readBounded(root, identityPath, 65536)
 	if err != nil || json.Unmarshal(identity, &owner) != nil || owner.ID != req.ComponentID {
 		http.Error(w, "invalid scene owner", 400)
 		return
 	}
-	stored, err := root.ReadFile(name)
+	stored, err := readBounded(root, name, maxDocument)
 	if os.IsNotExist(err) {
 		stored = []byte("null")
 	} else if err != nil || len(stored) > maxDocument || !json.Valid(stored) {
@@ -152,34 +161,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "scene changed; reload before saving", 409)
 			return
 		}
-		var value any
-		json.Unmarshal(req.Document, &value)
-		output, _ := json.MarshalIndent(value, "", "  ")
-		output = append(output, '\n')
+		output, mergeErr := mergeDocument(stored, req.Document)
+		if mergeErr != nil {
+			http.Error(w, "areas unavailable", 500)
+			return
+		}
 		if len(output) > maxDocument {
-			http.Error(w, "scene exceeds 2 MB", 400)
+			http.Error(w, "areas exceeds 2 MB", 400)
 			return
 		}
-		var nonce [12]byte
-		if _, err = rand.Read(nonce[:]); err != nil {
-			http.Error(w, "save failed", 500)
-			return
-		}
-		tmp := path.Join(dir, ".areas-"+hex.EncodeToString(nonce[:])+".tmp")
-		f, e := root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
-		if e != nil {
-			http.Error(w, "save failed", 500)
-			return
-		}
-		defer root.Remove(tmp)
-		_, writeErr := f.Write(output)
-		syncErr := f.Sync()
-		closeErr := f.Close()
-		if writeErr != nil || syncErr != nil || closeErr != nil {
-			http.Error(w, "save failed", 500)
-			return
-		}
-		if root.Rename(tmp, name) != nil {
+		if writeDocument(root, dir, "areas.json", output) != nil {
 			http.Error(w, "save failed", 500)
 			return
 		}

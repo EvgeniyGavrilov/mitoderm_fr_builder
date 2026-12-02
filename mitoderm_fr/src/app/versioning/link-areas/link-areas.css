@@ -1,0 +1,10 @@
+.component-link-areas { position: fixed; pointer-events: none; }
+.component-link-areas[data-control-held] a { pointer-events: none !important; }
+.link-area-handle { position: absolute; width: 26px; height: 26px; border: 1px solid #fff; border-radius: 3px; background: var(--mito-gold, #a8874c); color: #111; pointer-events: auto; touch-action: none; font: 18px sans-serif; }
+.link-area-move { top: 0; left: 0; cursor: move; }
+.link-area-resize { bottom: 0; right: 0; cursor: nwse-resize; }
+.link-area-caption { position: absolute; bottom: 0; left: 0; max-width: 100%; padding: 4px 8px; color: white; background: rgb(0 0 0 / 70%); border-radius: 4px; font: 14px sans-serif; overflow-wrap: anywhere; }
+.link-area-fields { border: 1px solid #666; border-radius: 6px; margin: 12px 0; padding: 10px; min-width: 0; }
+.link-area-fields label { display: block; margin-bottom: 7px; }
+.link-area-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.link-area-handle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

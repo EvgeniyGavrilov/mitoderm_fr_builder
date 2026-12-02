@@ -7,6 +7,7 @@ import { createElement, useState, useEffect, type ComponentProps, type Component
 import { getVersionOverrides, selectVersion, useVersionSnapshot } from "./versions";
 import { ComponentPlacementProvider, placementScope, useComponentPlacement, type ComponentPlacement, type PlacementPreview } from "./ComponentPlacement";
 import { placementSelection } from "./placementSelection";
+import { ComponentLinkAreas } from "./link-areas/ComponentLinkAreas";
 import { VersionControl } from "./VersionControl";
 import { VersionControlOverlay } from "./VersionControlOverlay";
 import { EditingAvailabilityProvider } from "./EditingContext";
@@ -65,7 +66,12 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
     </VersionControlOverlay>
   ) : implementation;
   const anchorIdentity = placement ? `${placement.sourceFile}#${placement.blockKey}` : sceneKey ?? componentEntity(componentProps);
-  return <ComponentAnchors componentId={id} identity={anchorIdentity}><ComponentScrollZones>{content}</ComponentScrollZones></ComponentAnchors>;
+  const displayId = previewVersion ? preview!.componentId : id;
+  const displayVersion = previewVersion ? preview!.version : selected.version;
+  const isComponent = getVersionIdentity(displayId)?.kind !== "page";
+  return <ComponentAnchors componentId={id} identity={anchorIdentity}><ComponentScrollZones>
+    {isComponent ? <ComponentLinkAreas componentId={displayId} version={displayVersion}>{content}</ComponentLinkAreas> : content}
+  </ComponentScrollZones></ComponentAnchors>;
 }
 
 /** Lazy definitions avoid initialization cycles between components and i18n. */

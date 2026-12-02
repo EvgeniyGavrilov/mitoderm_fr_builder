@@ -278,5 +278,6 @@
     "desktop": "collection-desktop.webp",
     "mobile": "collection-mobile.webp"
   },
-  "schemaVersion": 1
+  "schemaVersion": 1,
+  "enabled": true
 }

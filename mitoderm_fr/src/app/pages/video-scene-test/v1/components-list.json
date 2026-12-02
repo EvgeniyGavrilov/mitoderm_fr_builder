@@ -46,7 +46,8 @@
     "sceneReadiness": {
       "componentId": "TestAnimationComponent",
       "version": "v1"
-    }
+    },
+    "version": "v2"
   },
   {
     "componentId": "TestAnimationComponent",
@@ -56,7 +57,7 @@
     "version": "v1"
   },
   {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
+    "componentId": "component_01da66823e0825278add94cd42e6378f",
     "key": "component_983d456621ee842db2827782bd14f7df",
     "label": "Новая секция",
     "props": {},
@@ -69,52 +70,33 @@
     "props": {}
   },
   {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_956c1457d578d1442343816a274f319c",
+    "componentId": "component_4bbd53422b6c0e00dbda48ef1b68bcf2",
+    "key": "component_4bbd53422b6c0e00dbda48ef1b68bcf2",
     "label": "Новая секция",
-    "props": {},
-    "version": "v1"
+    "props": {}
   },
   {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_01da66823e0825278add94cd42e6378f",
+    "componentId": "component_ab7b144477fc7d0e5d325424013f7d4f",
+    "key": "component_ab7b144477fc7d0e5d325424013f7d4f",
     "label": "Новая секция",
-    "props": {},
-    "version": "v1"
+    "props": {}
   },
   {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_915a9d4cb123e728ad3a0406881fa0a8",
+    "componentId": "component_5ed77fd98e1d4d31f5d9cf061ab28b66",
+    "key": "component_5ed77fd98e1d4d31f5d9cf061ab28b66",
     "label": "Новая секция",
-    "props": {},
-    "version": "v1"
+    "props": {}
   },
   {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_e045380a9d41b70f403cda8fd050a4cb",
+    "componentId": "component_e20d3bc35cc446b1ba1a92dbc6f54580",
+    "key": "component_e20d3bc35cc446b1ba1a92dbc6f54580",
     "label": "Новая секция",
-    "props": {},
-    "version": "v1"
+    "props": {}
   },
   {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_ad06fd2bb7c90cd400a7000c726a6ba9",
+    "componentId": "component_fdde647bdc0e1796f1cb56b0ecb09684",
+    "key": "component_fdde647bdc0e1796f1cb56b0ecb09684",
     "label": "Новая секция",
-    "props": {},
-    "version": "v1"
-  },
-  {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_2f4cf8018a728440c54e11dba865274e",
-    "label": "Новая секция",
-    "props": {},
-    "version": "v1"
-  },
-  {
-    "componentId": "component_cef287e1dd2a940ba093996c14893a2e",
-    "key": "component_7ef25d7a041b1863e36240b43b9612b6",
-    "label": "Новая секция",
-    "props": {},
-    "version": "v1"
+    "props": {}
   }
 ]

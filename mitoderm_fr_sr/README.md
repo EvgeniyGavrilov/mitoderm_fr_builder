@@ -14,6 +14,7 @@
 - `internal/figmatransfer`: безопасный импорт ZIP/папки, каталог и чтение исходников; генерация ещё не реализована.
 - `internal/auth`: локальная БД пользователей, bcrypt, JWT и RequireEditor.
 - `internal/componentbuilder`: создание из шаблона, переименование, удаление, откат.
+- [internal/componentareas](internal/componentareas/README.md): слои ссылок в отдельном link-areas.json; изображения принадлежат компоненту. API и совместимость SpotlightImageMask v5.
 - `internal/projectconfig`: карта путей и проверка новых контрактов без миграции runtime.
 - `internal/routing`: изменение существующих path с ревизией.
 - `internal/agent`: процессы Codex, профили, аккаунты, HTTP и подготовка запроса.
@@ -204,6 +205,7 @@ Makefile содержит команды сборки и запуска. `make d
 Дочерние документы:
 
 - [docs/figma-make-transfer-plan.md](docs/figma-make-transfer-plan.md)
+- [internal/componentareas/README.md](internal/componentareas/README.md)
 - [internal/figma/README.md](internal/figma/README.md)
 - [internal/figmatransfer/capture/README.md](internal/figmatransfer/capture/README.md)
 - [internal/images/README.md](internal/images/README.md)
