@@ -54,48 +54,48 @@
     "key": "component_cef287e1dd2a940ba093996c14893a2e",
     "label": "Новая секция",
     "props": {},
-    "version": "v2"
+    "version": "v3"
   },
   {
-    "componentId": "component_01da66823e0825278add94cd42e6378f",
+    "componentId": "VTechSceneMain",
     "key": "component_983d456621ee842db2827782bd14f7df",
     "label": "Новая секция",
     "props": {},
     "version": "v1"
   },
   {
-    "componentId": "component_ed3c35da867f62e0aedccf55d520301f",
-    "key": "component_ed3c35da867f62e0aedccf55d520301f",
+    "componentId": "VTechSceneConsultation",
+    "key": "VTechSceneConsultation",
     "label": "Новая секция",
     "props": {}
   },
   {
-    "componentId": "component_4bbd53422b6c0e00dbda48ef1b68bcf2",
-    "key": "component_4bbd53422b6c0e00dbda48ef1b68bcf2",
+    "componentId": "VTechScenePen",
+    "key": "VTechScenePen",
     "label": "Новая секция",
     "props": {}
   },
   {
-    "componentId": "component_ab7b144477fc7d0e5d325424013f7d4f",
-    "key": "component_ab7b144477fc7d0e5d325424013f7d4f",
+    "componentId": "VTechSceneSerum",
+    "key": "VTechSceneSerum",
     "label": "Новая секция",
     "props": {}
   },
   {
-    "componentId": "component_5ed77fd98e1d4d31f5d9cf061ab28b66",
-    "key": "component_5ed77fd98e1d4d31f5d9cf061ab28b66",
+    "componentId": "VTechSceneMask",
+    "key": "VTechSceneMask",
     "label": "Новая секция",
     "props": {}
   },
   {
-    "componentId": "component_e20d3bc35cc446b1ba1a92dbc6f54580",
-    "key": "component_e20d3bc35cc446b1ba1a92dbc6f54580",
+    "componentId": "VTechSceneResults",
+    "key": "VTechSceneResults",
     "label": "Новая секция",
     "props": {}
   },
   {
-    "componentId": "component_fdde647bdc0e1796f1cb56b0ecb09684",
-    "key": "component_fdde647bdc0e1796f1cb56b0ecb09684",
+    "componentId": "VTechSceneKit",
+    "key": "VTechSceneKit",
     "label": "Новая секция",
     "props": {}
   }
