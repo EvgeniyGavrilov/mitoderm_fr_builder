@@ -3,6 +3,38 @@ import { limitScrollStep, createVideoScrollLimit, type ScrollTimePoint } from '.
 
 const route = [{ scroll: 100, time: 0 }, { scroll: 400, time: 1 }, { scroll: 1000, time: 2 }];
 afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
+it('eases accumulated motion near its destination without exceeding the rate', () => {
+  let position = 0;
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  const control = createVideoScrollLimit({ root: null, read: () => position, write: value => { position = value; }, max: () => 1000, height: () => 100, route: () => [{ scroll: 0, time: 0 }, { scroll: 1000, time: 10 }] }, vi.fn(), 1, true, .5);
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+  let previous = 0;
+  for (let now = 50; now <= 5000; now += 50) {
+    control.tick(now);
+    expect(position - previous).toBeGreaterThanOrEqual(0);
+    expect(position - previous).toBeLessThanOrEqual(5.000001);
+    if (now === 1000) expect(position).toBeLessThan(99);
+    previous = position;
+  }
+  expect(position).toBeCloseTo(100, 2);
+  expect(control.tick(5050)).toBe(false);
+  control.dispose();
+});
+it('reverses an eased queue and still stops at a reset anchor', () => {
+  let position = 0;
+  vi.spyOn(performance, 'now').mockReturnValue(0);
+  const points = [{ scroll: 0, time: 0 }, { scroll: 100, time: 1, resetOnEnter: true }, { scroll: 300, time: 3 }];
+  const control = createVideoScrollLimit({ root: null, read: () => position, write: value => { position = value; }, max: () => 500, height: () => 100, route: () => points }, vi.fn(), 1, true, .5);
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: 300, cancelable: true }));
+  for (let now = 50; now <= 5000; now += 50) control.tick(now);
+  expect(position).toBeCloseTo(100, 2);
+  vi.mocked(performance.now).mockReturnValue(5000);
+  window.dispatchEvent(new WheelEvent('wheel', { deltaY: -40, cancelable: true }));
+  for (let now = 5050; now <= 8000; now += 50) control.tick(now);
+  expect(position).toBeCloseTo(60, 2);
+  expect(control.tick(8050)).toBe(false);
+  control.dispose();
+});
 it('limits time across unequal anchor distances in both directions and releases ordinary scrolling outside', () => {
   expect(limitScrollStep(route, 100, 1000, .5)).toBe(250);
   expect(limitScrollStep(route, 400, 1000, .5)).toBe(700);

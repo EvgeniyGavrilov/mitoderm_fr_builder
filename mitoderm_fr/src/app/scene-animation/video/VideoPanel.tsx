@@ -153,6 +153,8 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <small>Лимит 2× позволяет пройти до двух секунд видео за секунду — вперёд и назад. Можно задать дробное значение от 0.1× до 100×. Вне участка прокрутка обычная.</small>
       {video.limitScrollToVideo && <>
         <label><input type="checkbox" checked={video.accumulateScroll ?? true} onChange={event => change({ accumulateScroll: event.target.checked })} /> Накапливать прокрутку</label>
+        <Numeric label="Замедление хвоста, коэффициент" value={video.scrollTailFactor ?? 0} min={0} max={1} onChange={scrollTailFactor => change({ scrollTailFactor })} />
+        <small>От 0 до 1: 0 — прежняя остановка, большее значение — более длинное замедление относительно накопленной прокрутки. Действует на участках с накоплением.</small>
         <small>Включено — быстрые жесты догоняются постепенно. Выключено — лишнее движение отбрасывается после каждого кадра, без дальнейшего догоняния. В начале и конце диапазона видео очередь всегда сбрасывается; дальше можно скроллить новым движением.</small>
       </>}
       <fieldset disabled={video.limitScrollToVideo} style={{ border: 0, padding: 0, margin: 0 }}><SmoothingControl value={video.smoothingMs ?? 0} onChange={smoothingMs => change({ smoothingMs })} /></fieldset>

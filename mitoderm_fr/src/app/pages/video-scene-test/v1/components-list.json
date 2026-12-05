@@ -8,38 +8,38 @@
       "items": [
         {
           "id": "video-start",
-          "name": "Начало",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-1yvvbgmgij3j3\"]"
+          "name": "Main",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-c0nu20zds9kc\"]"
         },
         {
           "id": "video-41a2c66a-f219-4417-8ecc-1ff5ba8f211b",
-          "name": "Новая точка 1",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-2mem9mocv4is5\"]"
+          "name": "Consultation",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-32q4s5leo05zx\"]"
         },
         {
           "id": "video-edb12bfa-5c55-4744-bfc8-fcc49cdbffe7",
-          "name": "Новая точка",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-1otszyp2p5ao3\"]"
+          "name": "Pen",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-35bpdpww560qd\"]"
         },
         {
           "id": "video-0835e59b-a37f-4a72-8599-3af369e5362e",
-          "name": "Новая точка",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-odwot94gpv0j\"]"
+          "name": "Serum",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-1kt2yapveam8b\"]"
         },
         {
           "id": "video-05e68e10-4c83-435c-af1d-4c346927d4ca",
-          "name": "Новая точка",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-4rwslhjs4nta\"]"
+          "name": "Mask",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-3c3s6ut1xq86p\"]"
         },
         {
           "id": "video-28e683bc-96af-4d72-9382-afcb5ad50996",
-          "name": "Новая точка",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-2kunlzbyovh73\"]"
+          "name": "Results",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-1fi6fmfxe5t0r\"]"
         },
         {
           "id": "video-a8f06ac6-abc9-4fca-b783-4161dfcfc6c8",
-          "name": "Новая точка",
-          "selector": "[id=\"root\"] [data-scene-node~=\"node-2qnl9w3qdxdf0\"]"
+          "name": "SceneKit",
+          "selector": "[id=\"root\"] [data-scene-node~=\"node-3uy92rm2qdkuj\"]"
         }
       ]
     },

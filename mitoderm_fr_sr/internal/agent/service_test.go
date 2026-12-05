@@ -167,6 +167,7 @@ func TestFakeCodexProcess(t *testing.T) {
 		case "account/logout":
 			_ = os.Remove(filepath.Join(os.Getenv("CODEX_HOME"), "test-account"))
 		case "thread/start":
+			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-thread.json"), p.Params, 0600)
 			// Задаёт ожидаемый тестом ответ с id фиктивной беседы.
 			result = map[string]any{"thread": map[string]string{"id": "fake-thread"}}
 		// Имитирует старт задачи без обращения к модели.
@@ -234,6 +235,14 @@ func TestProcessLifecycle(t *testing.T) {
 	if w := call("message", `{"text":"Inspect the component"}`); w.Code != 200 {
 		// Немедленно завершает этот тест с ошибкой и выводит диагностические значения. defer теста при этом выполняются.
 		t.Fatal(w.Body.String())
+	}
+	// Verify the actual context sent to the coding agent, not just documentation on disk.
+	threadData, err := os.ReadFile(filepath.Join(s.codexHome, "test-last-thread.json"))
+	if err != nil { t.Fatal(err) }
+	var thread struct { DeveloperInstructions string `json:"developerInstructions"` }
+	if err := json.Unmarshal(threadData, &thread); err != nil { t.Fatal(err) }
+	for _, rule := range []string{"src/app/config/README.md", "local JSON", "without the Go service", "Do not fetch component or page configuration"} {
+		if !strings.Contains(thread.DeveloperInstructions, rule) { t.Fatalf("agent context misses rule %q", rule) }
 	}
 	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
 	s.mu.Lock()

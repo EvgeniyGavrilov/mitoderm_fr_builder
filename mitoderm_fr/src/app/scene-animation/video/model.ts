@@ -10,7 +10,7 @@ export interface SceneVideo {
   limitContentWhileVideoWaits?: boolean;
   version: 1; name: string; src: string; duration: number; start: number; end: number;
   enabled: boolean; fit: 'cover' | 'contain'; pixelsPerSecond: number; useScrollSpeed: boolean;
-  wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; stickyExit?: boolean; backdropExtendToTop?: boolean; navigationSpeed?: NavigationSpeed; anchors: VideoAnchor[];
+  wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; scrollTailFactor?: number; stickyExit?: boolean; backdropExtendToTop?: boolean; navigationSpeed?: NavigationSpeed; anchors: VideoAnchor[];
 }
 export function createVideo(src: string, name: string, duration: number): SceneVideo {
   return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0, contentSmoothingMs: DEFAULT_CONTENT_SMOOTHING_MS, contentMode: 'continuous',
@@ -26,6 +26,7 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.limitScrollToVideo !== undefined && typeof v.limitScrollToVideo !== 'boolean')
     || (v.maxScrollVideoRate !== undefined && !finite(v.maxScrollVideoRate, .1, 100))
     || (v.accumulateScroll !== undefined && typeof v.accumulateScroll !== 'boolean')
+    || (v.scrollTailFactor !== undefined && !finite(v.scrollTailFactor, 0, 1))
     || (v.stickyExit !== undefined && typeof v.stickyExit !== 'boolean')
     || (v.backdropExtendToTop !== undefined && typeof v.backdropExtendToTop !== 'boolean')
     || (v.backdropClass !== undefined && (!text(v.backdropClass, 300) || !/^[a-zA-Z0-9_\-\s]*$/.test(v.backdropClass)))

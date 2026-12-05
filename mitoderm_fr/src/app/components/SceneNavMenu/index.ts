@@ -3,7 +3,8 @@ import { dictionary as RegisteredV2Dictionary } from "./v2/Component.dict";
 import { createVersionedComponent } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
 import identity from "./identity.json";
-import { Component as V1, type Props } from "./v1/Component";
+import { Component as V1 } from "./v1/Component";
+import type { Props } from "./v2/Component";
 import { dictionary } from "./v1/Component.dict";
 
 // ID берётся из метаданных экземпляра, исходники шаблона копируются без замены строк.

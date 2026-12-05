@@ -21,6 +21,14 @@ expectedVersion в Go. Сервис проверяет назначение и �
 
 ## Быстрый старт
 
+SceneNavMenu/v2 после входа в dev:versions показывает один карандаш по центру правого
+верхнего угла каждой кнопки, наполовину перекрывающий её. Карандаш открывает отдельную
+панель с редактированием подписи, текущим селектором и выбором блока через общий
+AnchorPicker; назначение сохраняется автоматически. «+» добавляет пункт. Настройки
+читаются из `props.items` JSON страницы и записываются через Go. Глобальной кнопки и
+панели выбора размещения больше нет; VersionControl открывать не требуется.
+Контракт: [редактор пунктов меню](scene-nav/README.md).
+
 `npm run dev:versions` включает инструменты. Ctrl+E над секцией проверяет JWT,
 при необходимости показывает логин и открывает панель. В обычном dev/public build
 панель отсутствует. Список доступных версий задаёт index.ts семейства.
@@ -166,4 +174,5 @@ scroll, stacking и clipping дополнительно проверяются �
 - [ComponentBuilder/README.md](ComponentBuilder/README.md)
 - [detection/README.md](detection/README.md)
 - [link-areas/README.md](link-areas/README.md)
+- [scene-nav/README.md](scene-nav/README.md)
 <!-- docs-nav:end -->

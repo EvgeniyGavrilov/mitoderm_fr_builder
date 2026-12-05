@@ -116,7 +116,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       }
     }
     if (!navigating && config.limitScrollToVideo && layout && preview === null && !mediaError && !layoutError && video.readyState >= 1) {
-      scrollLimit ??= createVideoScrollLimit(layout.scrollDriver, schedule, config.maxScrollVideoRate ?? 1, config.accumulateScroll ?? true);
+      scrollLimit ??= createVideoScrollLimit(layout.scrollDriver, schedule, config.maxScrollVideoRate ?? 1, config.accumulateScroll ?? true, config.scrollTailFactor ?? 0);
     } else if (scrollLimit) { scrollLimit.dispose(); scrollLimit = undefined; }
     const limiting = scrollLimit?.tick(now) ?? false;
     if (preview !== null) { target = preview; rate = 0; }

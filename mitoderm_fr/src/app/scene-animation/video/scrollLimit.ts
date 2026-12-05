@@ -1,3 +1,5 @@
+import { smoothScrollTail } from './smoothScrollTail';
+
 /** maxRate belongs to the outgoing interval: absent = global, null = unlimited. */
 export interface ScrollTimePoint { scroll: number; time: number; maxRate?: number | null; accumulate?: boolean; resetOnEnter?: boolean; holdPixelsPerSecond?: number }
 /** Spend real time on each crossed interval, including when reversing across a boundary. */
@@ -29,10 +31,10 @@ interface ScrollDriver {
   route(): ScrollTimePoint[];
 }
 /** Uses the runtime's RAF, so disabling/unmounting cannot leave a second animation loop. */
-export function createVideoScrollLimit(driver: ScrollDriver, wake: () => void, maxVideoRate = 1, accumulate = true) {
+export function createVideoScrollLimit(driver: ScrollDriver, wake: () => void, maxVideoRate = 1, accumulate = true, tailFactor = 0) {
   let accepted = driver.read(), requested: number | null = null, previous = 0, touchY: number | null = null;
   let disposed = false, intended = accepted, inputDirection = 0;
-  let reachedBoundary: number | null = null;
+  let reachedBoundary: number | null = null, tailResponseMs = 0;
   const routeDestination = (points: ScrollTimePoint[], from: number, to: number) =>
     to > from ? Math.min(to, points.at(-1)!.scroll) : Math.max(to, points[0].scroll);
   const accumulatesAt = (points: ScrollTimePoint[], position: number, direction: number) => {
@@ -72,7 +74,11 @@ export function createVideoScrollLimit(driver: ScrollDriver, wake: () => void, m
     }
     inputDirection = Math.sign(delta);
     // A command crossing a video boundary ends there. Fresh input can leave normally.
-    requested = destinationWithinBoundaries(points, origin, destination); wake(); return true;
+    requested = destinationWithinBoundaries(points, origin, destination);
+    const distance = Math.abs(requested - origin);
+    const oneSecond = Math.abs(limitScrollStep(points, origin, requested, 1, maxVideoRate) - origin);
+    tailResponseMs = oneSecond > 0 ? 1000 * tailFactor * distance / oneSecond : 0;
+    wake(); return true;
   }
   function eligible(event: Event) {
     const target = event.target;
@@ -123,7 +129,9 @@ export function createVideoScrollLimit(driver: ScrollDriver, wake: () => void, m
       const direction = Math.sign(requested - intended);
       const accumulateHere = accumulatesAt(points, intended, direction);
       requested = destinationWithinBoundaries(points, intended, requested);
-      const next = limitScrollStep(points, intended, requested, Math.max(0, Math.min(64, now - previous)) / 1000, maxVideoRate);
+      const elapsed = Math.max(0, Math.min(64, now - previous));
+      const target = accumulateHere && tailFactor > 0 ? smoothScrollTail(intended, requested, elapsed, tailResponseMs) : requested;
+      const next = limitScrollStep(points, intended, target, elapsed / 1000, maxVideoRate);
       previous = now; intended = next; write(next);
       reachedBoundary = next === requested && points.some(point => point.scroll === next) ? next : null;
       if (!accumulateHere || !accumulatesAt(points, next, direction) || next === requested || Math.abs(accepted - requested) < .01) requested = null;

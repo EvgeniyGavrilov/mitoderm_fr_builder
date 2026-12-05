@@ -3,7 +3,7 @@ import { ComponentDictionaryContext } from "@i18n/componentDictionary";
 import type { Dictionary } from "@i18n/dictionary";
 import { getComponentVersion } from "@app/components/registry";
 import { ComponentPreviewBoundary } from "./ComponentPreviewBoundary";
-import { createElement, useState, useEffect, type ComponentProps, type ComponentType, type ElementType } from "react";
+import { createElement, useState, useEffect, useCallback, type ComponentProps, type ComponentType, type ElementType } from "react";
 import { getVersionOverrides, selectVersion, useVersionSnapshot } from "./versions";
 import { ComponentPlacementProvider, placementScope, useComponentPlacement, type ComponentPlacement, type PlacementPreview } from "./ComponentPlacement";
 import { placementSelection } from "./placementSelection";
@@ -14,6 +14,10 @@ import { EditingAvailabilityProvider } from "./EditingContext";
 import { ComponentAnchors, componentEntity } from "@app/scene-animation/anchors/ComponentAnchors";
 import { ComponentScrollZones } from '@app/component-layout/ComponentLayout';
 import { usePageBlock } from './PageBlock';
+import { SceneNavAddItem, SceneNavItemEditor } from './scene-nav/SceneNavTrackingEditor';
+import { isTrackingItems, type TrackingItem, type TrackingUpdate } from './scene-nav/api';
+
+const NO_TRACKING_ITEMS: TrackingItem[] = [];
 
 export type ComponentVersion<P extends object> = { Component: ComponentType<P>; dictionary?: Dictionary };
 export type VersionedOptions = { showVersionControl?: boolean; showEditControl?: boolean };
@@ -43,6 +47,14 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const previewVersion = preview ? (preview.componentId === id ? versions[preview.version] : getComponentVersion(preview.componentId, preview.version)) : undefined;
   const displayed = previewVersion ?? selected.value;
   const displayKey = previewVersion ? `${preview!.componentId}/${preview!.version}` : `${id}/${selected.version}`;
+  // Saved page props stay authoritative. An API response only updates this
+  // placement until fresh props arrive (for example through Vite's JSON HMR).
+  const sourceItems = 'items' in componentProps ? componentProps.items : undefined;
+  const trackingOwner = placement ? JSON.stringify([placement.sourceFile, placement.blockKey, placement.version, displayKey]) : '';
+  const [tracking, setTracking] = useState<{ owner: string; source: unknown; items: TrackingItem[] }>();
+  const canTrack = placement !== null && id === 'SceneNavMenu' && displayKey === 'SceneNavMenu/v2';
+  const effectiveProps = canTrack && tracking?.owner === trackingOwner && tracking.source === sourceItems
+    ? { ...componentProps, items: tracking.items } : componentProps;
   useEffect(() => {
     if (preview?.componentId === id && preview.version === placement?.version) setPreview(null);
   }, [id, placement?.version, preview]);
@@ -50,13 +62,27 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   // Each versioned component owns its editing policy. Disabling a page's
   // editor must not disable independently versioned blocks inside that page.
   const editingEnabled = import.meta.env.DEV && import.meta.env.MODE === "versions" && showEditControl;
+  const saveTracking = useCallback((update: TrackingUpdate) => setTracking(current => {
+    const source = isTrackingItems(sourceItems) ? sourceItems : NO_TRACKING_ITEMS;
+    const items = current?.owner === trackingOwner && current.source === sourceItems ? current.items : source;
+    return { owner: trackingOwner, source: sourceItems, items: update(items) };
+  }), [trackingOwner, sourceItems]);
+  const trackedItems = 'items' in effectiveProps && isTrackingItems(effectiveProps.items) ? effectiveProps.items : NO_TRACKING_ITEMS;
+  const editorPlacement = editingEnabled && canTrack && placement !== null && (placement.version ?? fallback.version) === 'v2' ? placement : null;
+  const renderedProps = editorPlacement ? {
+    ...effectiveProps,
+    __editor: {
+      itemActions: new Map(trackedItems.map(item => [item.id, <SceneNavItemEditor key={`${trackingOwner}:${item.id}`} placement={editorPlacement} item={item} onSaved={saveTracking} />] as const)),
+      addAction: <SceneNavAddItem key={trackingOwner} placement={editorPlacement} items={trackedItems} onSaved={saveTracking} />,
+    },
+  } : effectiveProps;
   const showControl = showVersionControl && import.meta.env.DEV && import.meta.env.MODE === "versions";
   const implementation = (
     <EditingAvailabilityProvider value={editingEnabled}>
       <ComponentDictionaryContext.Provider value={displayed.dictionary}>
         {previewVersion ? <ComponentPreviewBoundary key={displayKey}>
-          {createElement(displayed.Component, { ...componentProps, key: displayKey })}
-        </ComponentPreviewBoundary> : createElement(displayed.Component, { ...componentProps, key: displayKey })}
+          {createElement(displayed.Component, { ...renderedProps, key: displayKey })}
+        </ComponentPreviewBoundary> : createElement(displayed.Component, { ...renderedProps, key: displayKey })}
       </ComponentDictionaryContext.Provider>
     </EditingAvailabilityProvider>
   );

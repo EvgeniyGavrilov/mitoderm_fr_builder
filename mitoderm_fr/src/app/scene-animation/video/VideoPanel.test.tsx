@@ -127,6 +127,18 @@ it('persists the configurable scroll cap and anchor z-index without erasing smoo
   expect(bridge.video!()!.accumulateScroll).toBe(false);
 });
 
+it('edits and preserves the relative accumulated tail coefficient', () => {
+  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, limitScrollToVideo: true });
+  renderPanel(bridge);
+  fireEvent.click(screen.getByText('Видео и прокрутка'));
+  const input = screen.getByLabelText('Замедление хвоста, коэффициент');
+  expect(input).toHaveValue(0);
+  fireEvent.change(input, { target: { value: '0.6' } }); fireEvent.blur(input);
+  expect(bridge.video!()!.scrollTailFactor).toBe(.6);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить ограничения скорости' }));
+  expect(bridge.video!()!.scrollTailFactor).toBe(.6);
+});
+
 it('toggles sticky exit separately from the speed limit', () => {
   const bridge = api(); renderPanel(bridge);
   fireEvent.click(screen.getByText('Видео и прокрутка'));

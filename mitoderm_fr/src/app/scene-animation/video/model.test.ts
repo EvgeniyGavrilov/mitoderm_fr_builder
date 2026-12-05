@@ -100,6 +100,13 @@ it('persists optional scroll accumulation without changing legacy configurations
   for (const accumulateScroll of [0, 'false', null]) expect(() => parseVideo({ ...video, accumulateScroll })).toThrow();
 });
 
+it('validates the optional relative tail coefficient', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo(video).scrollTailFactor).toBeUndefined();
+  for (const scrollTailFactor of [0, .5, 1]) expect(parseVideo({ ...video, scrollTailFactor }).scrollTailFactor).toBe(scrollTailFactor);
+  for (const scrollTailFactor of [-1, 1.1, '0.5']) expect(() => parseVideo({ ...video, scrollTailFactor })).toThrow();
+});
+
 it('round-trips per-segment limits including unlimited and validates custom rates', () => {
   const video = createVideo('/video.mp4', 'Video', 10);
   for (const maxScrollVideoRate of [undefined, null, .1, .5, 3, 100]) {

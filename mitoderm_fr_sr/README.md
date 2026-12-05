@@ -13,7 +13,10 @@
 - `internal/contextworkspace`: физическое дерево, логические связи и чтение Markdown.
 - `internal/figmatransfer`: безопасный импорт ZIP/папки, каталог и чтение исходников; генерация ещё не реализована.
 - `internal/auth`: локальная БД пользователей, bcrypt, JWT и RequireEditor.
-- `internal/componentbuilder`: создание из шаблона, переименование, удаление, откат.
+- `internal/componentbuilder`: создание из шаблона, переименование, удаление, откат;
+  [редактирование пунктов SceneNavMenu](../mitoderm_fr/src/app/versioning/scene-nav/README.md):
+  назначение блока, переименование и добавление через PATCH `/api/components/placements/scene-nav-target`
+  (чтение — из JSON страницы).
 - [internal/componentareas](internal/componentareas/README.md): слои ссылок в отдельном link-areas.json; изображения принадлежат компоненту. API и совместимость SpotlightImageMask v5.
 - `internal/projectconfig`: карта путей и проверка новых контрактов без миграции runtime.
 - `internal/routing`: изменение существующих path с ревизией.
