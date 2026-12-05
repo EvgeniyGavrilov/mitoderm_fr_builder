@@ -4,6 +4,17 @@ import { LayerOverlay } from '../src/app/versioning/link-areas/LayerOverlay';
 import { ComponentScrollZones } from '../src/app/component-layout/ComponentLayout';
 import type { LayerController } from '../src/app/versioning/link-areas/useLayerState';
 import type { LinkAreasDocument } from '../src/app/versioning/link-areas/document';
+import { ComponentLinkAreas, LinkAreasPanel } from '../src/app/versioning/link-areas/ComponentLinkAreas';
+import { Component as Intro } from '../src/app/components/Intro/v1/Component';
+let savedIntro: LinkAreasDocument = { schemaVersion: 1, enabled: false, areas: [] };
+Object.assign(window, { testLayerFetch: async (_path: string, options?: RequestInit) => {
+  if (options?.method === 'PATCH') {
+    const payload = JSON.parse(String(options.body));
+    if (payload.componentId !== 'Intro' || payload.version !== 'v1') throw new Error('Wrong layer owner');
+    savedIntro = payload.document;
+  }
+  return Response.json({ componentId: 'Intro', version: 'v1', revision: 'a'.repeat(64), exists: savedIntro.enabled, document: savedIntro });
+} });
 const host = document.createElement('div'); host.id = 'grid'; document.body.append(host);
 const root = createRoot(host);
 let documentValue: LinkAreasDocument = { schemaVersion: 1, enabled: true, areas: [{ id: 'one', name: 'Товар', href: '#target', label: { en: '', ru: '', he: '' }, desktop: [50, 50, 20, 20], mobile: [25, 25, 40, 30] }] };
@@ -40,6 +51,33 @@ async function run() {
   assert(!!link() && getComputedStyle(link()).pointerEvents === 'auto', 'reenabled runtime link is inactive');
   assert(!document.querySelector('.link-area-handle'), 'runtime contains editor handles');
   assert(near(content.getBoundingClientRect().width, initial.width), 'toggle changed layout');
-  const result = document.createElement('pre'); result.id = 'result'; result.textContent = JSON.stringify({ ok: true, checks: 10 }); document.body.append(result);
+  flushSync(() => root.render(<ComponentLinkAreas componentId="Intro" version="v1"><Intro />
+    <div data-editor-tools><LinkAreasPanel /></div>
+  </ComponentLinkAreas>));
+  await delay();
+  const checkbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  assert(!checkbox.disabled, 'Intro link layer did not load'); checkbox.click(); await delay();
+  const panel = document.querySelector<HTMLElement>('.link-areas-panel')!;
+  const panelBox = panel.getBoundingClientRect();
+  assert(getComputedStyle(panel).position === 'fixed' && panelBox.top >= 0 && panelBox.bottom <= innerHeight && panelBox.left >= 0 && panelBox.right <= innerWidth, 'Intro settings panel is outside the viewport');
+  assert(Number(getComputedStyle(panel).zIndex) > 65, 'settings are behind the editing layer');
+  const button = (text: string) => [...panel.querySelectorAll('button')].find(node => node.textContent === text)!;
+  button('Добавить область').click(); await delay();
+  const input = panel.querySelector<HTMLInputElement>('input[placeholder="/catalog"]')!;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '#collection');
+  input.dispatchEvent(new Event('input', { bubbles: true })); await delay();
+  const scrollBody = panel.querySelector<HTMLElement>('.link-areas-panel__body')!;
+  scrollBody.scrollTop = scrollBody.scrollHeight;
+  const save = button('Сохранить области'), saveBox = save.getBoundingClientRect();
+  assert(!save.disabled && saveBox.top >= 0 && saveBox.bottom <= innerHeight, 'save is unreachable');
+  assert(document.elementFromPoint(saveBox.left + saveBox.width / 2, saveBox.top + saveBox.height / 2) === save, 'save is covered by the scene');
+  save.click(); await delay();
+  assert(savedIntro.enabled && savedIntro.areas[0]?.href === '#collection', 'Intro area was not saved');
+  assert(!!document.querySelector('[data-link-areas-owner="Intro/v1"] .link-area-handle'), 'Intro area not rendered');
+  panel.querySelector<HTMLButtonElement>('[aria-label="Закрыть настройки областей"]')!.click(); await delay();
+  assert(!document.querySelector('.link-areas-panel'), 'settings did not close');
+  [...host.querySelectorAll('button')].find(node => node.textContent === 'Настроить области')!.click(); await delay();
+  assert(!!document.querySelector('.link-areas-panel'), 'settings did not reopen');
+  const result = document.createElement('pre'); result.id = 'result'; result.textContent = JSON.stringify({ ok: true, checks: 18 }); document.body.append(result);
 }
 void run().catch(error => { const result = document.createElement('pre'); result.id = 'result'; result.textContent = JSON.stringify({ error: String(error) }); document.body.append(result); });

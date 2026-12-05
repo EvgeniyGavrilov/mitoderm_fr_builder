@@ -21,45 +21,49 @@ function setup() {
   const view = renderWithLanguage(<VersionControl componentId="Footer" versions={["v1", "v2", "v3", "v4"]} onClose={close} />);
   const row = screen.getByRole("combobox").closest(".version-tools-row") as HTMLElement;
   vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ left: 100, top: 100, width: 300, height: 60, right: 400, bottom: 160, x: 100, y: 100, toJSON() {} });
-  row.setPointerCapture = vi.fn();
-  row.hasPointerCapture = vi.fn(() => true);
-  row.releasePointerCapture = vi.fn();
-  return { row, close, view };
+  const handle = screen.getByRole("button", { name: "Move panel" });
+  handle.setPointerCapture = vi.fn();
+  handle.hasPointerCapture = vi.fn(() => true);
+  handle.releasePointerCapture = vi.fn();
+  return { row, handle, close, view };
 }
 
-it("moves the panel from its body, keeps labels clickable, ignores other pointers and stops on release", () => {
-  const { row } = setup();
+it("moves the panel only from its visible handle, keeps labels clickable, ignores other pointers and stops on release", () => {
+  const { row, handle } = setup();
   fireEvent.pointerDown(row.querySelector("label")!, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
-  expect(row.setPointerCapture).not.toHaveBeenCalled();
   fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
-  expect(row.setPointerCapture).toHaveBeenCalledWith(1);
-  fireEvent.pointerMove(row, { pointerId: 2, clientX: 300, clientY: 200 });
+  fireEvent.pointerMove(row, { pointerId: 1, clientX: 250, clientY: 220 });
   expect(row.style.transform).toBe("translate(0px, 0px)");
-  fireEvent.pointerMove(row, { pointerId: 1, clientX: 200, clientY: 150 });
+  expect(handle.setPointerCapture).not.toHaveBeenCalled();
+  fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
+  expect(handle.setPointerCapture).toHaveBeenCalledWith(1);
+  fireEvent.pointerMove(handle, { pointerId: 2, clientX: 300, clientY: 200 });
+  expect(row.style.transform).toBe("translate(0px, 0px)");
+  fireEvent.pointerMove(handle, { pointerId: 1, clientX: 200, clientY: 150 });
   expect(row.style.transform).toBe("translate(50px, 30px)");
-  fireEvent.pointerUp(row, { pointerId: 1 });
-  expect(row.releasePointerCapture).toHaveBeenCalledWith(1);
-  fireEvent.pointerMove(row, { pointerId: 1, clientX: 400, clientY: 400 });
+  fireEvent.pointerUp(handle, { pointerId: 1 });
+  expect(handle.releasePointerCapture).toHaveBeenCalledWith(1);
+  fireEvent.pointerMove(handle, { pointerId: 1, clientX: 400, clientY: 400 });
   expect(row.style.transform).toBe("translate(50px, 30px)");
 });
 
 it.each(["pointerCancel", "lostPointerCapture"] as const)(
   "keeps the panel in the viewport and stops on %s",
   (event) => {
-    const { row } = setup();
-    fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
-    fireEvent.pointerMove(row, { pointerId: 1, clientX: -1000, clientY: -1000 });
+    const { row, handle } = setup();
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: -1000, clientY: -1000 });
     expect(row.style.transform).toBe("translate(-100px, -100px)");
 
-    fireEvent[event](row, { pointerId: 1 });
+    fireEvent[event](handle, { pointerId: 1 });
 
-    fireEvent.pointerMove(row, { pointerId: 1, clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 200, clientY: 200 });
     expect(row.style.transform).toBe("translate(-100px, -100px)");
   }
 );
 
 it("preserves select and close-icon interaction without starting a drag", async () => {
-  const { row, close, view } = setup();
+  const { row, handle, close, view } = setup();
   const select = screen.getByRole("combobox");
   const icon = screen.getByRole("button", { name: "Close version selection: Footer" }).querySelector("svg")!;
   for (const target of [select, icon]) {
@@ -67,7 +71,7 @@ it("preserves select and close-icon interaction without starting a drag", async 
     fireEvent(target, down);
     expect(down.defaultPrevented).toBe(false);
   }
-  expect(row.setPointerCapture).not.toHaveBeenCalled();
+  expect(handle.setPointerCapture).not.toHaveBeenCalled();
   await view.user.selectOptions(select, "v3");
   expect(select).toHaveValue("v3");
   fireEvent.click(icon);
@@ -87,7 +91,7 @@ it("clears focus only when leaving the panel and preserves the selected version"
 });
 
 it("clamps dragging to the component overlay rather than the viewport", () => {
-  const { row } = setup();
+  const { row, handle } = setup();
   const overlay = document.createElement("div");
   overlay.className = "version-control-overlay";
   row.parentElement!.insertBefore(overlay, row);
@@ -95,9 +99,9 @@ it("clamps dragging to the component overlay rather than the viewport", () => {
   vi.spyOn(overlay, "getBoundingClientRect").mockReturnValue({
     left: 80, top: 80, right: 500, bottom: 300, width: 420, height: 220, x: 80, y: 80, toJSON() {},
   });
-  fireEvent.pointerDown(row, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
-  fireEvent.pointerMove(row, { pointerId: 1, clientX: -1000, clientY: -1000 });
+  fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
+  fireEvent.pointerMove(handle, { pointerId: 1, clientX: -1000, clientY: -1000 });
   expect(row.style.transform).toBe("translate(-20px, -20px)");
-  fireEvent.pointerMove(row, { pointerId: 1, clientX: 2000, clientY: 2000 });
+  fireEvent.pointerMove(handle, { pointerId: 1, clientX: 2000, clientY: 2000 });
   expect(row.style.transform).toBe("translate(100px, 140px)");
 });

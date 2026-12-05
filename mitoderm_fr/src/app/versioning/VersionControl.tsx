@@ -1,3 +1,5 @@
+import { DragHandle } from '../editor-tools/DragHandle';
+import { usePanelDrag } from '../editor-tools/usePanelDrag';
 import { SceneGenerationButton } from '../scene-animation/SceneGenerationButton';
 import { LinkAreasPanel } from './link-areas/ComponentLinkAreas';
 import { PlacementPicker } from "./PlacementPicker";
@@ -10,7 +12,7 @@ import { PagePlacementActions } from './PagePlacementActions';
 import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
 import { Bot, Check, LoaderCircle, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { L, useLang } from "@i18n/i18n";
 import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 
@@ -91,64 +93,16 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   };
 
   const rowRef = useRef<HTMLDivElement | null>(null);
-  const drag = useRef<{ pointerId: number; startX: number; startY: number; startOffsetX: number; startOffsetY: number; minX: number; maxX: number; minY: number; maxY: number } | null>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
-
-  const onPointerDownDrag = (event: PointerEvent<HTMLDivElement>) => {
-    event.stopPropagation();
-    if (event.button !== 0 || drag.current) return;
-    // closest also excludes icons nested inside buttons.
-    if (event.target instanceof Element && event.target.closest("select, option, button, input, textarea, label, a")) return;
-    const row = event.currentTarget;
-    const rect = row.getBoundingClientRect();
-    const container = row.closest(".version-control-overlay")?.getBoundingClientRect();
-    event.preventDefault();
-    drag.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX, startY: event.clientY,
-      startOffsetX: offset.x, startOffsetY: offset.y,
-      minX: offset.x + (container?.left ?? 0) - rect.left,
-      maxX: offset.x + Math.max(container?.left ?? 0, (container?.right ?? window.innerWidth) - rect.width) - rect.left,
-      minY: offset.y + (container?.top ?? 0) - rect.top,
-      maxY: offset.y + Math.max(container?.top ?? 0, (container?.bottom ?? window.innerHeight) - rect.height) - rect.top,
-    };
-    row.setPointerCapture?.(event.pointerId);
-    setDragging(true);
-  };
-
-  const onPointerMoveDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const current = drag.current;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-    setOffset({
-      x: clamp(current.startOffsetX + event.clientX - current.startX, current.minX, current.maxX),
-      y: clamp(current.startOffsetY + event.clientY - current.startY, current.minY, current.maxY),
-    });
-  };
-
-  const stopDragging = (event: PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointerId !== event.pointerId) return;
-    drag.current = null;
-    setDragging(false);
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  };
+  const { offset, handleProps } = usePanelDrag(rowRef, '.version-control-overlay');
 
   return (
     <div
       ref={rowRef}
       className="version-tools-row"
       data-component-id={componentId}
-      style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)`, cursor: dragging ? "grabbing" : "grab" }}
+      style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)` }}
       onClick={(event) => event.stopPropagation()}
-      onPointerDown={onPointerDownDrag}
-      onPointerMove={onPointerMoveDrag}
-      onPointerUp={stopDragging}
-      onPointerCancel={stopDragging}
-      onLostPointerCapture={stopDragging}
+      onPointerDown={(event) => event.stopPropagation()}
       onPointerLeave={(event) => {
         const active = document.activeElement;
         if (active instanceof HTMLElement && !active.matches("input, textarea") && event.currentTarget.contains(active)) {
@@ -157,6 +111,8 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
+      <DragHandle {...handleProps} label={tr(L("Move panel", "Переместить панель", "הזזת הלוח"))}
+        hint={tr(L("Drag this handle or use arrow keys (Shift: larger step)", "Потяните за ручку или используйте стрелки (Shift: крупный шаг)", "גררו בידית או השתמשו בחצים (Shift: צעד גדול)"))} />
       {!placement && <label htmlFor={id} style={{ cursor: "inherit" }}>{tr(L("Component version", "Версия компонента", "גרסת רכיב"))}: {componentId}</label>}
       {Object.values(componentIdentities).some(identity => identity.id === componentId) &&
         <ComponentNameEditor key={componentId} componentId={componentId}

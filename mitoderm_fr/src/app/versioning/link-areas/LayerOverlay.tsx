@@ -29,7 +29,7 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
       let node = start.current?.nextElementSibling;
       while (node && node !== end.current) {
         for (const root of componentLayoutRoots(node)) {
-          if (root.hasAttribute('hidden') || root.hasAttribute('data-editor-tools')) continue;
+          if (root.hasAttribute('hidden') || root.hasAttribute('data-editor-tools') || root.hasAttribute('data-component-link-areas')) continue;
           const style = getComputedStyle(root), rect = root.getBoundingClientRect();
           if (style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0) boxes.push(rect);
         }
@@ -48,7 +48,7 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
     window.addEventListener('resize', measure);
     return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure); };
   }, [value.enabled, c.owner]);
-  const editing = c.editing && !!c.revision && !c.loading && !c.saving;
+  const editing = c.editing && c.error !== 'source' && !c.saving;
   return <>
     <span hidden aria-hidden="true" ref={start} />{children}<span hidden aria-hidden="true" ref={end} />
     {box && value.enabled && createPortal(<div className="component-link-areas" data-link-areas-owner={c.owner} data-control-held={controlHeld || undefined} style={{ ...box, zIndex: c.editing ? 65 : 40 }}>

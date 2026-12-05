@@ -25,6 +25,7 @@ type layerRequest struct {
 	ComponentID      string          `json:"componentId"`
 	Version          string          `json:"version"`
 	ExpectedRevision string          `json:"expectedRevision"`
+	Expected         json.RawMessage `json:"expected,omitempty"`
 	Document         json.RawMessage `json:"document"`
 }
 
@@ -60,7 +61,7 @@ func (h *Handler) Layer(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		req.ComponentID, req.Version = r.URL.Query().Get("componentId"), r.URL.Query().Get("version")
 	} else {
-		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxDocument+8192))
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*maxDocument+8192))
 		decoder.DisallowUnknownFields()
 		err := decoder.Decode(&req)
 		if err == nil {
@@ -80,7 +81,20 @@ func (h *Handler) Layer(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		if !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(req.ExpectedRevision) {
+		if len(req.Expected) > 0 {
+			if len(req.Expected) > maxDocument {
+				layerProblem(w, 413, "document_too_large", "Expected document exceeds 2 MB")
+				return
+			}
+			if req.ExpectedRevision != "" {
+				layerProblem(w, 400, "invalid_request", "Send expected or expectedRevision, not both")
+				return
+			}
+			if _, err := parseLayer(req.Expected); err != nil {
+				layerProblem(w, 400, "invalid_expected", "Expected must be the previously imported layer document")
+				return
+			}
+		} else if !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(req.ExpectedRevision) {
 			layerProblem(w, 400, "invalid_revision", "Read the layer and send its revision as expectedRevision")
 			return
 		}
@@ -168,7 +182,14 @@ func (h *Handler) Layer(w http.ResponseWriter, r *http.Request) {
 	}
 	currentRevision := revision(req.ComponentID, req.Version, stored)
 	if r.Method == http.MethodPatch {
-		if currentRevision != req.ExpectedRevision {
+		matches := currentRevision == req.ExpectedRevision
+		if len(req.Expected) > 0 {
+			// Compare the imported JSON snapshot without requiring a preliminary GET.
+			// A missing file has the same logical value as the disabled empty layer.
+			current, _ := json.Marshal(doc)
+			matches = equivalent(current, req.Expected)
+		}
+		if !matches {
 			writeLayerJSON(w, 409, struct {
 				Error layerError `json:"error"`
 			}{layerError{Code: "revision_conflict", Message: "Layer changed; reload before saving", CurrentRevision: currentRevision}})

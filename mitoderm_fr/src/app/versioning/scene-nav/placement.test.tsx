@@ -41,6 +41,8 @@ it('edits inline without VersionControl, isolates instances and drops stale over
   fireEvent.click(screen.getByRole('button', { name: 'Choose block: One' }));
   fireEvent.pointerMove(document.getElementById('new')!); fireEvent.click(document.getElementById('new')!);
   await waitFor(() => expect(items[0].selector).toBe('[id="new"]'));
+  // A configured section activates only after reaching the viewport top.
+  vi.spyOn(document.getElementById('new')!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 300));
   Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [document.getElementById('new')] });
   fireEvent.scroll(window);
   await waitFor(() => expect(menus[0].querySelector('[aria-current]')).not.toBeNull());

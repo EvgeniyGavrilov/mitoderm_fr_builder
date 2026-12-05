@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SceneNavAddItem, SceneNavItemEditor } from '../src/app/versioning/scene-nav/SceneNavTrackingEditor';
 import type { TrackingItem, TrackingUpdate } from '../src/app/versioning/scene-nav/api';
 import { Component as Menu } from '../src/app/components/SceneNavMenu/v2/Component';
+import { AnchorPicker } from '../src/app/scene-animation/anchors/AnchorPicker';
 
 const placement = { sourceFile: 'src/app/pages/Test/v1/components-list.json', blockKey: 'menu', componentId: 'SceneNavMenu', version: 'v2' };
 let saved: TrackingItem[] = [{ id: 'one', name: 'First', selector: '#old' }];
@@ -119,7 +120,14 @@ async function run() {
     await delay();
     assert((active()?.getAttribute('data-anchor-id') === 'tracked') === (top <= 0), `physical track activation at top=${track.getBoundingClientRect().top}`);
   }
-  root.unmount();
+  // Leave a real overlapping picker for the CDP pointer-drag checks.
+  flushSync(() => root.render(<>
+    <button id="pick-navigation-action" style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)' }}
+      onClick={() => { document.body.dataset.navigated = 'true'; }}>Navigation action</button>
+    <AnchorPicker initialMode="action" onCancel={() => { document.body.dataset.cancelled = 'true'; }}
+      onChoose={target => { document.body.dataset.picked = target.selector; }} />
+  </>));
+  window.scrollTo(0, 0); await delay();
   return { ok: true, checks: 24 };
 }
 void run().then(result => {

@@ -85,8 +85,9 @@
           {
             "id": "product-v-tech-system",
             "label": "ProductVTechSystem",
-            "pageId": "ProductVTechSystem",
-            "path": "v-tech-system"
+            "pageId": "video-scene-test",
+            "path": "v-tech-system",
+            "version": "v1"
           },
           {
             "id": "product-detail",

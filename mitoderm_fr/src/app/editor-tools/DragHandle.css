@@ -1,0 +1,9 @@
+button.editor-drag-handle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 32px; padding: 4px 8px; border: 1px dashed currentColor; border-radius: 5px;
+  background: transparent; color: inherit; font: inherit; cursor: grab;
+  touch-action: none; user-select: none; flex-shrink: 0;
+}
+button.editor-drag-handle:hover { background: #ffffff12; }
+button.editor-drag-handle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+button.editor-drag-handle[data-dragging] { cursor: grabbing; background: #ffffff20; }

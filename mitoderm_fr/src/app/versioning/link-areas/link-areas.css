@@ -8,3 +8,33 @@
 .link-area-fields label { display: block; margin-bottom: 7px; }
 .link-area-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .link-area-handle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.link-areas-panel {
+  position: fixed; top: 14px; inset-inline-end: 14px; z-index: 220;
+  display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;
+  width: min(400px, calc(100vw - 28px)); max-height: calc(100dvh - 28px);
+  padding: 14px; border: 1px solid var(--mito-gold, #c9a24b); border-radius: 10px;
+  background: var(--mito-ink, #111114); color: var(--mito-cream, #f6f3ec);
+  box-shadow: 0 8px 40px #0006; font: 13px/1.5 var(--font-body, sans-serif);
+}
+.link-areas-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+.link-areas-panel > header strong { min-width: 0; overflow-wrap: anywhere; }
+.link-areas-panel > header button { flex-shrink: 0; font-size: 20px; }
+.link-areas-panel__body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.link-areas-panel p { margin: 0 0 10px; }
+.link-areas-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
+.link-areas-panel button, .link-areas-panel input {
+  box-sizing: border-box; font: inherit; color: inherit; border: 1px solid var(--mito-smoke, #2a2a30);
+  border-radius: 5px; padding: 6px 8px; background: var(--mito-charcoal, #1a1a1f);
+}
+.link-areas-panel input { display: block; width: 100%; min-width: 0; }
+.link-areas-panel button:not(.editor-drag-handle) { cursor: pointer; }
+.link-areas-panel button:disabled { opacity: .5; cursor: default; }
+.link-areas-panel button:focus-visible, .link-areas-panel input:focus-visible { outline: 2px solid var(--mito-gold, #c9a24b); outline-offset: 2px; }
+.link-areas-panel > .editor-drag-handle { border-style: dashed; }
+.link-area-viewport, .link-areas-panel footer { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.link-area-viewport [aria-pressed="true"] { border-color: var(--mito-gold, #c9a24b); }
+.link-areas-panel [role="alert"], .link-areas-panel [aria-invalid="true"] { border-color: var(--mito-gold, #c9a24b); }
+
+.link-areas-enabled { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.link-areas-enabled input { width: auto; }

@@ -1,5 +1,7 @@
+import { DragHandle } from '../../editor-tools/DragHandle';
+import { usePanelDrag } from '../../editor-tools/usePanelDrag';
 import { isSceneEditorScroll } from '../scrollAnchors';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EDITOR_SELECTOR, resolvePageTarget, targetAt, type AnchorTarget, type PickMode } from './targets';
 import './AnchorPicker.css';
@@ -67,6 +69,8 @@ function AssignedHighlights({ anchors }: { anchors: readonly AssignedAnchor[] })
 export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors = NO_ANCHORS, targetFilter, targetError }: { onChoose(target: AnchorTarget): void; onCancel(): void; initialMode?: PickMode; anchors?: readonly AssignedAnchor[]; targetFilter?(target: AnchorTarget): boolean; targetError?: string }) {
   const [mode, setMode] = useState<PickMode>(initialMode), [target, setTarget] = useState<AnchorTarget>();
   const [error, setError] = useState('');
+  const panel = useRef<HTMLDivElement>(null);
+  const { offset, handleProps } = usePanelDrag(panel);
   useEffect(() => {
     const resolve = (event: Event) => {
       const selected = event.target instanceof Element ? targetAt(event.target, mode) : undefined;
@@ -106,7 +110,8 @@ export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors
       window.removeEventListener('keydown', key, true);
     };
   }, [mode, target, onChoose, onCancel, targetFilter, targetError]);
-  return createPortal(<><div className="scene-anchor-picker" data-editor-tools role="dialog" aria-label="Выбор якоря на странице" dir="ltr">
+  return createPortal(<><div ref={panel} className="scene-anchor-picker" style={{ transform: `translateX(-50%) translate(${offset.x}px, ${offset.y}px)` }} data-editor-tools role="dialog" aria-label="Выбор якоря на странице" dir="ltr">
+    <DragHandle {...handleProps} label="Переместить панель" hint="Потяните за ручку или используйте стрелки (Shift: крупный шаг)" />
     <strong>Наведите на элемент и нажмите на него</strong><p>Можно прокручивать страницу. Клик выберет якорь; ссылка не откроется. Esc — отмена.</p>
     {anchors.some(anchor => anchor.selector.trim()) && <p className="scene-anchor-picker__legend">Фиолетовые рамки — назначенные якоря; зелёная — текущий выбор.</p>}
     <label>Что выбирать<select aria-label="Тип выбора якоря" value={mode} onChange={event => { setMode(event.target.value as PickMode); setTarget(undefined); }}><option value="auto">Автоматически</option><option value="component">Компонент целиком</option><option value="item">Элемент списка</option><option value="heading">Заголовок</option><option value="action">Кнопка или ссылка</option></select></label>

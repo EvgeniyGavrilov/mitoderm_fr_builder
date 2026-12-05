@@ -14,3 +14,7 @@ body:has(.scene-anchor-picker) .scene-editor__toggle { visibility: hidden; point
 .scene-anchor-highlight--assigned { z-index: 209; border-color: #b5a1ff; background: #b5a1ff12; }
 .scene-anchor-highlight--assigned span { position: absolute; left: 0; max-width: 100%; padding: 3px 8px; box-sizing: border-box; background: #31274f; color: #e2d9ff; border-radius: 0 0 5px 0; font: 12px/1.5 system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scene-anchor-picker__legend { color: #d0bfff; }
+.scene-anchor-picker { box-sizing: border-box; max-height: calc(100dvh - 28px); overflow: auto; }
+.scene-anchor-picker > .editor-drag-handle { display: flex; width: 100%; margin-bottom: 10px; border-style: dashed; cursor: grab; }
+.scene-anchor-picker > .editor-drag-handle[data-dragging] { cursor: grabbing; }
+.scene-anchor-picker select { min-width: 0; max-width: 100%; }

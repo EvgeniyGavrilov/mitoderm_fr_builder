@@ -12,9 +12,9 @@ export function adjustBounds([x, y, w, h]: Bounds, dx: number, dy: number, resiz
   return [x + (width - w) / 2, y + (height - h) / 2, width, height];
 }
 
-type Props = { value: LinkAreasDocument; onChange: (value: LinkAreasDocument) => void; viewport: Viewport; editing: boolean; controls?: boolean; interactive?: boolean };
+type Props = { value: LinkAreasDocument; onChange: (value: LinkAreasDocument) => void; viewport: Viewport; editing: boolean; controls?: boolean; interactive?: boolean; renderLinks?: boolean };
 /** Controlled rendering and pointer/keyboard tools; media belongs entirely to the component. */
-export function LinkAreas({ value, onChange, viewport, editing, controls = true, interactive = !editing }: Props) {
+export function LinkAreas({ value, onChange, viewport, editing, controls = true, interactive = !editing, renderLinks = true }: Props) {
   const language = useOptionalLang(), tr = language?.tr ?? (value => value.ru), lang = language?.lang ?? 'ru';
   const layer = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; pointer: number; x: number; y: number; width: number; height: number; bounds: Bounds; resize: boolean } | null>(null);
@@ -43,7 +43,7 @@ export function LinkAreas({ value, onChange, viewport, editing, controls = true,
         const [x, y, width, height] = area[viewport], name = area.name || area.id;
         const caption = area.label[lang];
         return <div key={area.id} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%`, transform: 'translate(-50%, -50%)', outline: editing ? '2px solid var(--mito-gold, #a8874c)' : undefined, background: editing ? 'rgb(168 135 76 / 12%)' : undefined }}>
-          {validHref(area.href) && <a href={area.href} aria-label={caption || name} tabIndex={!interactive ? -1 : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: interactive ? 'auto' : 'none' }}>{caption && <span className="link-area-caption">{caption}</span>}</a>}
+          {renderLinks && validHref(area.href) && <a href={area.href} aria-label={caption || name} tabIndex={!interactive ? -1 : undefined} style={{ position: 'absolute', inset: 0, pointerEvents: interactive ? 'auto' : 'none' }}>{caption && <span className="link-area-caption">{caption}</span>}</a>}
           {editing && <>
             <button type="button" data-editor-tools aria-label={`${tr(L('Move', 'Переместить', 'הזזה'))} ${name}`} className="link-area-handle link-area-move" title={name} onPointerDown={e => start(e, area, false)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={e => key(e, area, false)}>✥</button>
             <button type="button" data-editor-tools aria-label={`${tr(L('Resize', 'Изменить размер', 'שינוי גודל'))} ${name}`} className="link-area-handle link-area-resize" onPointerDown={e => start(e, area, true)} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={e => key(e, area, true)}>↘</button>

@@ -9,7 +9,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const chrome = process.env.CHROME_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
-test('inline menu editor adds, renames and assigns items and real scrollspy follows their blocks', { timeout: 30000 }, async () => {
+test('menu editing, scrollspy and dragging the picker to uncover navigation actions', { timeout: 30000 }, async () => {
   assert.ok(chrome, 'Set CHROME_BIN');
   const directory = await mkdtemp(path.join(tmpdir(), 'mito-scene-nav-browser-'));
   let process;
@@ -62,6 +62,36 @@ test('inline menu editor adds, renames and assigns items and real scrollspy foll
         awaitPromise: true, returnByValue: true,
       }, sessionId);
       assert.deepEqual(result.result?.value, { ok: true, checks: 24 }, JSON.stringify(result));
+      const evaluate = async expression => {
+        const response = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
+        assert.ok(!response.exceptionDetails, JSON.stringify(response));
+        return response.result?.value;
+      };
+      const geometry = await evaluate(`(() => {
+        const handle = document.querySelector('.scene-anchor-picker .editor-drag-handle');
+        const rect = handle.getBoundingClientRect();
+        const button = document.getElementById('pick-navigation-action').getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
+          buttonX: button.left + button.width / 2, buttonY: button.top + button.height / 2,
+          cursor: getComputedStyle(handle).cursor, touch: getComputedStyle(handle).touchAction,
+          covered: !!document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2).closest('.scene-anchor-picker') };
+      })()`);
+      assert.equal(geometry.covered, true);
+      assert.equal(geometry.cursor, 'grab'); assert.equal(geometry.touch, 'none');
+      const mouse = params => call('Input.dispatchMouseEvent', params, sessionId);
+      await mouse({ type: 'mouseMoved', x: geometry.x, y: geometry.y });
+      await mouse({ type: 'mousePressed', x: geometry.x, y: geometry.y, button: 'left', clickCount: 1 });
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('.editor-drag-handle')).cursor`), 'grabbing');
+      await mouse({ type: 'mouseMoved', x: geometry.x, y: geometry.y + 320, button: 'left', buttons: 1 });
+      await mouse({ type: 'mouseReleased', x: geometry.x, y: geometry.y + 320, button: 'left', clickCount: 1 });
+      // Wait for React's position update and the compositor before hit testing.
+      await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+      assert.equal(await evaluate(`document.elementFromPoint(${geometry.buttonX}, ${geometry.buttonY}).id`), 'pick-navigation-action', JSON.stringify(await evaluate(`({ panel: document.querySelector('.scene-anchor-picker').getBoundingClientRect().toJSON(), transform: document.querySelector('.scene-anchor-picker').style.transform, hit: document.elementFromPoint(${geometry.buttonX}, ${geometry.buttonY}).outerHTML, button: document.getElementById('pick-navigation-action').getBoundingClientRect().toJSON() })`)));
+      assert.equal(await evaluate(`document.body.dataset.picked ?? null`), null);
+      await mouse({ type: 'mousePressed', x: geometry.buttonX, y: geometry.buttonY, button: 'left', clickCount: 1 });
+      await mouse({ type: 'mouseReleased', x: geometry.buttonX, y: geometry.buttonY, button: 'left', clickCount: 1 });
+      assert.equal(await evaluate(`document.body.dataset.picked`), '[id="pick-navigation-action"]');
+      assert.equal(await evaluate(`document.body.dataset.navigated ?? null`), null);
       await navigate('about:blank');
     }
   } finally {

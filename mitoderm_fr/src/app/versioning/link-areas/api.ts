@@ -10,9 +10,6 @@ async function responseDocument(response: Response, componentId: string, version
   if (result?.componentId !== componentId || result?.version !== version || !/^[a-f0-9]{64}$/.test(result.revision) || typeof result.exists !== 'boolean' || !isLayer(result.document)) throw new LayerError(500, 'invalid_response');
   return result;
 }
-export async function readLayer(componentId: string, version: string, signal: AbortSignal) {
-  return responseDocument(await editorFetch(`${endpoint}?${new URLSearchParams({ componentId, version })}`, { signal }), componentId, version);
-}
-export async function saveLayer(componentId: string, version: string, expectedRevision: string, document: LinkAreasDocument, signal: AbortSignal) {
-  return responseDocument(await editorFetch(endpoint, { method: 'PATCH', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ componentId, version, expectedRevision, document }) }), componentId, version);
+export async function saveLayer(componentId: string, version: string, expected: LinkAreasDocument, document: LinkAreasDocument, signal: AbortSignal) {
+  return responseDocument(await editorFetch(endpoint, { method: 'PATCH', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ componentId, version, expected, document }) }), componentId, version);
 }

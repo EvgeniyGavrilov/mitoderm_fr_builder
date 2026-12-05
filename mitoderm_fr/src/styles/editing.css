@@ -39,7 +39,6 @@
   pointer-events: none;
 }
 .version-tools-row {
-  touch-action: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -74,7 +73,7 @@
   max-width: 100%;
 }
 .version-tools-row select,
-.version-tools-row button {
+.version-tools-row button:not(.editor-drag-handle) {
   touch-action: auto;
   cursor: pointer;
 }
