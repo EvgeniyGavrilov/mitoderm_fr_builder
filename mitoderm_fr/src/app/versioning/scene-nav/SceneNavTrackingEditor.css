@@ -132,3 +132,11 @@
   .scene-nav-name-form input { width: 130px; }
 }
 @media (prefers-reduced-motion: reduce) { .scene-nav-spin { animation: none; } }
+
+.scene-nav-scene-editor__status[data-state='ready'] { color: var(--mito-gold-soft); }
+.scene-nav-scene-editor__status[data-state='missing'],
+.scene-nav-scene-editor__status[data-state='ambiguous'],
+.scene-nav-scene-editor__status[data-state='not-scene'],
+.scene-nav-scene-editor__status[data-state='invalid'] { color: var(--mito-gold); }
+.scene-nav-scene-editor__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.scene-nav-scene-editor__default { display: grid; gap: 6px; padding-block-start: 10px; border-block-start: 1px solid var(--mito-hairline-cream); }

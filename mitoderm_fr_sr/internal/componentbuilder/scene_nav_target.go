@@ -21,14 +21,16 @@ const navListLimit = 2_000_000
 var navVersion = regexp.MustCompile(`^v[1-9][0-9]*$`)
 
 type navTargetRequest struct {
-	ComponentID      string          `json:"componentId"`
-	Placement        PlacementTarget `json:"placement"`
-	Operation        string          `json:"operation"`
-	ExpectedSelector *string         `json:"expectedSelector"`
-	ExpectedName     *string         `json:"expectedName"`
-	ItemID           string          `json:"itemId"`
-	Selector         *string         `json:"selector"`
-	Name             *string         `json:"name"`
+	ComponentID           string          `json:"componentId"`
+	Placement             PlacementTarget `json:"placement"`
+	Operation             string          `json:"operation"`
+	ExpectedSelector      *string         `json:"expectedSelector"`
+	ExpectedName          *string         `json:"expectedName"`
+	ExpectedSceneSelector *string         `json:"expectedSceneSelector"`
+	ItemID                string          `json:"itemId"`
+	Selector              *string         `json:"selector"`
+	Name                  *string         `json:"name"`
+	SceneSelector         *string         `json:"sceneSelector"`
 }
 
 func navJSON(w http.ResponseWriter, status int, value any) {
@@ -57,17 +59,17 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 		navError(w, 400, "invalid_request")
 		return
 	}
-	if strings.TrimSpace(req.ItemID) == "" || len(req.ItemID) > 128 {
-		navError(w, 400, "invalid_request")
-		return
-	}
 	operation := req.Operation
 	if operation == "" {
 		operation = "assign"
 	}
+	if len(req.ItemID) > 128 || (operation == "menu-scene" && req.ItemID != "") || (operation != "menu-scene" && strings.TrimSpace(req.ItemID) == "") {
+		navError(w, 400, "invalid_request")
+		return
+	}
 	switch operation {
 	case "assign":
-		if req.ExpectedSelector == nil || req.ExpectedName != nil || req.Name != nil {
+		if req.ExpectedSelector == nil || req.ExpectedName != nil || req.Name != nil || req.ExpectedSceneSelector != nil || req.SceneSelector != nil {
 			navError(w, 400, "invalid_request")
 			return
 		}
@@ -76,12 +78,17 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "add":
-		if req.ExpectedSelector != nil || req.Selector != nil || req.ExpectedName != nil || !validNavName(req.Name) {
+		if req.ExpectedSelector != nil || req.Selector != nil || req.ExpectedName != nil || !validNavName(req.Name) || req.ExpectedSceneSelector != nil || req.SceneSelector != nil {
 			navError(w, 400, "invalid_request")
 			return
 		}
 	case "rename":
-		if req.ExpectedSelector != nil || req.Selector != nil || req.ExpectedName == nil || !validNavName(req.Name) {
+		if req.ExpectedSelector != nil || req.Selector != nil || req.ExpectedName == nil || !validNavName(req.Name) || req.ExpectedSceneSelector != nil || req.SceneSelector != nil {
+			navError(w, 400, "invalid_request")
+			return
+		}
+	case "scene", "menu-scene":
+		if req.ExpectedSelector != nil || req.Selector != nil || req.ExpectedName != nil || req.Name != nil || !validNavSceneSelector(req.ExpectedSceneSelector) || !validNavSceneSelector(req.SceneSelector) {
 			navError(w, 400, "invalid_request")
 			return
 		}
@@ -183,8 +190,12 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 	ids := map[string]bool{}
 	match := -1
 	for i, item := range items {
-		var id, name, selector string
+		var id, name, selector, sceneSelector string
 		if !navString(item["id"], &id) || strings.TrimSpace(id) == "" || len(id) > 128 || ids[id] || !navString(item["name"], &name) || !navString(item["selector"], &selector) {
+			navError(w, 409, "invalid_items")
+			return
+		}
+		if raw, ok := item["sceneSelector"]; ok && !navString(raw, &sceneSelector) {
 			navError(w, 409, "invalid_items")
 			return
 		}
@@ -193,7 +204,18 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 			match = i
 		}
 	}
-	if operation == "add" {
+	if operation == "menu-scene" {
+		currentSceneSelector := ""
+		if raw, ok := props["sceneSelector"]; ok && !navString(raw, &currentSceneSelector) {
+			navError(w, 409, "invalid_items")
+			return
+		}
+		if currentSceneSelector != *req.ExpectedSceneSelector {
+			navError(w, 409, "scene_selector_conflict")
+			return
+		}
+		setNavSceneSelector(props, *req.SceneSelector)
+	} else if operation == "add" {
 		if ids[req.ItemID] {
 			navError(w, 409, "item_conflict")
 			return
@@ -214,6 +236,16 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			items[match]["name"], _ = json.Marshal(*req.Name)
+		} else if operation == "scene" {
+			currentSceneSelector := ""
+			if raw, ok := items[match]["sceneSelector"]; ok {
+				_ = json.Unmarshal(raw, &currentSceneSelector)
+			}
+			if currentSceneSelector != *req.ExpectedSceneSelector {
+				navError(w, 409, "scene_selector_conflict")
+				return
+			}
+			setNavSceneSelector(items[match], *req.SceneSelector)
 		} else {
 			var currentSelector string
 			_ = json.Unmarshal(items[match]["selector"], &currentSelector)
@@ -224,7 +256,9 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 			items[match]["selector"], _ = json.Marshal(*req.Selector)
 		}
 	}
-	props["items"], _ = json.Marshal(items)
+	if operation != "menu-scene" {
+		props["items"], _ = json.Marshal(items)
+	}
 	block["props"], _ = json.Marshal(props)
 	next, err := json.MarshalIndent(blocks, "", "  ")
 	if err != nil {
@@ -269,7 +303,9 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response := map[string]any{"componentId": req.ComponentID, "sourceFile": source, "blockKey": req.Placement.BlockKey, "version": version, "itemId": req.ItemID, "operation": operation}
-	if operation == "assign" {
+	if operation == "scene" || operation == "menu-scene" {
+		response["sceneSelector"] = *req.SceneSelector
+	} else if operation == "assign" {
 		response["selector"] = *req.Selector
 	} else {
 		response["name"] = *req.Name
@@ -282,6 +318,18 @@ func (h *Handler) SceneNavTargetHTTP(w http.ResponseWriter, r *http.Request) {
 
 func validNavName(name *string) bool {
 	return name != nil && strings.TrimSpace(*name) != "" && utf8.ValidString(*name) && utf8.RuneCountInString(*name) <= 180 && strings.IndexFunc(*name, unicode.IsControl) < 0
+}
+
+func validNavSceneSelector(selector *string) bool {
+	return selector != nil && len(*selector) <= 300 && utf8.ValidString(*selector) && strings.IndexFunc(*selector, unicode.IsControl) < 0
+}
+
+func setNavSceneSelector(fields map[string]json.RawMessage, selector string) {
+	if strings.TrimSpace(selector) == "" {
+		delete(fields, "sceneSelector")
+		return
+	}
+	fields["sceneSelector"], _ = json.Marshal(selector)
 }
 
 // json.Unmarshal accepts null into a string; stored menu fields must be strings.

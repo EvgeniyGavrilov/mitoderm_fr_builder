@@ -138,7 +138,7 @@ it('uses browser intersections at a boundary gap without looking through ordinar
   await waitFor(() => expect(selected()).toBeNull());
 });
 
-it('activates an intersecting anchor only when its top reaches the menu boundary', async () => {
+it('activates an intersecting anchor only when its top reaches the viewport boundary', async () => {
   const intersections = mockIntersections();
   const view = renderWithLanguage(<><Component items={items} /><section id="section-0" /><section id="section-1" /></>);
   const nav = view.target.querySelector('nav')!;
@@ -153,7 +153,7 @@ it('activates an intersecting anchor only when its top reaches the menu boundary
   intersections.notify(section, true);
   await new Promise(resolve => setTimeout(resolve, 40));
   expect(selected()).toBeNull();
-  top = 81;
+  top = 0;
   fireEvent.scroll(window);
   await waitFor(() => expect(selected()).toBe('video-end'));
 });

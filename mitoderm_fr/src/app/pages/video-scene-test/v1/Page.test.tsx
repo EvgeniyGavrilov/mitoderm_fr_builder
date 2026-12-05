@@ -1,5 +1,4 @@
-import { act } from "@testing-library/react";
-import { registerSceneReadiness } from "@app/scene-animation/sceneReadiness";
+import { act, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { renderWithLanguage } from "@test/renderWithLanguage";
 import { applyVersionConfig } from "@app/versioning/versions";
@@ -21,8 +20,8 @@ it("resolves configured sections in page order and plays the last one through th
   expect(targets.slice(1).every((target, index) => Boolean(targets[index].compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   const buttons = view.target.querySelectorAll('[data-anchor-id]');
   const menuItems = sections[0].props.items!;
-  const sceneBlock = sections.find(block => block.componentId === sections[0].sceneReadiness?.componentId);
-  expect(sections[0].sceneReadiness).toMatchObject({ componentId: sceneBlock?.componentId, version: sceneBlock?.version });
+  expect(sections[0].props.sceneSelector).toBe('#video-test-scene');
+  expect(view.target.querySelector('#video-test-scene')).toHaveAttribute('data-readiness-provider', 'scene');
   expect(buttons).toHaveLength(menuItems.length);
   expect(menuItems.map(item => item.selector)).toEqual(video.anchors.map(anchor => anchor.selector));
   menuItems.forEach((item, index) => expect(buttons[index]).toHaveTextContent(item.name));
@@ -50,18 +49,19 @@ it("includes a version context bound to the template identity",async()=>{
  expect(context.guidelinePath).toBe("src/app/pages/GUIDELINES.md");
 });
 
-it("passes scene readiness to menu buttons and revokes it when the scene disappears", () => {
+it("reads scene metadata directly and disables navigation when the provider is lost", async () => {
   applyVersionConfig({ ...configuredVersions, [PAGE_ID]: "v1" });
   const view = renderWithLanguage(<Page />);
   const button = view.target.querySelector<HTMLButtonElement>('[data-anchor-id]')!;
+  const sceneRoot = view.target.querySelector('#video-test-scene')!;
+  expect(sceneRoot).toHaveAttribute('data-readiness-provider', 'scene'); expect(button).toBeDisabled();
+  act(() => sceneRoot.setAttribute('data-ready', 'true'));
+  await waitFor(() => expect(button).toBeEnabled());
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true }); button.dispatchEvent(click);
+  expect(findNavigationAnchor(click, readSceneDefinition(scene).video!.anchors)?.id).toBe('video-start');
+  act(() => sceneRoot.setAttribute('data-ready', 'false'));
+  await waitFor(() => expect(button).toBeDisabled());
+  act(() => { sceneRoot.setAttribute('data-ready', 'true'); sceneRoot.removeAttribute('data-readiness-provider'); });
+  await waitFor(() => expect(button).toHaveAttribute('data-scene-readiness', 'not-scene'));
   expect(button).toBeDisabled();
-  const readiness = registerSceneReadiness(sections[0].sceneReadiness!);
-  try {
-    act(() => readiness.setReady(true)); expect(button).toBeEnabled();
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true }); button.dispatchEvent(click);
-    expect(findNavigationAnchor(click, readSceneDefinition(scene).video!.anchors)?.id).toBe('video-start');
-    act(() => readiness.setReady(false)); expect(button).toBeDisabled();
-    act(() => readiness.setReady(true)); expect(button).toBeEnabled();
-    act(() => readiness.dispose()); expect(button).toBeDisabled();
-  } finally { readiness.dispose(); }
 });

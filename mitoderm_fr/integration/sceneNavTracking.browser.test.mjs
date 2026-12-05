@@ -58,10 +58,10 @@ test('inline menu editor adds, renames and assigns items and real scrollspy foll
       await call('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false }, sessionId);
       await navigate(pathToFileURL(file).href);
       const result = await call('Runtime.evaluate', {
-        expression: `new Promise((resolve, reject) => { const timeout = setTimeout(() => reject(new Error('Browser test timed out')), 8000); const timer = setInterval(() => { const result = document.getElementById('result'); if (result) { clearTimeout(timeout); clearInterval(timer); resolve(JSON.parse(result.textContent)); } }, 20); })`,
+        expression: `new Promise((resolve, reject) => { const timeout = setTimeout(() => reject(new Error('Browser test timed out')), 12000); const timer = setInterval(() => { const result = document.getElementById('result'); if (result) { clearTimeout(timeout); clearInterval(timer); resolve(JSON.parse(result.textContent)); } }, 20); })`,
         awaitPromise: true, returnByValue: true,
       }, sessionId);
-      assert.deepEqual(result.result?.value, { ok: true, checks: 14 }, JSON.stringify(result));
+      assert.deepEqual(result.result?.value, { ok: true, checks: 24 }, JSON.stringify(result));
       await navigate('about:blank');
     }
   } finally {

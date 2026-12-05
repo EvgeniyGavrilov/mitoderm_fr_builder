@@ -1,5 +1,4 @@
 import { PageBlock } from "@app/versioning/PageBlock";
-import { useSceneReady, type SceneReadinessSource } from "@app/scene-animation/sceneReadiness";
 import { createElement } from "react";
 import identity from "../identity.json";
 import blocks from "./components-list.json";
@@ -12,7 +11,6 @@ type Block = {
   componentId: string;
   label: string;
   props: Record<string, unknown>;
-  sceneReadiness?: SceneReadinessSource;
   hidden?: boolean;
   version?: string;
 };
@@ -21,10 +19,9 @@ const pageBlocks: readonly Block[] = blocks;
 const sourceFile = `src/app/pages/${identity.id}/v1/components-list.json`;
 
 function ConfiguredBlock({ block }: { block: Block }) {
-  const pageIsReady = useSceneReady(block.sceneReadiness);
   const Component = componentRegistry[block.componentId];
   return Component ? createElement(Component, {
-    ...block.props, ...(block.sceneReadiness ? { pageIsReady } : {}),
+    ...block.props,
     __placement: { sourceFile, blockKey: block.key, componentId: block.componentId, version: block.version },
   }) : null;
 }

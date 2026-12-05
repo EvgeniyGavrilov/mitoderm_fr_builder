@@ -7,13 +7,15 @@ import { L } from '@i18n/localized';
 import { AnchorPicker } from '@app/scene-animation/anchors/AnchorPicker';
 import { resolvePageTarget, type AnchorTarget } from '@app/scene-animation/anchors/targets';
 import type { ComponentPlacement } from '../ComponentPlacement';
-import { addItem, AssignmentError, saveAssignment, saveName, type TrackingItem, type TrackingUpdate } from './api';
+import { addItem, AssignmentError, saveAssignment, saveMenuSceneAssignment, saveName, saveSceneAssignment, type TrackingItem, type TrackingUpdate } from './api';
+import { isSceneTarget, SceneSelectorFields, type SceneScope } from './SceneSelectorFields';
 import './SceneNavTrackingEditor.css';
 
-type EditorProps = { placement: ComponentPlacement; item: TrackingItem; onSaved(update: TrackingUpdate): void };
+type EditorProps = { placement: ComponentPlacement; item: TrackingItem; menuSceneSelector?: string; onSaved(update: TrackingUpdate): void; onMenuSceneSelectorSaved(selector?: string): void };
 type AddProps = { placement: ComponentPlacement; items: readonly TrackingItem[]; onSaved(update: TrackingUpdate): void };
 type SelectorDraft = { selector: string; expectedSelector: string };
 type NameDraft = { value: string; expectedName: string };
+type ScenePicking = { scope: SceneScope; expected: string };
 
 function useSave(onSaved: EditorProps['onSaved']) {
   const [busy, setBusy] = useState(false);
@@ -79,24 +81,26 @@ export function SceneNavItemEditor(props: EditorProps) {
 }
 
 const OPEN_PANEL_EVENT = 'scene-nav-item-editor-open';
-function ItemEditor({ placement, item, onSaved }: EditorProps) {
+function ItemEditor({ placement, item, menuSceneSelector, onSaved, onMenuSceneSelectorSaved }: EditorProps) {
   const { tr, dir } = useLang();
   const { busy, error, setError, commit } = useSave(onSaved);
   const [panelOpen, setPanelOpen] = useState(false);
   const [picking, setPicking] = useState<string | null>(null);
   const [selectorDraft, setSelectorDraft] = useState<SelectorDraft | null>(null);
   const [nameDraft, setNameDraft] = useState<NameDraft | null>(null);
+  const [scenePicking, setScenePicking] = useState<ScenePicking | null>(null);
+  const [sceneDraft, setSceneDraft] = useState<(ScenePicking & { selector: string }) | null>(null);
   const badge = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const settingsLabel = `${tr(L('Menu item settings', 'Настройки пункта меню', 'הגדרות פריט התפריט'))}: ${item.name || item.id}`;
   const chooseLabel = `${tr(L('Choose block', 'Выбрать блок', 'בחירת בלוק'))}: ${item.name || item.id}`;
   const finish = useCallback(() => {
-    setPanelOpen(false); setNameDraft(null); setSelectorDraft(null); setError('');
+    setPanelOpen(false); setNameDraft(null); setSelectorDraft(null); setScenePicking(null); setSceneDraft(null); setError('');
   }, [setError]);
   useEffect(() => {
     const closeOther = (event: Event) => {
       if ((event as CustomEvent<string>).detail === panelId) return;
-      setPanelOpen(false); setPicking(null); setNameDraft(null); setSelectorDraft(null); setError('');
+      setPanelOpen(false); setPicking(null); setNameDraft(null); setSelectorDraft(null); setScenePicking(null); setSceneDraft(null); setError('');
     };
     window.addEventListener(OPEN_PANEL_EVENT, closeOther);
     return () => window.removeEventListener(OPEN_PANEL_EVENT, closeOther);
@@ -119,6 +123,29 @@ function ItemEditor({ placement, item, onSaved }: EditorProps) {
     setPicking(null); setSelectorDraft(draft); assign(draft);
   }, [assign, picking]);
   const cancelPicking = useCallback(() => setPicking(null), []);
+  const saveScene = useCallback((scope: SceneScope, expected: string, selector: string) => {
+    setSceneDraft({ scope, expected, selector });
+    void commit(
+      signal => scope === 'item'
+        ? saveSceneAssignment(placement, expected, item.id, selector, signal)
+        : saveMenuSceneAssignment(placement, expected, selector, signal),
+      items => {
+        if (scope === 'menu') return [...items];
+        return items.map(current => {
+          if (current.id !== item.id) return current;
+          const next = { ...current };
+          if (selector) next.sceneSelector = selector; else delete next.sceneSelector;
+          return next;
+        });
+      },
+      () => { if (scope === 'menu') onMenuSceneSelectorSaved(selector || undefined); finish(); },
+    );
+  }, [commit, finish, item.id, onMenuSceneSelectorSaved, placement]);
+  const chooseScene = useCallback((target: AnchorTarget) => {
+    if (!scenePicking) return;
+    const current = scenePicking; setScenePicking(null); saveScene(current.scope, current.expected, target.selector);
+  }, [saveScene, scenePicking]);
+  const cancelScenePicking = useCallback(() => setScenePicking(null), []);
   const rename = (event: FormEvent) => {
     event.preventDefault();
     if (!nameDraft || busy) return;
@@ -131,6 +158,7 @@ function ItemEditor({ placement, item, onSaved }: EditorProps) {
       finish,
     );
   };
+  const currentSceneAnchor = scenePicking?.scope === 'item' ? item.sceneSelector ?? menuSceneSelector ?? '' : menuSceneSelector ?? '';
   return <>
     <div data-editor-tools className="scene-nav-item-controls" aria-busy={busy} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
       <button ref={badge} type="button" className="scene-nav-edit-badge" disabled={busy} aria-label={settingsLabel} aria-expanded={panelOpen} aria-controls={panelId} title={settingsLabel}
@@ -141,7 +169,7 @@ function ItemEditor({ placement, item, onSaved }: EditorProps) {
         }}><Pencil size={12} aria-hidden="true" /></button>
     </div>
     {panelOpen && nameDraft && createPortal(<aside id={panelId} data-editor-tools className="scene-nav-item-editor-panel" role="dialog" aria-label={settingsLabel} dir={dir}
-      style={{ visibility: picking !== null ? 'hidden' : undefined }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}
+      style={{ visibility: picking !== null || scenePicking !== null ? 'hidden' : undefined }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}
       onKeyDown={event => { event.stopPropagation(); if (event.key === 'Escape' && !busy) { event.preventDefault(); closePanel(); } }}>
       <header><strong>{item.name || item.id}</strong><button type="button" disabled={busy} aria-label={tr(L('Close item settings', 'Закрыть настройки пункта', 'סגירת הגדרות הפריט'))} onClick={closePanel}><X size={15} aria-hidden="true" /></button></header>
       <form onSubmit={rename}>
@@ -156,9 +184,16 @@ function ItemEditor({ placement, item, onSaved }: EditorProps) {
         <button type="button" disabled={busy} aria-label={chooseLabel} onClick={() => { setError(''); setSelectorDraft(null); setPicking(item.selector); }}>
           <Link2 size={15} aria-hidden="true" />{tr(L('Choose / reassign block', 'Выбрать / переназначить блок', 'בחירה או שינוי בלוק'))}</button>
       </div>
+      <SceneSelectorFields item={item} menuSceneSelector={menuSceneSelector} busy={busy}
+        onChoose={scope => { setError(''); setScenePicking({ scope, expected: scope === 'item' ? item.sceneSelector ?? '' : menuSceneSelector ?? '' }); }}
+        onClear={scope => saveScene(scope, scope === 'item' ? item.sceneSelector ?? '' : menuSceneSelector ?? '', '')} />
     </aside>, document.body)}
     {picking !== null && <AnchorPicker onChoose={choose} onCancel={cancelPicking} anchors={[item]} />}
-    {error && <Message error={error} busy={busy} onClose={() => { setError(''); setSelectorDraft(null); }} onRetry={selectorDraft ? () => assign(selectorDraft) : undefined} />}
+    {scenePicking && <AnchorPicker initialMode="component" targetFilter={isSceneTarget}
+      targetError={tr(L('Choose a component that publishes scene readiness metadata.', 'Выберите компонент, который публикует метаданные готовности сцены.', 'בחרו רכיב שמפרסם מטא־נתונים של מוכנות הסצנה.'))}
+      onChoose={chooseScene} onCancel={cancelScenePicking} anchors={currentSceneAnchor ? [{ name: item.name || item.id, selector: currentSceneAnchor }] : []} />}
+    {error && <Message error={error} busy={busy} onClose={() => { setError(''); setSelectorDraft(null); setSceneDraft(null); }}
+      onRetry={selectorDraft ? () => assign(selectorDraft) : sceneDraft ? () => saveScene(sceneDraft.scope, sceneDraft.expected, sceneDraft.selector) : undefined} />}
   </>;
 }
 

@@ -1,11 +1,12 @@
 import { editorFetch } from '@app/auth/api';
 import type { ComponentPlacement } from '../ComponentPlacement';
 
-export type TrackingItem = { id: string; name: string; selector: string };
+export type TrackingItem = { id: string; name: string; selector: string; sceneSelector?: string };
 export type TrackingUpdate = (items: readonly TrackingItem[]) => TrackingItem[];
 export function isTrackingItems(value: unknown): value is TrackingItem[] {
   return Array.isArray(value) && value.every(item => item &&
-    typeof item.id === 'string' && typeof item.name === 'string' && typeof item.selector === 'string') &&
+    typeof item.id === 'string' && typeof item.name === 'string' && typeof item.selector === 'string' &&
+    (item.sceneSelector === undefined || typeof item.sceneSelector === 'string')) &&
     new Set(value.map(item => item.id)).size === value.length;
 }
 export class AssignmentError extends Error {
@@ -54,4 +55,18 @@ export async function addItem(
 ) {
   const value = await save(placement, { operation: 'add', itemId, name }, signal);
   if (value.operation !== 'add' || value.name !== name || value.selector !== '') throw new Error('Unexpected assignment response');
+}
+
+export async function saveSceneAssignment(
+  placement: ComponentPlacement, expectedSceneSelector: string, itemId: string, sceneSelector: string, signal: AbortSignal,
+) {
+  const value = await save(placement, { operation: 'scene', expectedSceneSelector, itemId, sceneSelector }, signal);
+  if (value.operation !== 'scene' || value.sceneSelector !== sceneSelector) throw new Error('Unexpected assignment response');
+}
+
+export async function saveMenuSceneAssignment(
+  placement: ComponentPlacement, expectedSceneSelector: string, sceneSelector: string, signal: AbortSignal,
+) {
+  const value = await save(placement, { operation: 'menu-scene', expectedSceneSelector, itemId: '', sceneSelector }, signal);
+  if (value.operation !== 'menu-scene' || value.sceneSelector !== sceneSelector) throw new Error('Unexpected assignment response');
 }

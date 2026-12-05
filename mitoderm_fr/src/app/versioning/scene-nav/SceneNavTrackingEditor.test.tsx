@@ -6,21 +6,27 @@ import { editorFetch } from '@app/auth/api';
 import { renderWithLanguage } from '@test/renderWithLanguage';
 import { Component as Menu } from '@components/SceneNavMenu';
 import { SceneNavItemEditor } from './SceneNavTrackingEditor';
+import type { TrackingItem } from './api';
 
 vi.mock('@app/auth/access', () => ({ requestEditAccess: (allow: () => void) => allow() }));
 vi.mock('@app/auth/api', async original => ({ ...await original<typeof import('@app/auth/api')>(), editorFetch: vi.fn(), isEditorAuthenticated: vi.fn(() => true) }));
 const placement = { sourceFile: 'src/app/pages/Test/v1/components-list.json', blockKey: 'menu', componentId: 'SceneNavMenu', version: 'v2' };
-const initial = [{ id: 'one', name: 'Первый', selector: '#old' }, { id: 'two', name: 'Второй', selector: '#second' }];
-let records: Record<string, typeof initial>, writes: any[];
+const initial: TrackingItem[] = [{ id: 'one', name: 'Первый', selector: '#old' }, { id: 'two', name: 'Второй', selector: '#second' }];
+let records: Record<string, typeof initial>, writes: any[], menuScenes: Record<string, string | undefined>;
 const response = (key = 'menu', itemId = 'one', changes: Record<string, unknown> = {}) => ({ componentId: 'SceneNavMenu', sourceFile: placement.sourceFile, blockKey: key, version: 'v2', itemId, ...changes });
 
 beforeEach(() => {
   vi.stubEnv('MODE', 'versions'); vi.stubEnv('DEV', true); localStorage.setItem('mitoderm-lang', 'ru');
-  records = { menu: structuredClone(initial), other: structuredClone(initial) }; writes = [];
+  records = { menu: structuredClone(initial), other: structuredClone(initial) }; writes = []; menuScenes = { menu: undefined, other: undefined };
   vi.mocked(editorFetch).mockImplementation(async (path, options) => {
     expect(path).toContain('scene-nav-target'); expect(options?.method).toBe('PATCH');
     const payload = JSON.parse(String(options.body)); writes.push(payload);
     const key = payload.placement.blockKey;
+    if (payload.operation === 'menu-scene') {
+      if ((menuScenes[key] ?? '') !== payload.expectedSceneSelector) return Response.json({ error: { code: 'scene_selector_conflict' } }, { status: 409 });
+      menuScenes[key] = payload.sceneSelector || undefined;
+      return Response.json(response(key, '', { operation: 'menu-scene', sceneSelector: payload.sceneSelector }));
+    }
     if (payload.operation === 'add') {
       if (records[key].some(item => item.id === payload.itemId)) return Response.json({ error: { code: 'item_conflict' } }, { status: 409 });
       records[key] = [...records[key], { id: payload.itemId, name: payload.name, selector: '' }];
@@ -33,6 +39,14 @@ beforeEach(() => {
       records[key] = records[key].map(current => current.id === item.id ? { ...current, name: payload.name } : current);
       return Response.json(response(key, item.id, { operation: 'rename', name: payload.name }));
     }
+    if (payload.operation === 'scene') {
+      if ((item.sceneSelector ?? '') !== payload.expectedSceneSelector) return Response.json({ error: { code: 'scene_selector_conflict' } }, { status: 409 });
+      records[key] = records[key].map(current => {
+        if (current.id !== item.id) return current;
+        const next = { ...current }; if (payload.sceneSelector) next.sceneSelector = payload.sceneSelector; else delete next.sceneSelector; return next;
+      });
+      return Response.json(response(key, item.id, { operation: 'scene', sceneSelector: payload.sceneSelector }));
+    }
     if (item.selector !== payload.expectedSelector) return Response.json({ error: { code: 'selector_conflict' } }, { status: 409 });
     records[key] = records[key].map(current => current.id === item.id ? { ...current, selector: payload.selector } : current);
     return Response.json(response(key, item.id, { operation: 'assign', selector: payload.selector }));
@@ -43,7 +57,11 @@ afterEach(() => { vi.unstubAllEnvs(); Reflect.deleteProperty(document, 'elements
 function mount(key = 'menu') {
   function Page() {
     const [items] = useState(() => structuredClone(records[key]));
-    return <><Menu items={items} __placement={{ ...placement, blockKey: key }} /><section id="old">Old</section><section id="new">New</section><section id="second">Second</section></>;
+    return <><Menu items={items} sceneSelector={menuScenes[key]} __placement={{ ...placement, blockKey: key }} />
+      <section id="old">Old</section><section id="new">New</section><section id="second">Second</section>
+      <section id="plain" data-scene-node="plain">Plain</section>
+      <section id="scene-a" data-scene-node="scene-a" data-readiness-provider="scene" data-ready="false" />
+      <section id="scene-b" data-scene-node="scene-b" data-readiness-provider="scene" data-ready="true" /></>;
   }
   return renderWithLanguage(<Page />, { lang: 'ru' });
 }
@@ -154,7 +172,7 @@ it('ignores a late PATCH response after switching placement', async () => {
   let finish!: (value: Response) => void;
   vi.mocked(editorFetch).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
   const onSaved = vi.fn();
-  const page = (blockKey: string) => <LanguageProvider><SceneNavItemEditor key={blockKey} placement={{ ...placement, blockKey }} item={initial[0]} onSaved={onSaved} /><section id="new">New</section></LanguageProvider>;
+  const page = (blockKey: string) => <LanguageProvider><SceneNavItemEditor key={blockKey} placement={{ ...placement, blockKey }} item={initial[0]} onSaved={onSaved} onMenuSceneSelectorSaved={vi.fn()} /><section id="new">New</section></LanguageProvider>;
   const view = render(page('menu')); choose();
   await waitFor(() => expect(editorFetch).toHaveBeenCalled()); view.rerender(page('other'));
   await act(async () => finish(Response.json(response('menu', 'one', { operation: 'assign', selector: '[id="new"]' }))));
@@ -170,4 +188,44 @@ it('reads page props without network requests even in StrictMode', () => {
   render(<StrictMode><LanguageProvider><Menu items={initial} __placement={placement} /></LanguageProvider></StrictMode>);
   expect(screen.getByRole('button', { name: 'Настройки пункта меню: Первый' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Выбрать блок: Первый' })).toBeNull(); expect(editorFetch).not.toHaveBeenCalled();
+});
+
+it('selects only scene metadata providers and saves item and menu scenes independently', async () => {
+  const view = mount(); openSettings('Первый');
+  fireEvent.click(screen.getByRole('button', { name: 'Выбрать сцену кнопки: Первый' }));
+  fireEvent.pointerMove(document.getElementById('plain')!); fireEvent.click(document.getElementById('plain')!);
+  expect(writes).toHaveLength(0); expect(screen.getByRole('dialog', { name: 'Выбор якоря на странице' })).toBeInTheDocument();
+  fireEvent.pointerMove(document.getElementById('scene-a')!); fireEvent.click(document.getElementById('scene-a')!);
+  await waitFor(() => expect(records.menu[0].sceneSelector).toBe('[id="scene-a"]'));
+  expect(writes[0]).toMatchObject({ operation: 'scene', itemId: 'one', expectedSceneSelector: '', sceneSelector: '[id="scene-a"]' });
+  const first = () => view.target.querySelector('[data-anchor-id="one"]')!;
+  await waitFor(() => expect(first()).toHaveAttribute('data-scene-readiness', 'pending'));
+  act(() => document.getElementById('scene-a')!.setAttribute('data-ready', 'true'));
+  await waitFor(() => expect(first()).toBeEnabled());
+  openSettings('Первый'); fireEvent.click(screen.getByRole('button', { name: 'Выбрать общую сцену: Первый' }));
+  fireEvent.pointerMove(document.getElementById('scene-b')!); fireEvent.click(document.getElementById('scene-b')!);
+  await waitFor(() => expect(menuScenes.menu).toBe('[id="scene-b"]'));
+  expect(records.menu[0].sceneSelector).toBe('[id="scene-a"]');
+  expect(writes.at(-1)).toMatchObject({ operation: 'menu-scene', itemId: '', expectedSceneSelector: '', sceneSelector: '[id="scene-b"]' });
+  await waitFor(() => expect(view.target.querySelector('[data-anchor-id="two"]')).toHaveAttribute('data-scene-readiness', 'ready'));
+});
+
+it('clears item overrides and menu defaults through separate conflict-checked writes', async () => {
+  records.menu[0].sceneSelector = '[id="scene-b"]'; menuScenes.menu = '[id="scene-a"]';
+  const view = mount(); openSettings('Первый');
+  fireEvent.click(screen.getByRole('button', { name: 'Сбросить сцену кнопки: Первый' }));
+  await waitFor(() => expect(records.menu[0].sceneSelector).toBeUndefined());
+  expect(writes[0]).toMatchObject({ operation: 'scene', expectedSceneSelector: '[id="scene-b"]', sceneSelector: '' });
+  openSettings('Первый'); fireEvent.click(screen.getByRole('button', { name: 'Очистить общую сцену: Первый' }));
+  await waitFor(() => expect(menuScenes.menu).toBeUndefined());
+  expect(writes.at(-1)).toMatchObject({ operation: 'menu-scene', expectedSceneSelector: '[id="scene-a"]', sceneSelector: '' });
+  await waitFor(() => expect(view.target.querySelector('[data-anchor-id="one"]')).toHaveAttribute('data-scene-readiness', 'not-required'));
+  expect(records.menu[0].selector).toBe('#old');
+});
+
+it('shows a lost scene selector in the item panel and disables its button', async () => {
+  records.menu[0].sceneSelector = '#removed-scene'; const view = mount(); openSettings('Первый');
+  expect(await screen.findByText('Сцена не найдена')).toBeVisible();
+  expect(view.target.querySelector('[data-anchor-id="one"]')).toBeDisabled();
+  expect(view.target.querySelector('[data-anchor-id="two"]')).toBeEnabled();
 });

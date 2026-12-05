@@ -46,13 +46,20 @@ afterAll(async () => {
 });
 const placement = { sourceFile: relative, blockKey: 'menu', componentId: 'SceneNavMenu', version: 'v2' };
 function Editor() {
-  return <LanguageProvider><SceneNavMenu items={read()[0].props.items} __placement={placement} /><section id="old">Old</section><section id="new">New</section><section id="second">Second</section></LanguageProvider>;
+  return <LanguageProvider><SceneNavMenu items={read()[0].props.items} sceneSelector={read()[0].props.sceneSelector} __placement={placement} />
+    <section id="old">Old</section><section id="new">New</section><section id="second">Second</section>
+    <section id="scene-a" data-scene-node="scene-a" data-readiness-provider="scene" data-ready="false" />
+    <section id="scene-b" data-scene-node="scene-b" data-readiness-provider="scene" data-ready="true" /></LanguageProvider>;
 }
 function openSettings(name: string) {
   fireEvent.click(screen.getByRole('button', { name: `Menu item settings: ${name}` }));
 }
 function choose(name: string, id: string) {
   openSettings(name); fireEvent.click(screen.getByRole('button', { name: `Choose block: ${name}` }));
+  fireEvent.pointerMove(document.getElementById(id)!); fireEvent.click(document.getElementById(id)!);
+}
+function chooseScene(name: string, scope: 'item' | 'menu', id: string) {
+  openSettings(name); fireEvent.click(screen.getByRole('button', { name: `${scope === 'item' ? 'Choose button scene' : 'Choose menu scene'}: ${name}` }));
   fireEvent.pointerMove(document.getElementById(id)!); fireEvent.click(document.getElementById(id)!);
 }
 it('uses real authenticated Go to add, rename, assign, restore and handle conflicts', async () => {
@@ -81,10 +88,14 @@ it('uses real authenticated Go to add, rename, assign, restore and handle confli
   await waitFor(() => expect(read()[0].props.items).toHaveLength(3));
   expect(read()[0].props.items[2]).toMatchObject({ name: 'Third', selector: '' });
   choose('Third', 'old'); await waitFor(() => expect(read()[0].props.items[2].selector).toBe('[id="old"]'));
+  chooseScene('Third', 'item', 'scene-a'); await waitFor(() => expect(read()[0].props.items[2].sceneSelector).toBe('[id="scene-a"]'));
+  chooseScene('Third', 'menu', 'scene-b'); await waitFor(() => expect(read()[0].props.sceneSelector).toBe('[id="scene-b"]'));
+  expect(read()[0].props.items[2]).toMatchObject({ selector: '[id="old"]', sceneSelector: '[id="scene-a"]' });
   view.unmount(); view = render(<Editor />); openSettings('Renamed');
   expect(screen.getByText('[id="second"]')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Close item settings' })); openSettings('Third');
-  expect(screen.getByText('[id="old"]')).toBeInTheDocument();
+  expect(screen.getByText('[id="old"]')).toBeInTheDocument(); expect(screen.getByText('[id="scene-a"]')).toBeInTheDocument();
+  expect(screen.getByText('[id="scene-b"]')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Close item settings' }));
   const changed = read(); changed[0].props.items[0].selector = '#external'; changed[1].props.items[0].name = 'External edit'; write(relative, JSON.stringify(changed));
   choose('Renamed', 'new'); expect(await screen.findByRole('alert')).toHaveTextContent('The menu changed'); expect(read()).toEqual(changed);

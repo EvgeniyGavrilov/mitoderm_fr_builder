@@ -24,12 +24,13 @@ const source = { componentId: 'readiness-test', version: 'v1', sourceFile: 'scen
 const revision = readSceneDefinition({ version: 2, objects: [] });
 it('publishes decoded readiness, revokes on context loss and cleans up subscriptions', () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
-  const view = render(<SceneCanvas revision={revision} source={source} />);
-  expect(readSceneReady(source)).toBe(false);
+  const published = vi.fn();
+  const view = render(<SceneCanvas revision={revision} source={source} onReadyChange={published} />);
+  expect(readSceneReady(source)).toBe(false); expect(published).toHaveBeenLastCalledWith(false);
   act(() => { state.ready = true; state.pageReady = true; state.listeners.forEach(listener => listener()); });
-  expect(readSceneReady(source)).toBe(true);
+  expect(readSceneReady(source)).toBe(true); expect(published).toHaveBeenLastCalledWith(true);
   act(() => view.container.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
-  expect(readSceneReady(source)).toBe(false);
+  expect(readSceneReady(source)).toBe(false); expect(published).toHaveBeenLastCalledWith(false);
   act(() => state.listeners.forEach(listener => listener()));
   expect(readSceneReady(source)).toBe(false);
   view.unmount(); expect(state.listeners.size).toBe(0); expect(readSceneReady(source)).toBe(false);

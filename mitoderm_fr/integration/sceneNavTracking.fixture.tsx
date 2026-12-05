@@ -7,26 +7,39 @@ import { Component as Menu } from '../src/app/components/SceneNavMenu/v2/Compone
 
 const placement = { sourceFile: 'src/app/pages/Test/v1/components-list.json', blockKey: 'menu', componentId: 'SceneNavMenu', version: 'v2' };
 let saved: TrackingItem[] = [{ id: 'one', name: 'First', selector: '#old' }];
+let savedMenuScene: string | undefined;
 let writes = 0;
 Object.assign(window, { testFetch: async (_path: string, options?: RequestInit) => {
   if (options?.method !== 'PATCH') throw new Error('Settings must come from page props');
   const payload = JSON.parse(String(options.body)); writes++;
-  if (payload.operation === 'add') saved = [...saved, { id: payload.itemId, name: payload.name, selector: '' }];
+  if (payload.operation === 'menu-scene') savedMenuScene = payload.sceneSelector || undefined;
+  else if (payload.operation === 'add') saved = [...saved, { id: payload.itemId, name: payload.name, selector: '' }];
   else if (payload.operation === 'rename') saved = saved.map(item => item.id === payload.itemId ? { ...item, name: payload.name } : item);
+  else if (payload.operation === 'scene') saved = saved.map(item => {
+    if (item.id !== payload.itemId) return item;
+    const next = { ...item }; if (payload.sceneSelector) next.sceneSelector = payload.sceneSelector; else delete next.sceneSelector; return next;
+  });
   else saved = saved.map(item => item.id === payload.itemId ? { ...item, selector: payload.selector } : item);
-  return Response.json({ ...placement, operation: payload.operation, itemId: payload.itemId, selector: payload.operation === 'add' ? '' : payload.selector, name: payload.name });
+  return Response.json({ ...placement, operation: payload.operation, itemId: payload.itemId, selector: payload.operation === 'add' ? '' : payload.selector, name: payload.name, sceneSelector: payload.sceneSelector });
 } });
 function Page() {
-  const [items, setItems] = useState(saved);
+  const [items, setItems] = useState(saved), [menuScene, setMenuScene] = useState(savedMenuScene);
   const onSaved = (update: TrackingUpdate) => setItems(current => { const next = update(current); saved = next; return next; });
-  return <><Menu items={items} __editor={{
-    itemActions: new Map(items.map(item => [item.id, <SceneNavItemEditor key={item.id} placement={placement} item={item} onSaved={onSaved} />] as const)),
+  const onMenuSceneSelectorSaved = (selector?: string) => { savedMenuScene = selector; setMenuScene(selector); };
+  return <><Menu items={items} sceneSelector={menuScene} __editor={{
+    itemActions: new Map(items.map(item => [item.id, <SceneNavItemEditor key={item.id} placement={placement} item={item} menuSceneSelector={menuScene}
+      onSaved={onSaved} onMenuSceneSelectorSaved={onMenuSceneSelectorSaved} />] as const)),
     addAction: <SceneNavAddItem placement={placement} items={items} onSaved={onSaved} />,
-  }} /><section id="old">Old block</section><section id="new">New block</section><section id="last">Last block</section><div aria-hidden="true" style={{ height: 300 }} /></>;
+  }} /><section id="old">Old block</section><section id="new">New block</section><section id="last">Last block</section><div aria-hidden="true" style={{ height: 300 }} />
+    <section id="scene-a" data-scene-node="scene-a" data-readiness-provider="scene" data-ready="false" />
+    <section id="scene-b" data-scene-node="scene-b" data-readiness-provider="scene" data-ready="true" /></>;
 }
 const delay = () => new Promise(resolve => setTimeout(resolve, 60));
 const assert = (ok: boolean, message: string) => { if (!ok) throw new Error(message); };
-const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find(node => (node.getAttribute('aria-label') ?? node.textContent) === label)!;
+const button = (label: string) => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].find(node => (node.getAttribute('aria-label') ?? node.textContent) === label);
+  if (!found) throw new Error(`Missing button: ${label}`); return found;
+};
 const active = () => document.querySelector('nav [aria-current]');
 async function run() {
   const host = document.createElement('div'); document.body.append(host);
@@ -75,8 +88,39 @@ async function run() {
     await delay(); activated = active()?.getAttribute('data-anchor-id') === saved[1].id;
   }
   assert(activated, `added item does not activate: scroll=${scrollY}, top=${last.getBoundingClientRect().top}, active=${active()?.getAttribute('data-anchor-id') ?? 'none'}`);
+  button('Menu item settings: Second').click(); await delay(); button('Choose button scene: Second').click(); await delay();
+  const sceneA = document.getElementById('scene-a')!; sceneA.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })); await delay(); sceneA.click(); await delay();
+  const sceneButton = () => document.querySelector<HTMLButtonElement>(`[data-anchor-id="${saved[1].id}"]`)!;
+  assert(writes === 5 && saved[1].sceneSelector === '[id="scene-a"]' && sceneButton().disabled, 'item scene not saved or not pending');
+  sceneA.setAttribute('data-ready', 'true');
+  let sceneReady = false;
+  for (let attempt = 0; attempt < 30 && !sceneReady; attempt++) { await delay(); sceneReady = !sceneButton().disabled; }
+  assert(sceneReady, 'ready metadata did not enable the item');
+  sceneA.removeAttribute('id'); await delay(); button('Menu item settings: Second').click(); await delay();
+  assert(document.querySelector('.scene-nav-scene-editor__status')?.textContent === 'Scene not found' && sceneButton().disabled, 'lost scene not shown in the panel');
+  button('Choose button scene: Second').click(); await delay();
+  const sceneB = document.getElementById('scene-b')!; sceneB.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })); await delay(); sceneB.click(); await delay();
+  assert(writes === 6 && saved[1].sceneSelector === '[id="scene-b"]' && !sceneButton().disabled, 'scene reassignment did not restore the item');
+  button('Menu item settings: Updated').click(); await delay(); button('Choose menu scene: Updated').click(); await delay();
+  sceneB.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })); await delay(); sceneB.click(); await delay();
+  assert(writes === 7 && savedMenuScene === '[id="scene-b"]' && document.querySelector('[data-anchor-id="one"]')?.getAttribute('data-scene-readiness') === 'ready', 'menu default scene not saved');
+  flushSync(() => root.render(<><Menu items={[{ id: 'tracked', name: 'Tracked', selector: '#tracked-section' }]} />
+    <div style={{ height: 500 }} />
+    <div id="tracked-zone" data-component-scroll-zone="" style={{ display: 'flow-root', height: 1800 }}>
+      <div data-component-content-zone="" style={{ position: 'fixed', inset: 0 }}><section id="tracked-section">Fixed content</section></div>
+    </div>
+  </>));
+  window.scrollTo(0, 0);
+  await delay();
+  const track = document.getElementById('tracked-zone')!;
+  const trackTop = track.getBoundingClientRect().top + scrollY;
+  for (const top of [200, 1, 0, -100, 1]) {
+    window.scrollTo(0, trackTop - top);
+    await delay();
+    assert((active()?.getAttribute('data-anchor-id') === 'tracked') === (top <= 0), `physical track activation at top=${track.getBoundingClientRect().top}`);
+  }
   root.unmount();
-  return { ok: true, checks: 14 };
+  return { ok: true, checks: 24 };
 }
 void run().then(result => {
   const out = document.createElement('pre'); out.id = 'result'; out.textContent = JSON.stringify(result); document.body.append(out);

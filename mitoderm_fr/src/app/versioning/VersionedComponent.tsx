@@ -50,11 +50,12 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   // Saved page props stay authoritative. An API response only updates this
   // placement until fresh props arrive (for example through Vite's JSON HMR).
   const sourceItems = 'items' in componentProps ? componentProps.items : undefined;
+  const sourceSceneSelector = 'sceneSelector' in componentProps ? componentProps.sceneSelector : undefined;
   const trackingOwner = placement ? JSON.stringify([placement.sourceFile, placement.blockKey, placement.version, displayKey]) : '';
-  const [tracking, setTracking] = useState<{ owner: string; source: unknown; items: TrackingItem[] }>();
+  const [tracking, setTracking] = useState<{ owner: string; source: unknown; sourceSceneSelector: unknown; items: TrackingItem[]; sceneSelector?: string }>();
   const canTrack = placement !== null && id === 'SceneNavMenu' && displayKey === 'SceneNavMenu/v2';
-  const effectiveProps = canTrack && tracking?.owner === trackingOwner && tracking.source === sourceItems
-    ? { ...componentProps, items: tracking.items } : componentProps;
+  const effectiveProps = canTrack && tracking?.owner === trackingOwner && tracking.source === sourceItems && tracking.sourceSceneSelector === sourceSceneSelector
+    ? { ...componentProps, items: tracking.items, sceneSelector: tracking.sceneSelector } : componentProps;
   useEffect(() => {
     if (preview?.componentId === id && preview.version === placement?.version) setPreview(null);
   }, [id, placement?.version, preview]);
@@ -64,15 +65,24 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const editingEnabled = import.meta.env.DEV && import.meta.env.MODE === "versions" && showEditControl;
   const saveTracking = useCallback((update: TrackingUpdate) => setTracking(current => {
     const source = isTrackingItems(sourceItems) ? sourceItems : NO_TRACKING_ITEMS;
-    const items = current?.owner === trackingOwner && current.source === sourceItems ? current.items : source;
-    return { owner: trackingOwner, source: sourceItems, items: update(items) };
-  }), [trackingOwner, sourceItems]);
+    const matches = current?.owner === trackingOwner && current.source === sourceItems && current.sourceSceneSelector === sourceSceneSelector;
+    const items = matches ? current.items : source;
+    const sceneSelector = matches ? current.sceneSelector : typeof sourceSceneSelector === 'string' ? sourceSceneSelector : undefined;
+    return { owner: trackingOwner, source: sourceItems, sourceSceneSelector, items: update(items), sceneSelector };
+  }), [trackingOwner, sourceItems, sourceSceneSelector]);
+  const saveMenuSceneSelector = useCallback((sceneSelector?: string) => setTracking(current => {
+    const source = isTrackingItems(sourceItems) ? sourceItems : NO_TRACKING_ITEMS;
+    const matches = current?.owner === trackingOwner && current.source === sourceItems && current.sourceSceneSelector === sourceSceneSelector;
+    return { owner: trackingOwner, source: sourceItems, sourceSceneSelector, items: matches ? current.items : source, sceneSelector };
+  }), [trackingOwner, sourceItems, sourceSceneSelector]);
   const trackedItems = 'items' in effectiveProps && isTrackingItems(effectiveProps.items) ? effectiveProps.items : NO_TRACKING_ITEMS;
+  const trackedSceneSelector = 'sceneSelector' in effectiveProps && typeof effectiveProps.sceneSelector === 'string' ? effectiveProps.sceneSelector : undefined;
   const editorPlacement = editingEnabled && canTrack && placement !== null && (placement.version ?? fallback.version) === 'v2' ? placement : null;
   const renderedProps = editorPlacement ? {
     ...effectiveProps,
     __editor: {
-      itemActions: new Map(trackedItems.map(item => [item.id, <SceneNavItemEditor key={`${trackingOwner}:${item.id}`} placement={editorPlacement} item={item} onSaved={saveTracking} />] as const)),
+      itemActions: new Map(trackedItems.map(item => [item.id, <SceneNavItemEditor key={`${trackingOwner}:${item.id}`} placement={editorPlacement} item={item}
+        menuSceneSelector={trackedSceneSelector} onSaved={saveTracking} onMenuSceneSelectorSaved={saveMenuSceneSelector} />] as const)),
       addAction: <SceneNavAddItem key={trackingOwner} placement={editorPlacement} items={trackedItems} onSaved={saveTracking} />,
     },
   } : effectiveProps;

@@ -21,10 +21,11 @@ TestAnimationComponent: селектор связывает видеоякорь
 `#video-test-anchor-menu [data-anchor-id="..."]`. При смене ID кнопки обновлять
 эту связь; таймкоды, скорость перехода и управление скроллом остаются в сцене.
 
-Поле `sceneReadiness` записи меню задаёт `{ componentId, version, instanceId? }`
-зависимой сцены. Page подписывается через useSceneReady и передаёт pageIsReady:
-переходы по кнопкам разрешены только после готовности canvas, видео и разметки.
-На обычной странице это поле можно не задавать.
+Меню получает `props.sceneSelector="#video-test-scene"`; такой же ID имеет корень
+TestAnimationComponent. Сцена публикует `data-readiness-provider="scene"` и `data-ready`,
+а меню читает их без подписки на componentId/version. Отдельный `items[].sceneSelector`
+может переопределить общую сцену для кнопки. При удалении сцены редактор показывает потерянный
+селектор и позволяет переназначить его. На обычной странице sceneSelector можно не задавать.
 
 <!-- docs-nav:start -->
 [Родительский раздел](README.md)

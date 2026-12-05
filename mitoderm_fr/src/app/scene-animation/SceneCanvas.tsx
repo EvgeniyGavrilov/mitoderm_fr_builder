@@ -10,12 +10,15 @@ import { createSceneBridge, type SceneEditorAPI } from './sceneBridge';
 import { SceneEditor } from './SceneEditor';
 
 /** A reusable canvas for generated component scenes; every GPU resource belongs to this mount. */
-export function SceneCanvas({ document, revision, source, instanceId = '', fallback, onUnavailable, height = 480 }: { document?: unknown; revision: SceneRevision; source: SceneSource; instanceId?: string; fallback?: ReactNode; onUnavailable?(): void; height?: string | number }) {
+export function SceneCanvas({ document, revision, source, instanceId = '', fallback, onUnavailable, height = 480, onReadyChange }: { document?: unknown; revision: SceneRevision; source: SceneSource; instanceId?: string; fallback?: ReactNode; onUnavailable?(): void; height?: string | number; onReadyChange?(ready: boolean): void }) {
   const host = useRef<HTMLDivElement>(null);
   const [api, setApi] = useState<SceneEditorAPI>();
   const [launcherHost, setLauncherHost] = useState<HTMLDivElement | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const readinessCallback = useRef(onReadyChange);
+  readinessCallback.current = onReadyChange;
   useEffect(() => {
+    readinessCallback.current?.(false);
     const readiness = registerSceneReadiness({ ...source, instanceId });
     const container = host.current!;
     let renderer: THREE.WebGLRenderer;
@@ -40,14 +43,16 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
       setUnavailable(true); onUnavailable?.(); return () => readiness.dispose();
     }
     let contextLost = false;
-    const updateReadiness = () => readiness.setReady(!disposed && !contextLost &&
-      (bridge.api.videoStatus?.().pageReady ?? bridge.api.videoStatus?.().ready ?? true));
+    const updateReadiness = () => {
+      const next = !disposed && !contextLost && (bridge.api.videoStatus?.().pageReady ?? bridge.api.videoStatus?.().ready ?? true);
+      readiness.setReady(next); readinessCallback.current?.(next);
+    };
     const unsubscribeReadiness = bridge.api.onVideoStatus?.(updateReadiness);
     updateReadiness();
     const resize = () => { const viewport = videoBackdropViewport(renderer.domElement); const width = viewport?.width || container.clientWidth || 1, height = viewport?.height || container.clientHeight || 480; renderer.setSize(width, height); camera.aspect = width / height; camera.updateProjectionMatrix(); wake(); };
     renderer.domElement.addEventListener(VIDEO_VIEWPORT_EVENT, resize);
     const observer = new ResizeObserver(resize); observer.observe(container); resize(); setApi(bridge.api);
-    const lost = (event: Event) => { event.preventDefault(); contextLost = true; readiness.setReady(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
+    const lost = (event: Event) => { event.preventDefault(); contextLost = true; readiness.setReady(false); readinessCallback.current?.(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.document.addEventListener('visibilitychange', wake);
     return () => { unsubscribeReadiness?.(); readiness.dispose(); disposed = true; cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };

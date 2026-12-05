@@ -1,11 +1,8 @@
-import { ComponentScene } from '@app/scene-animation/ComponentScene';
-import identity from '../identity.json';
+import { Scene } from '../Scene';
 import versionInfo from './version.json';
 import scene from './scene.json';
 import "./Component.css";
 
 export function Component({ id }: { id?: string } = {}) {
-  return <section id={id} style={{ height: '100vh' }}>
-    <ComponentScene document={scene} instanceId={id} height="100vh" source={{ componentId: identity.id, version: versionInfo.version, sourceFile: `src/app/components/${identity.id}/${versionInfo.version}/scene.json` }} />
-  </section>;
+  return <Scene id={id} document={scene} version={versionInfo.version} />;
 }

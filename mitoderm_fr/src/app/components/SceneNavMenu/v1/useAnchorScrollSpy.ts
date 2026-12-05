@@ -74,23 +74,31 @@ export function useAnchorScrollSpy(nav: RefObject<HTMLElement | null>, items: re
       // top. One hit at the reading line also detects ordinary unassigned content.
       const hit = document.elementsFromPoint?.(window.innerWidth / 2, y).find(element =>
         !nav.current!.contains(element) && !element.closest(EDITOR_SELECTOR) && !element.closest('[inert]'));
+      // Content windows can be fixed/transformed ahead of their physical track.
+      // Activation starts at the viewport top, independently of the menu height.
+      const reached = targets.filter(target => {
+        const trackRect = target.scrollZone?.getBoundingClientRect();
+        // Neutral display:contents wrappers have no box; use the section itself.
+        const top = trackRect && trackRect.height > 0 ? trackRect.top : target.section.getBoundingClientRect().top;
+        return top <= 0;
+      });
       let nextActive: string | null = null;
       if (hit) {
-        nextActive = targets.find(target => target.section.contains(hit))?.id ?? null;
+        nextActive = reached.find(target => target.section.contains(hit))?.id ?? null;
         if (!nextActive) {
-          const owners = targets.filter(target => hit === target.contentZone || hit === target.scrollZone);
+          const owners = reached.filter(target => hit === target.contentZone || hit === target.scrollZone);
           if (owners.length === 1) nextActive = owners[0].id;
         }
       }
       if (!nextActive && (!hit || targets.some(target => hit.contains(target.section)))) {
-        const visible = targets.filter(target => {
+        const visible = reached.filter(target => {
           const entry = entries.get(target.section);
           return entry?.isIntersecting && entry.intersectionRect.height > 0 && entry.intersectionRect.width > 0 &&
-            !target.section.closest('[inert]') && target.section.getBoundingClientRect().top <= y;
+            !target.section.closest('[inert]');
         });
         // At a background gap keep the current section only while it is actually
         // intersecting. Otherwise choose the uppermost section that reached the
-        // reading line, with configuration order breaking ties.
+        // viewport top, with configuration order breaking ties.
         nextActive = visible.find(target => target.id === selected)?.id ?? visible.sort((a, b) =>
           entries.get(a.section)!.intersectionRect.top - entries.get(b.section)!.intersectionRect.top)[0]?.id ?? null;
       }

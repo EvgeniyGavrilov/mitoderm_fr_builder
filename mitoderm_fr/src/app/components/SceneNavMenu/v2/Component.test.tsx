@@ -145,7 +145,7 @@ it('uses browser intersections at a boundary gap without looking through ordinar
   await waitFor(() => expect(selected()).toBeNull());
 });
 
-it('activates an intersecting anchor only when its top reaches the menu boundary', async () => {
+it('activates an intersecting anchor only when its top reaches the viewport boundary', async () => {
   const intersections = mockIntersections();
   const view = renderWithLanguage(<><Component items={items} /><section id="section-0" /><section id="section-1" /></>);
   const nav = view.target.querySelector('nav')!;
@@ -160,7 +160,7 @@ it('activates an intersecting anchor only when its top reaches the menu boundary
   intersections.notify(section, true);
   await new Promise(resolve => setTimeout(resolve, 40));
   expect(selected()).toBeNull();
-  top = 81;
+  top = 0;
   fireEvent.scroll(window);
   await waitFor(() => expect(selected()).toBe('video-end'));
 });
@@ -199,4 +199,24 @@ it('retains an intersecting anchor in a gap and hands off when it exits in eithe
   await waitFor(() => expect(selected()).toBe('video-start'));
   intersections.notify(first, false);
   await waitFor(() => expect(selected()).toBeNull());
+});
+
+it('uses shared and per-item scene metadata independently and follows DOM changes', async () => {
+  const configured = [
+    { id: 'one', name: 'One', selector: '#section-0' },
+    { id: 'two', name: 'Two', selector: '#section-1', sceneSelector: '#scene-b' },
+    { id: 'free', name: 'Free', selector: '', sceneSelector: '' },
+  ];
+  const view = renderWithLanguage(<><Component items={configured} sceneSelector="#scene-a" />
+    <section id="scene-a" data-readiness-provider="scene" data-ready="false" />
+    <section id="scene-b" data-readiness-provider="scene" data-ready="true" /></>);
+  const button = (id: string) => view.target.querySelector(`[data-anchor-id="${id}"]`)!;
+  expect(button('one')).toBeDisabled(); expect(button('one')).toHaveAttribute('data-scene-readiness', 'pending');
+  expect(button('two')).toBeEnabled(); expect(button('free')).toBeEnabled();
+  expect(button('free')).toHaveAttribute('data-scene-readiness', 'not-required');
+  act(() => document.querySelector('#scene-a')!.setAttribute('data-ready', 'true'));
+  await waitFor(() => expect(button('one')).toBeEnabled());
+  act(() => document.querySelector('#scene-b')!.remove());
+  await waitFor(() => expect(button('two')).toHaveAttribute('data-scene-readiness', 'missing'));
+  expect(button('two')).toBeDisabled(); expect(button('free')).toBeEnabled();
 });

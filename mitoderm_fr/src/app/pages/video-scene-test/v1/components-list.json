@@ -41,11 +41,8 @@
           "name": "SceneKit",
           "selector": "[id=\"root\"] [data-scene-node~=\"node-3uy92rm2qdkuj\"]"
         }
-      ]
-    },
-    "sceneReadiness": {
-      "componentId": "TestAnimationComponent",
-      "version": "v3"
+      ],
+      "sceneSelector": "#video-test-scene"
     },
     "version": "v2"
   },
@@ -53,7 +50,9 @@
     "componentId": "TestAnimationComponent",
     "key": "component_cef287e1dd2a940ba093996c14893a2e",
     "label": "Новая секция",
-    "props": {},
+    "props": {
+      "id": "video-test-scene"
+    },
     "version": "v3"
   },
   {

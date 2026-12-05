@@ -240,3 +240,52 @@ func TestSceneNavRejectsInvalidItemNames(t *testing.T) {
 		}
 	}
 }
+
+func TestSceneNavSceneSelectorsSaveClearAndDetectConflicts(t *testing.T) {
+	root, file, h := navFixture(t)
+	type block struct {
+		Props struct {
+			SceneSelector *string `json:"sceneSelector"`
+			Items         []map[string]json.RawMessage
+		}
+	}
+	readBlocks := func() []block {
+		data, _ := os.ReadFile(filepath.Join(root, file))
+		var blocks []block
+		if err := json.Unmarshal(data, &blocks); err != nil {
+			t.Fatal(err)
+		}
+		return blocks
+	}
+	sceneChanges := func(operation, itemID, expected, next string) map[string]any {
+		return map[string]any{"operation": operation, "itemId": itemID, "expectedSceneSelector": expected, "sceneSelector": next, "expectedSelector": nil, "selector": nil}
+	}
+	if w := navPatch(h, file, "", sceneChanges("scene", "first", "", "#item-scene")); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if w := navPatch(h, file, "", sceneChanges("menu-scene", "", "", "#shared-scene")); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	blocks := readBlocks()
+	if string(blocks[0].Props.Items[0]["sceneSelector"]) != `"#item-scene"` || blocks[0].Props.SceneSelector == nil || *blocks[0].Props.SceneSelector != "#shared-scene" {
+		t.Fatalf("scene selectors not saved: %+v", blocks[0].Props)
+	}
+	before, _ := os.ReadFile(filepath.Join(root, file))
+	if w := navPatch(h, file, "", sceneChanges("menu-scene", "", "#stale", "#other")); w.Code != 409 || !strings.Contains(w.Body.String(), "scene_selector_conflict") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	after, _ := os.ReadFile(filepath.Join(root, file))
+	if !bytes.Equal(before, after) {
+		t.Fatal("stale scene selector changed the file")
+	}
+	if w := navPatch(h, file, "", sceneChanges("scene", "first", "#item-scene", "")); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if w := navPatch(h, file, "", sceneChanges("menu-scene", "", "#shared-scene", "")); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	blocks = readBlocks()
+	if _, ok := blocks[0].Props.Items[0]["sceneSelector"]; ok || blocks[0].Props.SceneSelector != nil {
+		t.Fatal("clearing scene selectors left fields behind")
+	}
+}

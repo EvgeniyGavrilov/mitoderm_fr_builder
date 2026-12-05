@@ -64,11 +64,14 @@ function AssignedHighlights({ anchors }: { anchors: readonly AssignedAnchor[] })
   }, [anchors]);
   return <>{marks.map(({ rect, names }, index) => <div key={index} data-editor-tools aria-hidden="true" className="scene-anchor-highlight scene-anchor-highlight--assigned" style={{ pointerEvents: 'none', left: rect.left, top: rect.top, width: rect.width, height: Math.max(3, rect.height) }}><span style={{ top: Math.max(0, Math.min(rect.height - 24, -rect.top)) }}>{names.join(' / ')}</span></div>)}</>;
 }
-export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors = NO_ANCHORS }: { onChoose(target: AnchorTarget): void; onCancel(): void; initialMode?: PickMode; anchors?: readonly AssignedAnchor[] }) {
+export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors = NO_ANCHORS, targetFilter, targetError }: { onChoose(target: AnchorTarget): void; onCancel(): void; initialMode?: PickMode; anchors?: readonly AssignedAnchor[]; targetFilter?(target: AnchorTarget): boolean; targetError?: string }) {
   const [mode, setMode] = useState<PickMode>(initialMode), [target, setTarget] = useState<AnchorTarget>();
   const [error, setError] = useState('');
   useEffect(() => {
-    const resolve = (event: Event) => event.target instanceof Element ? targetAt(event.target, mode) : undefined;
+    const resolve = (event: Event) => {
+      const selected = event.target instanceof Element ? targetAt(event.target, mode) : undefined;
+      return selected && (!targetFilter || targetFilter(selected)) ? selected : undefined;
+    };
     const move = (event: Event) => {
       if (event.target instanceof Element && event.target.closest(EDITOR_SELECTOR)) return;
       setTarget(resolve(event)); setError('');
@@ -78,7 +81,7 @@ export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors
       event.preventDefault(); event.stopImmediatePropagation();
       const picked = resolve(event);
       if (picked) onChoose(picked);
-      else setError(mode === 'action' ? 'Выберите кнопку или ссылку с уникальным id или постоянным ключом.' : 'Нет однозначного якоря. Выберите компонент, заголовок или элемент списка с постоянным ключом.');
+      else setError(targetError ?? (mode === 'action' ? 'Выберите кнопку или ссылку с уникальным id или постоянным ключом.' : 'Нет однозначного якоря. Выберите компонент, заголовок или элемент списка с постоянным ключом.'));
     };
     const disabledAction = (event: PointerEvent) => {
       if (mode !== 'action' || event.button !== 0 || !(event.target instanceof Element) || event.target.closest(EDITOR_SELECTOR) || !event.target.closest(':disabled')) return;
@@ -102,7 +105,7 @@ export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors
       window.removeEventListener('pointerdown', disabledAction, true); window.removeEventListener('pointerdown', block, true); window.removeEventListener('mousedown', block, true);
       window.removeEventListener('keydown', key, true);
     };
-  }, [mode, target, onChoose, onCancel]);
+  }, [mode, target, onChoose, onCancel, targetFilter, targetError]);
   return createPortal(<><div className="scene-anchor-picker" data-editor-tools role="dialog" aria-label="Выбор якоря на странице" dir="ltr">
     <strong>Наведите на элемент и нажмите на него</strong><p>Можно прокручивать страницу. Клик выберет якорь; ссылка не откроется. Esc — отмена.</p>
     {anchors.some(anchor => anchor.selector.trim()) && <p className="scene-anchor-picker__legend">Фиолетовые рамки — назначенные якоря; зелёная — текущий выбор.</p>}
