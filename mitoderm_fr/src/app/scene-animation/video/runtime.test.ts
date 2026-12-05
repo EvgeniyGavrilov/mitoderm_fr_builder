@@ -531,18 +531,18 @@ it('reloads a replaced source when the URL is unchanged but its duration changes
   } finally { runtime.dispose(); }
 });
 
-it('requires a decoded video and valid layout before reporting ready for navigation', () => {
+it('requires valid layout for navigation but preserves page initialization during selector edits', () => {
   const { runtime, config, video } = setup();
   try {
-    expect(runtime.status().ready).toBe(true);
-    runtime.enable(false); expect(runtime.status().ready).toBe(false);
-    runtime.enable(true); tick(); expect(runtime.status().ready).toBe(true);
+    expect(runtime.status()).toMatchObject({ ready: true, pageReady: true });
+    runtime.enable(false); expect(runtime.status()).toMatchObject({ ready: false, pageReady: false });
+    runtime.enable(true); tick(); expect(runtime.status()).toMatchObject({ ready: true, pageReady: true });
     runtime.set({ ...config, anchors: [{ ...config.anchors[0], selector: '#missing' }, config.anchors[1]] });
-    tick(); expect(runtime.status().ready).toBe(false);
-    runtime.set(config); tick(); expect(runtime.status().ready).toBe(true);
-    video.dispatchEvent(new Event('error')); expect(runtime.status().ready).toBe(false);
+    tick(); expect(runtime.status()).toMatchObject({ ready: false, pageReady: true });
+    runtime.set(config); tick(); expect(runtime.status()).toMatchObject({ ready: true, pageReady: true });
+    video.dispatchEvent(new Event('error')); expect(runtime.status()).toMatchObject({ ready: false, pageReady: false });
   } finally { runtime.dispose(); }
-  expect(runtime.status().ready).toBe(false);
+  expect(runtime.status()).toMatchObject({ ready: false, pageReady: false });
 });
 
 it('does not enable navigation on metadata alone; readiness follows first decoded frame and replacement', () => {

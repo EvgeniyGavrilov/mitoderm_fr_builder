@@ -6,23 +6,23 @@ import { applyVersionConfig } from "@app/versioning/versions";
 import configuredVersions from "@app/versioning/component-versions.json";
 import { Page, PAGE_ID, getVersions } from "../index";
 import sections from "./components-list.json";
-import scene from "@components/TestAnimationComponent/v1/scene.json";
+import scene from "@components/TestAnimationComponent/v3/scene.json";
 import { readSceneDefinition } from "@app/scene-animation/sceneDocument";
 import { resolvePageTarget } from "@app/scene-animation/anchors/targets";
+import { findNavigationAnchor } from "@app/scene-animation/video/anchorNavigation";
 import { videoSegments } from "@app/scene-animation/video/model";
 
 it("resolves configured sections in page order and plays the last one through the full video", () => {
   applyVersionConfig({ ...configuredVersions, [PAGE_ID]: "v1" });
   const view = renderWithLanguage(<div id="root"><Page /></div>);
-  const textBlocks = [...view.target.querySelectorAll('.component-cef287-placeholder')];
   const video = readSceneDefinition(scene).video!;
-  expect(textBlocks).toHaveLength(sections.filter(block => block.componentId === 'component_cef287e1dd2a940ba093996c14893a2e').length);
-  const indices = video.anchors.map(anchor => textBlocks.indexOf(resolvePageTarget(anchor.selector)));
-  expect(indices.every(index => index >= 0)).toBe(true);
-  expect(new Set(indices).size).toBe(indices.length);
-  expect(indices).toEqual([...indices].sort((a, b) => a - b));
+  const targets = video.anchors.map(anchor => resolvePageTarget(anchor.selector));
+  expect(new Set(targets).size).toBe(targets.length);
+  expect(targets.slice(1).every((target, index) => Boolean(targets[index].compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   const buttons = view.target.querySelectorAll('[data-anchor-id]');
   const menuItems = sections[0].props.items!;
+  const sceneBlock = sections.find(block => block.componentId === sections[0].sceneReadiness?.componentId);
+  expect(sections[0].sceneReadiness).toMatchObject({ componentId: sceneBlock?.componentId, version: sceneBlock?.version });
   expect(buttons).toHaveLength(menuItems.length);
   expect(menuItems.map(item => item.selector)).toEqual(video.anchors.map(anchor => anchor.selector));
   menuItems.forEach((item, index) => expect(buttons[index]).toHaveTextContent(item.name));
@@ -55,11 +55,13 @@ it("passes scene readiness to menu buttons and revokes it when the scene disappe
   const view = renderWithLanguage(<Page />);
   const button = view.target.querySelector<HTMLButtonElement>('[data-anchor-id]')!;
   expect(button).toBeDisabled();
-  const scene = registerSceneReadiness(sections[0].sceneReadiness!);
+  const readiness = registerSceneReadiness(sections[0].sceneReadiness!);
   try {
-    act(() => scene.setReady(true)); expect(button).toBeEnabled();
-    act(() => scene.setReady(false)); expect(button).toBeDisabled();
-    act(() => scene.setReady(true)); expect(button).toBeEnabled();
-    act(() => scene.dispose()); expect(button).toBeDisabled();
-  } finally { scene.dispose(); }
+    act(() => readiness.setReady(true)); expect(button).toBeEnabled();
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true }); button.dispatchEvent(click);
+    expect(findNavigationAnchor(click, readSceneDefinition(scene).video!.anchors)?.id).toBe('video-start');
+    act(() => readiness.setReady(false)); expect(button).toBeDisabled();
+    act(() => readiness.setReady(true)); expect(button).toBeEnabled();
+    act(() => readiness.dispose()); expect(button).toBeDisabled();
+  } finally { readiness.dispose(); }
 });

@@ -41,7 +41,7 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     }
     let contextLost = false;
     const updateReadiness = () => readiness.setReady(!disposed && !contextLost &&
-      (bridge.api.videoStatus?.().ready ?? true));
+      (bridge.api.videoStatus?.().pageReady ?? bridge.api.videoStatus?.().ready ?? true));
     const unsubscribeReadiness = bridge.api.onVideoStatus?.(updateReadiness);
     updateReadiness();
     const resize = () => { const viewport = videoBackdropViewport(renderer.domElement); const width = viewport?.width || container.clientWidth || 1, height = viewport?.height || container.clientHeight || 480; renderer.setSize(width, height); camera.aspect = width / height; camera.updateProjectionMatrix(); wake(); };

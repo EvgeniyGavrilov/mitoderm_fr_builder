@@ -68,3 +68,12 @@ it('clips assigned video content to its visible window and does not mark inactiv
   expect(document.querySelector('.scene-anchor-highlight--assigned')).toBeNull();
   view.unmount(); windowNode.remove();
 });
+
+it('selects a disabled action on pointerdown without activating it', () => {
+  const choose = vi.fn(), activate = vi.fn();
+  render(<><button id="disabled-menu-action" disabled onClick={activate}>Main</button><AnchorPicker initialMode="action" onChoose={choose} onCancel={vi.fn()} /></>);
+  const button = screen.getByRole('button', { name: 'Main' });
+  fireEvent(button, new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
+  expect(choose).toHaveBeenCalledWith(expect.objectContaining({ element: button, selector: '[id="disabled-menu-action"]' }));
+  expect(activate).not.toHaveBeenCalled();
+});

@@ -696,7 +696,7 @@
             "name": "Main",
             "navigation": {
               "freezeVideo": false,
-              "selector": "[data-anchor-id=\"video-start\"]"
+              "selector": "[id=\"video-test-anchor-menu\"] [data-scene-key=\"video-start\"]"
             },
             "selector": "[id=\"root\"] [data-scene-node~=\"node-c0nu20zds9kc\"]",
             "time": 0

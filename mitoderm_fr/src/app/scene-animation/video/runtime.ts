@@ -8,14 +8,14 @@ import { createVideoScrollLimit } from './scrollLimit';
 import { smoothVideoTime } from './smoothing';
 import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 
-export interface VideoStatus { ready: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
+export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
 export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let config: SceneVideo | null = null, source: SceneSource | undefined, canvas: HTMLCanvasElement | undefined;
   let video: HTMLVideoElement | undefined, texture: THREE.VideoTexture | undefined;
   // Page readiness is initialization state, not the decoder's transient seek state.
   // Reset for a new media resource; ordinary seeks must not blink dependent UI.
-  let mediaInitialized = false;
+  let mediaInitialized = false, pageInitialized = false;
   let mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | undefined;
   let layout: ReturnType<typeof controlVideoLayout> | undefined;
   let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
@@ -99,6 +99,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         warning = layout.refresh(); layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
+    if (isReady()) pageInitialized = true;
     if (hashRequest !== null && isReady()) {
       const hash = hashRequest; hashRequest = null;
       const anchor = findHashAnchor(hash, config.anchors);
@@ -155,11 +156,12 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   const ready = () => { mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule(); };
   const decoded = () => {
     if (video && video.readyState >= 2) mediaInitialized = true;
+    if (isReady()) pageInitialized = true;
     if (texture) texture.needsUpdate = true; seek(); if (hashRequest !== null) schedule(); wake(); notify();
   };
   const failed = () => { mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify(); };
   function disposeMedia() {
-    mediaInitialized = false;
+    mediaInitialized = false; pageInitialized = false;
     navigation = undefined; releaseFrame();
     if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); }
     texture?.dispose(); mesh?.geometry.dispose(); mesh?.material.dispose(); mesh?.removeFromParent(); mesh = undefined; texture = undefined; video = undefined;
@@ -204,7 +206,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   return {
     active,
     get: () => config ? structuredClone(config) : null,
-    status: (): VideoStatus => ({ ready: !disposed && (!config || isReady()), time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning }),
+    status: (): VideoStatus => ({ ready: !disposed && (!config || isReady()), pageReady: !disposed && (!config || (active() && pageInitialized && !mediaError)), time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning }),
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     bind(next: HTMLCanvasElement) { if (canvas !== next) { clearLayout(); } canvas = next; if (active()) { connect(); resized(); } },
     source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },

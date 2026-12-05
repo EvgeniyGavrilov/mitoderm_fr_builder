@@ -73,13 +73,18 @@ export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors
       if (event.target instanceof Element && event.target.closest(EDITOR_SELECTOR)) return;
       setTarget(resolve(event)); setError('');
     };
-    const click = (event: MouseEvent) => {
+    const choose = (event: Event) => {
       if (event.target instanceof Element && event.target.closest(EDITOR_SELECTOR)) return;
       event.preventDefault(); event.stopImmediatePropagation();
       const picked = resolve(event);
       if (picked) onChoose(picked);
       else setError(mode === 'action' ? 'Выберите кнопку или ссылку с уникальным id или постоянным ключом.' : 'Нет однозначного якоря. Выберите компонент, заголовок или элемент списка с постоянным ключом.');
     };
+    const disabledAction = (event: PointerEvent) => {
+      if (mode !== 'action' || event.button !== 0 || !(event.target instanceof Element) || event.target.closest(EDITOR_SELECTOR) || !event.target.closest(':disabled')) return;
+      choose(event);
+    };
+    const click = (event: MouseEvent) => choose(event);
     const block = (event: Event) => {
       if (event.target instanceof Element && !event.target.closest(EDITOR_SELECTOR)) { event.preventDefault(); event.stopImmediatePropagation(); }
     };
@@ -89,12 +94,12 @@ export function AnchorPicker({ onChoose, onCancel, initialMode = 'auto', anchors
     };
     document.addEventListener('pointermove', move, true);
     window.addEventListener('click', click, true); window.addEventListener('auxclick', block, true);
-    window.addEventListener('pointerdown', block, true); window.addEventListener('mousedown', block, true);
+    window.addEventListener('pointerdown', disabledAction, true); window.addEventListener('pointerdown', block, true); window.addEventListener('mousedown', block, true);
     window.addEventListener('keydown', key, true);
     return () => {
       document.removeEventListener('pointermove', move, true);
       window.removeEventListener('click', click, true); window.removeEventListener('auxclick', block, true);
-      window.removeEventListener('pointerdown', block, true); window.removeEventListener('mousedown', block, true);
+      window.removeEventListener('pointerdown', disabledAction, true); window.removeEventListener('pointerdown', block, true); window.removeEventListener('mousedown', block, true);
       window.removeEventListener('keydown', key, true);
     };
   }, [mode, target, onChoose, onCancel]);
