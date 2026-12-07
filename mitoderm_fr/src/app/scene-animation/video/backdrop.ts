@@ -2,6 +2,14 @@ export const VIDEO_VIEWPORT_EVENT = 'scene-video-viewport';
 interface BackdropViewport { width: number; height: number; visible: boolean }
 const viewports = new WeakMap<HTMLCanvasElement, BackdropViewport>();
 export const videoBackdropViewport = (canvas: HTMLCanvasElement) => viewports.get(canvas);
+export interface SceneVisibleRegion { left: number; top: number; right: number; bottom: number }
+const regions = new WeakMap<HTMLElement, () => SceneVisibleRegion>();
+/** Resolve a launcher's own scene, including the sections controlled by its video. */
+export function videoBackdropRegion(element: HTMLElement): SceneVisibleRegion | undefined {
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const region = regions.get(node); if (region) return region();
+  }
+}
 
 // Several scenes can share a parent. Restore its styles only after the last owner exits.
 const styles = new WeakMap<HTMLElement, Map<string, { count: number; value: string; priority: string; applied: string }>>();
@@ -55,7 +63,19 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
   Object.assign(layer.style, { position: 'fixed', zIndex: '-1', pointerEvents: 'none', overflow: 'hidden', visibility: 'hidden' });
   parent.appendChild(layer); layer.appendChild(canvas);
   Object.assign(canvas.style, { display: 'block', position: 'absolute', top: '0px', left: '0px', width: '100%', height: '100%', pointerEvents: 'none' });
-  let disposed = false;
+  let disposed = false, previousRegion = '';
+  const region = () => {
+    const rect = (scrollport ?? overlayParent).getBoundingClientRect();
+    const top = scrollport ? rect.top + scrollport.clientTop : 0;
+    const left = rect.left + (scrollport?.clientLeft ?? 0);
+    return {
+      left: Math.max(0, left), right: Math.min(window.innerWidth, left + (scrollport ? scrollport.clientWidth : rect.width)),
+      top: Math.max(0, top, extendToTop ? top : blocks[0].getBoundingClientRect().top),
+      bottom: Math.min(window.innerHeight, top + (scrollport ? scrollport.clientHeight : window.innerHeight), blocks.at(-1)!.getBoundingClientRect().bottom),
+    };
+  };
+  // The original host remains owned by React even when the canvas moves to its backdrop.
+  regions.set(host, region); regions.set(source, region);
   return {
     update(preview = false) {
       if (disposed) return;
@@ -74,10 +94,14 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
       Object.assign(layer.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px`, clipPath: `inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`, visibility: visible ? 'visible' : 'hidden' });
       const previous = viewports.get(canvas);
       viewports.set(canvas, { width, height, visible });
-      if (!previous || previous.width !== width || previous.height !== height || previous.visible !== visible) canvas.dispatchEvent(new Event(VIDEO_VIEWPORT_EVENT));
+      const nextRegion = JSON.stringify(region());
+      if (!previous || previous.width !== width || previous.height !== height || previous.visible !== visible || previousRegion !== nextRegion) canvas.dispatchEvent(new Event(VIDEO_VIEWPORT_EVENT));
+      previousRegion = nextRegion;
     },
     dispose() {
       if (disposed) return; disposed = true;
+      if (regions.get(host) === region) regions.delete(host);
+      if (regions.get(source) === region) regions.delete(source);
       if (nextSibling?.parentNode === host) host.insertBefore(canvas, nextSibling); else host.appendChild(canvas);
       canvas.style.cssText = originalStyle; layer.remove(); restore.reverse().forEach(release => release());
       viewports.delete(canvas); canvas.dispatchEvent(new Event(VIDEO_VIEWPORT_EVENT));

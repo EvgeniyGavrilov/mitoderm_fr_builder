@@ -1,0 +1,45 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Начало",
+        "selector": "",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Конец",
+        "selector": "",
+        "time": 34.25
+      }
+    ],
+    "contentMode": "continuous",
+    "contentSmoothingMs": 160,
+    "duration": 34.25,
+    "enabled": true,
+    "end": 34.25,
+    "fit": "cover",
+    "name": "exotech_gel.mp4",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/c8eb0bf9291d8e125ad5d85c2249e99a7ce3945d4b027a2302b164833f9fcd73.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

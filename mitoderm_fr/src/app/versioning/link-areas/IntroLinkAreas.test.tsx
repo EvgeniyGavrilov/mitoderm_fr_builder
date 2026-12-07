@@ -5,6 +5,7 @@ import { renderWithLanguage } from '@test/renderWithLanguage';
 import { editorFetch } from '@app/auth/api';
 import { emptyLayer } from './document';
 
+vi.mock('./catalog', () => ({ bundledLayer: () => ({ schemaVersion: 1, enabled: false, areas: [] }) }));
 vi.mock('@app/auth/access', () => ({ requestEditAccess: (allow: () => void) => allow() }));
 vi.mock('@app/auth/api', async original => ({ ...await original<typeof import('@app/auth/api')>(), editorFetch: vi.fn() }));
 afterEach(() => vi.unstubAllEnvs());
@@ -36,6 +37,8 @@ it('opens link settings from the public Intro toolbar and saves areas for Intro/
   fireEvent.click(within(panel).getByRole('button', { name: 'Сохранить области' }));
   await screen.findByText('Области сохранены');
   expect(saved.document.areas[0].href).toBe('#collection');
+  expect(saved.document.enabled).toBe(true);
+  await waitFor(() => expect(document.querySelector('[data-link-areas-owner="Intro/v1"]')).not.toBeNull());
   const overlay = document.querySelector('[data-link-areas-owner="Intro/v1"]')!;
   expect(overlay).toHaveStyle({ left: '0px', top: '0px', width: '800px', height: '400px' });
   fireEvent.click(screen.getByRole('button', { name: 'Закрыть выбор версии: Intro' }));

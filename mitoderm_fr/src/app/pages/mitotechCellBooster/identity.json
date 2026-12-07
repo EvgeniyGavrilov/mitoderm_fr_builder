@@ -1,0 +1,11 @@
+{
+  "id": "mitotechCellBooster",
+  "kind": "page",
+  "name": "mitotechCellBooster",
+  "nextVersionNumber": 2,
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1"
+  ]
+}

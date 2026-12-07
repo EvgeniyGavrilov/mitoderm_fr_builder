@@ -1,0 +1,45 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Начало",
+        "selector": "",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Конец",
+        "selector": "",
+        "time": 68.25
+      }
+    ],
+    "contentMode": "continuous",
+    "contentSmoothingMs": 160,
+    "duration": 68.25,
+    "enabled": true,
+    "end": 68.25,
+    "fit": "cover",
+    "name": "exosignal-hair.mp4",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/6bc1ed68ee033a192154f7c76ba033275c9c6b2af8031b05892b561978cde0a1.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

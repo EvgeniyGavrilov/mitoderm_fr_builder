@@ -1,35 +1,89 @@
 [
   {
-    "key": "overview",
     "componentId": "ProductOverview",
+    "dataSource": "product",
+    "key": "overview",
     "label": "Product overview",
-    "props": {},
-    "dataSource": "product"
+    "props": {}
   },
   {
-    "key": "highlights",
+    "componentId": "component_5e5f1d2af655faf625ae6dcf33e88a8c",
+    "key": "component_5e5f1d2af655faf625ae6dcf33e88a8c",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_717237f6b9832d6b94af07e05e32c906",
+    "key": "component_717237f6b9832d6b94af07e05e32c906",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_0cf7638549fc2c53eae3188cc63f755f",
+    "key": "component_0cf7638549fc2c53eae3188cc63f755f",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_b84477977e27481b60d89dac4fdbf46e",
+    "key": "component_b84477977e27481b60d89dac4fdbf46e",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_2462b5d0328a951390016d3cf0bcafb5",
+    "key": "component_2462b5d0328a951390016d3cf0bcafb5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_56a9b8f8a9fba2bcf8c54fc95ca53cc4",
+    "key": "component_56a9b8f8a9fba2bcf8c54fc95ca53cc4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_51227c767de101c762bd6f499ae0bd5c",
+    "key": "component_51227c767de101c762bd6f499ae0bd5c",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_6c3c5cda5fbd84bbd6061e3a23298099",
+    "key": "component_6c3c5cda5fbd84bbd6061e3a23298099",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_d3456b59c3c25427b17f12f869967fca",
+    "key": "component_d3456b59c3c25427b17f12f869967fca",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "ProductHighlights",
+    "dataSource": "highlights",
+    "key": "highlights",
     "label": "Product highlights",
-    "props": {},
-    "dataSource": "highlights"
+    "props": {}
   },
   {
-    "key": "related",
     "componentId": "RelatedProducts",
+    "dataSource": "related",
+    "key": "related",
     "label": "Related products",
-    "props": {},
-    "dataSource": "related"
+    "props": {}
   },
   {
-    "key": "technology",
     "componentId": "TechExplainer",
+    "dataSource": "line",
+    "key": "technology",
     "label": "Technology",
-    "props": {},
-    "dataSource": "line"
+    "props": {}
   },
   {
-    "key": "why",
     "componentId": "WhyMitoderm",
+    "key": "why",
     "label": "Why Mitoderm",
     "props": {}
   }

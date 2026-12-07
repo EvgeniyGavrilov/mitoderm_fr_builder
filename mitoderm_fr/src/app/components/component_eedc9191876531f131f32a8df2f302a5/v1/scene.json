@@ -1,0 +1,45 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Начало",
+        "selector": "",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Конец",
+        "selector": "",
+        "time": 39.666667
+      }
+    ],
+    "contentMode": "continuous",
+    "contentSmoothingMs": 160,
+    "duration": 39.666667,
+    "enabled": true,
+    "end": 39.666667,
+    "fit": "cover",
+    "name": "mitopen.mp4",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/628b5db4a54160cfd76082c14ca0c7192c16db251906ddc104968166b91dcd01.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

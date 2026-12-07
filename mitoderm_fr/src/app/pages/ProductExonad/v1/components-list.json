@@ -1,35 +1,41 @@
 [
   {
-    "key": "overview",
     "componentId": "ProductOverview",
+    "dataSource": "product",
+    "key": "overview",
     "label": "Product overview",
-    "props": {},
-    "dataSource": "product"
+    "props": {}
   },
   {
-    "key": "highlights",
+    "componentId": "component_f52b6c748eccd05b5b4064afa7ac6a24",
+    "key": "component_f52b6c748eccd05b5b4064afa7ac6a24",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "ProductHighlights",
+    "dataSource": "highlights",
+    "key": "highlights",
     "label": "Product highlights",
-    "props": {},
-    "dataSource": "highlights"
+    "props": {}
   },
   {
-    "key": "related",
     "componentId": "RelatedProducts",
+    "dataSource": "related",
+    "key": "related",
     "label": "Related products",
-    "props": {},
-    "dataSource": "related"
+    "props": {}
   },
   {
-    "key": "technology",
     "componentId": "TechExplainer",
+    "dataSource": "line",
+    "key": "technology",
     "label": "Technology",
-    "props": {},
-    "dataSource": "line"
+    "props": {}
   },
   {
-    "key": "why",
     "componentId": "WhyMitoderm",
+    "key": "why",
     "label": "Why Mitoderm",
     "props": {}
   }

@@ -75,10 +75,14 @@ func (h *Handler) Layer(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			var tooLarge *http.MaxBytesError
 			if errors.As(err, &tooLarge) {
-				layerProblem(w, 413, "document_too_large", "Request exceeds 2 MB")
+				layerProblem(w, 413, "document_too_large", "Request exceeds the two-document size limit")
 			} else {
 				layerProblem(w, 400, "invalid_request", "Expected one JSON object with componentId, version, expectedRevision, document")
 			}
+			return
+		}
+		if len(req.Document) > maxDocument {
+			layerProblem(w, 413, "document_too_large", "Document exceeds 2 MB")
 			return
 		}
 		if len(req.Expected) > 0 {
@@ -96,10 +100,6 @@ func (h *Handler) Layer(w http.ResponseWriter, r *http.Request) {
 			}
 		} else if !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(req.ExpectedRevision) {
 			layerProblem(w, 400, "invalid_revision", "Read the layer and send its revision as expectedRevision")
-			return
-		}
-		if len(req.Document) > maxDocument {
-			layerProblem(w, 413, "document_too_large", "Document exceeds 2 MB")
 			return
 		}
 		if _, err := parseLayer(req.Document); err != nil {

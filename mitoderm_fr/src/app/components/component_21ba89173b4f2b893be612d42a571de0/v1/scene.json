@@ -1,0 +1,45 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Начало",
+        "selector": "",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Конец",
+        "selector": "",
+        "time": 39.166667
+      }
+    ],
+    "contentMode": "continuous",
+    "contentSmoothingMs": 160,
+    "duration": 39.166667,
+    "enabled": true,
+    "end": 39.166667,
+    "fit": "cover",
+    "name": "derma-recovery-cream.mp4",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/02eb680df9af34644cdcdf9da7609c8386233783d4bdf2bff33c9bc60c82dcd3.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

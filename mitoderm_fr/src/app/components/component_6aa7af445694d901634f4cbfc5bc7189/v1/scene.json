@@ -1,0 +1,45 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Начало",
+        "selector": "",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Конец",
+        "selector": "",
+        "time": 45.041667
+      }
+    ],
+    "contentMode": "continuous",
+    "contentSmoothingMs": 160,
+    "duration": 45.041667,
+    "enabled": true,
+    "end": 45.041667,
+    "fit": "cover",
+    "name": "micro-boost-10.mp4",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/30624b68f160acfb22b5c67ea65faa9d0475c715b82238700da9ffe8a6449be1.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

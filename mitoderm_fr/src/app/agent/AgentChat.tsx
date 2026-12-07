@@ -15,7 +15,7 @@ import { FigmaPanel } from "./FigmaPanel";
 import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin, type SavedCodexAccount } from "./AccountControls";
-import { SCENE_3D_CHIP, SCENE_3D_INSTRUCTIONS } from "./sceneContext";
+import { SCENE_3D_CHIP, SCENE_3D_INSTRUCTIONS, EMPTY_SCROLL_SCENE_CHIP, EMPTY_SCROLL_SCENE_INSTRUCTIONS } from "./sceneContext";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -188,7 +188,7 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo<Suggestion[]>(()=>[...(context?.sceneGeneration ? [SCENE_3D_CHIP] : []),...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
+  const suggestions=useMemo<Suggestion[]>(()=>[...(context?.sceneGeneration ? [SCENE_3D_CHIP] : []),...(context?.componentId && context.version ? [EMPTY_SCROLL_SCENE_CHIP] : []),...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
@@ -208,7 +208,8 @@ export function AgentChat() {
   function submitDraft() {
     try {
       const sceneSuggestions = context?.sceneGeneration ? [{ id: SCENE_3D_CHIP.id, label: SCENE_3D_INSTRUCTIONS }] : [];
-      const text = expandMessageKeys(draft, [...textSuggestions, ...sceneSuggestions]);
+      const templateSuggestions = context?.componentId && context.version ? [{ id: EMPTY_SCROLL_SCENE_CHIP.id, label: EMPTY_SCROLL_SCENE_INSTRUCTIONS }] : [];
+      const text = expandMessageKeys(draft, [...textSuggestions, ...sceneSuggestions, ...templateSuggestions]);
       if (text.includes("[copy_version]") && !copyOperation.current) {
         copyOperation.current = crypto.randomUUID();
         copyVersionLabel.current = nextVersion;

@@ -86,7 +86,7 @@
 .scene-editor__asset-tools label { display: grid; }
 .scene-editor__asset-tools input, .scene-editor__asset-tools select { width: 100%; min-width: 0; }
 
-.scene-editor.scene-editor__launcher-inline {  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.scene-editor.scene-editor__launcher-inline { position: fixed; bottom: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; max-width: calc(100vw - 24px); }
 
 .scene-editor__workspace > aside { min-width: 0; }
 .scene-editor__sidebar-resize { cursor: col-resize; touch-action: none; position: relative; background: #203532; }

@@ -8,6 +8,7 @@ import { ComponentLinkAreas, LinkAreasPanel } from '../src/app/versioning/link-a
 import { Component as Intro } from '../src/app/components/Intro/v1/Component';
 let savedIntro: LinkAreasDocument = { schemaVersion: 1, enabled: false, areas: [] };
 Object.assign(window, { testLayerFetch: async (_path: string, options?: RequestInit) => {
+  if (options?.method !== 'PATCH') throw new Error('Configuration must come from version JSON');
   if (options?.method === 'PATCH') {
     const payload = JSON.parse(String(options.body));
     if (payload.componentId !== 'Intro' || payload.version !== 'v1') throw new Error('Wrong layer owner');
@@ -20,7 +21,7 @@ const root = createRoot(host);
 let documentValue: LinkAreasDocument = { schemaVersion: 1, enabled: true, areas: [{ id: 'one', name: 'Товар', href: '#target', label: { en: '', ru: '', he: '' }, desktop: [50, 50, 20, 20], mobile: [25, 25, 40, 30] }] };
 let mobile = false, editing = true;
 function render() {
-  const controller = { owner: 'Example/v1', document: documentValue, saved: documentValue, editing, revision: 'a'.repeat(64), loading: false, saving: false, viewport: mobile ? 'mobile' : 'desktop', change: (value: LinkAreasDocument) => { documentValue = value; render(); } } as LayerController;
+  const controller = { owner: 'Example/v1', document: documentValue, saved: documentValue, editing, error: null, saving: false, viewport: mobile ? 'mobile' : 'desktop', change: (value: LinkAreasDocument) => { documentValue = value; render(); } } as LayerController;
   flushSync(() => root.render(<><ComponentScrollZones><LayerOverlay controller={controller}><section id="content"><h1>Component without an image</h1><p>Real layout and link geometry</p></section></LayerOverlay></ComponentScrollZones><section id="sibling">Sibling</section></>));
 }
 const delay = () => new Promise(resolve => setTimeout(resolve, 40));
@@ -55,6 +56,7 @@ async function run() {
     <div data-editor-tools><LinkAreasPanel /></div>
   </ComponentLinkAreas>));
   await delay();
+  [...host.querySelectorAll('button')].find(node => node.textContent === 'Настроить области')!.click(); await delay();
   const checkbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   assert(!checkbox.disabled, 'Intro link layer did not load'); checkbox.click(); await delay();
   const panel = document.querySelector<HTMLElement>('.link-areas-panel')!;

@@ -15,6 +15,37 @@ import (
 
 const validLayer = `{"schemaVersion":1,"enabled":true,"areas":[{"id":"buy","name":"Купить","href":"/product/a","label":{"en":"Buy","ru":"Купить","he":"קנייה"},"desktop":[50,50,20,30],"mobile":[50,60,40,20]}]}`
 
+func TestLayerSaveFromImportedJSONWithoutRead(t *testing.T) {
+	_, h, name := layerFixture(t)
+	payload := func(expected, document string) string {
+		data, err := json.Marshal(map[string]any{"componentId": "Example", "version": "v1", "expected": json.RawMessage(expected), "document": json.RawMessage(document)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	empty := `{"schemaVersion":1,"enabled":false,"areas":[]}`
+	response := callLayer(h, "PATCH", "/", payload(empty, validLayer))
+	if response.Code != 200 {
+		t.Fatalf("create without GET: %d %s", response.Code, response.Body.String())
+	}
+	stored, err := os.ReadFile(name)
+	if err != nil || !equivalent(stored, []byte(validLayer)) {
+		t.Fatalf("saved document: %s, %v", stored, err)
+	}
+	// A stale imported file cannot overwrite newer data.
+	expectLayerError(t, callLayer(h, "PATCH", "/", payload(empty, empty)), 409, "revision_conflict")
+	// Formatting and object key order do not affect the snapshot comparison.
+	var value any
+	_ = json.Unmarshal([]byte(validLayer), &value)
+	reformatted, _ := json.MarshalIndent(value, "", "    ")
+	response = callLayer(h, "PATCH", "/", payload(string(reformatted), empty))
+	if response.Code != 200 {
+		t.Fatalf("update from JSON: %d %s", response.Code, response.Body.String())
+	}
+	expectLayerError(t, callLayer(h, "PATCH", "/", payload(`null`, empty)), 400, "invalid_expected")
+}
+
 func layerFixture(t *testing.T) (string, *Handler, string) {
 	t.Helper()
 	root := t.TempDir()

@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { SceneLauncher } from './SceneLauncher';
 import type { SceneSource, SceneObjectReference } from './objectSchema';
 
 export interface EditorExtensions {
@@ -13,6 +13,6 @@ export interface EditorExtensions {
 export const EditorExtensionsContext = createContext<EditorExtensions>({});
 export const useEditorExtensions = () => useContext(EditorExtensionsContext);
 export function EditorLauncher({ children }: { children: ReactNode }) {
-  const { launcherHost } = useEditorExtensions();
-  return launcherHost ? createPortal(<div className="scene-editor scene-editor__launcher-inline" data-editor-tools dir="ltr">{children}</div>, launcherHost) : <>{children}</>;
+  const { launcherHost, sceneId } = useEditorExtensions();
+  return launcherHost ? <SceneLauncher host={launcherHost} sceneId={sceneId}>{children}</SceneLauncher> : <>{children}</>;
 }

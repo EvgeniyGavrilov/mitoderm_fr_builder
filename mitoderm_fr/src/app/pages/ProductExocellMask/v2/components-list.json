@@ -10,25 +10,20 @@
     "version": "v2"
   },
   {
+    "componentId": "component_9af330e7f78543943f747591542a3bc9",
+    "key": "component_9af330e7f78543943f747591542a3bc9",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "SpecialistsInvitation",
+    "hidden": true,
     "key": "SpecialistsInvitation",
     "label": "Новая секция",
     "props": {
       "id": "exocell-mask-invitation"
     },
     "version": "v53"
-  },
-  {
-    "componentId": "TestAnimationComponent",
-    "key": "TestAnimationComponent",
-    "label": "Новая секция",
-    "props": {}
-  },
-  {
-    "componentId": "component_3bbf792d5047c55b2f236cff71406d2d",
-    "key": "component_3bbf792d5047c55b2f236cff71406d2d",
-    "label": "Новая секция",
-    "props": {}
   },
   {
     "componentId": "ProductHighlights",

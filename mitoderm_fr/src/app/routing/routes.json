@@ -101,6 +101,13 @@
             "pageId": "video-scene-test",
             "path": "videoSceneTest",
             "version": "v1"
+          },
+          {
+            "id": "route-04b52c2c46be76e7995814c2b5edb620",
+            "label": "mitotechCellBooster",
+            "pageId": "mitotechCellBooster",
+            "path": "mitotech-cell-booster",
+            "version": "v1"
           }
         ],
         "id": "products",

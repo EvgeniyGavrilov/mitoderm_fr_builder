@@ -1,1 +1,23 @@
-import { render, screen, fireEvent } from ' '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { Component } from './Component';
+import data from './areas.json';
+vi.mock('@app/auth/useEditorAuthenticated', () => ({ useEditorAuthenticated: () => true }));
+vi.mock('@app/versioning/EditingContext', () => ({ useTextEditingEnabled: () => true, useVersionInspection: () => true, EditingAvailabilityProvider: ({ children }: { children: React.ReactNode }) => children, editingTextClass: (_: boolean, className: string) => className }));
+vi.mock('@app/auth/api', () => ({ editorFetch: vi.fn() }));
+import { editorFetch } from '@app/auth/api';
+beforeEach(() => { vi.mocked(editorFetch).mockReset(); });
+it('reads images directly from version JSON and only calls Go to save an image change', async () => {
+  vi.mocked(editorFetch).mockImplementation(async (_url, options) => Response.json({ document: JSON.parse(String(options?.body)).document }));
+  render(<MemoryRouter><Component imgTopSrc="/top" imgBottomSrc="/bottom" /></MemoryRouter>);
+  expect(screen.getByLabelText('Изображение для компьютера')).toHaveValue(data.images.desktop);
+  expect(editorFetch).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Изображение для компьютера'), { target: { value: '/new.webp' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить изображения' }));
+  await screen.findByText('Сохранено');
+  expect(editorFetch).toHaveBeenCalledTimes(1);
+  const request = JSON.parse(String(vi.mocked(editorFetch).mock.calls[0][1]?.body));
+  expect(request.expected).toEqual(data); expect(request.document.images.desktop).toBe('/new.webp');
+  expect(request.document.areas).toEqual(data.areas);
+});

@@ -445,3 +445,25 @@ it("restores the stopped version when the general chat opens without a selected 
  expect(body.context).toMatchObject({componentId:"Example",version:"v3",preparedVersion:{operationId:"paused"},prompts:["Three.js"]});
  expect(body.versionAction).toBeUndefined();
 });
+
+it('offers the empty scroll scene template for a selected component and expands it on submission', async () => {
+ const state = {threadId:'t', connected:true, busy:false, messages:[], activities:[], approvals:[]};
+ const mock = vi.fn(async (url:string, init?:RequestInit) => {
+  if (url.includes('agent-context')) return Response.json({revision:'r', context:{componentId:'Example', version:'v1', prompts:[]}});
+  if (url.includes('/versions/prepare?')) return Response.json({nextVersion:'v2'});
+  return Response.json(state);
+ });
+ vi.stubGlobal('fetch', mock); render(<AgentChat />);
+ act(() => window.dispatchEvent(new CustomEvent('mitoderm-agent-open', {detail:{componentId:'Example', version:'v1'}})));
+ const user = userEvent.setup();
+ await user.click(await screen.findByRole('button', {name:'Пустая сцена для скролла'}));
+ await waitFor(() => expect(screen.getByRole('button', {name:'Отправить'})).toBeEnabled());
+ await user.click(screen.getByRole('button', {name:'Отправить'}));
+ await waitFor(() => expect(mock.mock.calls.some(([url]) => url.endsWith('/message'))).toBe(true));
+ const call = mock.mock.calls.find(([url]) => url.endsWith('/message')) as unknown as [string, RequestInit];
+ const body = JSON.parse(String(call[1].body));
+ expect(body.text).toContain('OBJECT_STANDARD.md');
+ expect(body.text).toContain('scene.json');
+ expect(body.text).toContain('замени содержимое');
+ expect(body.context.componentPath).toBe('Example/v1');
+});
