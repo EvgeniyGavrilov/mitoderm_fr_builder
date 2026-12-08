@@ -6,7 +6,7 @@
 .scene-v2__route { border-left: 2px solid #62c6b2; padding-left: 12px; margin-top: 12px; }
 .scene-v2__step { border: 1px solid #38534d; border-radius: 8px; padding: 12px; margin: 12px 0; }
 .scene-v2__step h3 { margin: 0 0 8px; font-size: 14px; }
-.scene-v2__sticky { position: sticky; top: 0; z-index: 3; background: #12201f; padding: 6px 8px; border-bottom: 2px solid #62c6b2; box-shadow: 0 6px 15px #0005; }
+.scene-v2__sticky { position: sticky; top: 0; z-index: 3; padding: 6px 8px; border-bottom: 2px solid #62c6b2; box-shadow: 0 6px 15px #0005; }
 .scene-v2__sticky .scene-v2__transport { flex-wrap: nowrap; align-items: flex-start; gap: 5px; padding: 4px 0; }
 .scene-v2__transport .scene-v2__transport-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px; width: 28px; height: 28px; margin-top: 14px; padding: 0; }
 .scene-v2__transport .scene-v2__play[aria-pressed=true] { color: #86efac; border-color: #4ade80; background: #17432b; }

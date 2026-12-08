@@ -1,0 +1,13 @@
+.hair-intro-shot { box-sizing: border-box; min-height: 100svh; display: flex; align-items: flex-end; justify-content: flex-start; padding: 110px clamp(22px, 5vw, 76px); color: #f5f0e8; font-family: var(--font-body); background: linear-gradient(270deg, rgba(0, 0, 0, .43), transparent 52%); }
+.hair-intro-shot__caption { width: min(430px, 35vw); margin-inline-end: auto; text-align: right; text-shadow: 0 3px 24px #0008; }
+.hair-intro-shot__kicker { display: flex; gap: 14px; align-items: center; color: #cfab66; font-size: 12px; letter-spacing: .06em; margin: 0 0 18px; }
+.hair-intro-shot__kicker span { font-variant-numeric: tabular-nums; }
+.hair-intro-shot h1 { margin: 0; font-size: clamp(42px, 5vw, 73px); letter-spacing: .012em; line-height: 1.02; font-weight: 450; overflow-wrap: anywhere; }
+.hair-intro-shot__subtitle { font-size: clamp(15px, 1.3vw, 19px); margin: 18px 0 0; line-height: 1.75; color: color-mix(in srgb, #f5f0e8 88%, transparent); }
+.hair-intro-shot__actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 28px; }
+.hair-intro-shot__actions button { min-height: 48px; color: inherit; font-size: 13px; background: none; border: 0; cursor: pointer; }
+.hair-intro-shot__primary { display: inline-flex; align-items: center; justify-content: space-between; gap: 28px; min-height: 50px; padding: 13px 25px; background: #cfab66; color: #1b1510; border-radius: 32px; font-size: 14px; font-weight: 600; text-decoration: none; text-shadow: none; }
+.hair-intro-shot__actions :is(a, button):focus-visible { outline: 2px solid #f5f0e8; outline-offset: 4px; }
+@media (min-width: 1700px) { .hair-intro-shot__caption { width: min(520px, 30vw); } .hair-intro-shot h1 { font-size: 86px; } }
+@media (max-width: 860px) { .hair-intro-shot { padding: 100px 24px 43px; background: none; } .hair-intro-shot__caption { width: min(100%, 500px); margin: 0; } .hair-intro-shot h1 { font-size: clamp(32px, 9vw, 48px); max-width: 11ch; } .hair-intro-shot__kicker { display: none; } .hair-intro-shot__subtitle { font-size: 14px; line-height: 1.55; margin-top: 8px; } .hair-intro-shot__actions { margin-top: 12px; } .hair-intro-shot__actions button, .hair-intro-shot__primary { min-height: 42px; } .hair-intro-shot__primary { padding: 10px 20px; } }
+@media (max-width: 380px) { .hair-intro-shot__actions { gap: 12px; } .hair-intro-shot__primary { padding: 10px 18px; font-size: 12px; } }
