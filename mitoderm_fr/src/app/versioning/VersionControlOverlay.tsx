@@ -131,7 +131,7 @@ export function VersionControlOverlay({ children, control, version, muted = fals
         style={{ ...bounds, "--version-control-height": `${bounds.height}px` } as CSSProperties}>
         {interaction.selected && <div ref={toolsAnchor} className="version-tools-anchor"
           data-side={bounds.left + bounds.width / 2 > window.innerWidth / 2 ? 'right' : 'left'}
-          style={{ left: bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(bounds.width, window.innerWidth - bounds.left) : Math.max(0, -bounds.left), top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible", '--version-tools-available': `${Math.max(48, bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(window.innerWidth, bounds.left + bounds.width) : window.innerWidth - Math.max(0, bounds.left))}px` } as CSSProperties}>
+          style={{ left: bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(bounds.width, window.innerWidth - bounds.left) : Math.max(0, -bounds.left), top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible", '--version-tools-available': `${Math.max(1, Math.min(bounds.width, bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(window.innerWidth, bounds.left + bounds.width) : window.innerWidth - Math.max(0, bounds.left)))}px` } as CSSProperties}>
           {typeof control === "function" ? control(() => registration.current?.close()) : control}
         </div>}
       </div>,

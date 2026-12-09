@@ -70,10 +70,10 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
   }
 
   return <>
-    <select title={tr(L("Component", "Компонент", "רכיב"))} aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={saving} onChange={event => chooseComponent(event.target.value)} className="focus-ring rounded border px-3 py-2" style={controlStyle}>
+    <select title={tr(L("Component", "Компонент", "רכיב"))} aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={saving} onChange={event => chooseComponent(event.target.value)} className="version-tools-component-select focus-ring rounded border px-3 py-2" style={controlStyle}>
       {components.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
     </select>
-    <select title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} aria-label={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} value={choice.version} disabled={saving} onChange={event => { committed.current = false; const next = { ...choice, version: event.target.value }; setChoice(next); onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version }); setError(""); }} className="focus-ring rounded border px-3 py-2" style={controlStyle}>
+    <select title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} aria-label={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} value={choice.version} disabled={saving} onChange={event => { committed.current = false; const next = { ...choice, version: event.target.value }; setChoice(next); onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version }); setError(""); }} className="version-tools-version-select focus-ring rounded border px-3 py-2" style={controlStyle}>
       {available.map(version => <option key={version} value={version}>{version}</option>)}
     </select>
     {changed && <button type="button" title={tr(L("Confirm", "Подтвердить", "אישור"))} disabled={saving} aria-busy={saving} onClick={() => void confirm()} className="version-confirm-button focus-ring inline-flex items-center gap-2 rounded border px-3 py-2" style={controlStyle}>

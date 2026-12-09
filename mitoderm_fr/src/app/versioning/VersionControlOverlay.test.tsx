@@ -226,6 +226,27 @@ it.each(["ltr", "rtl"])("anchors the toolbar at the component edge in %s", (dire
   }
 });
 
+it('keeps the handle at the right edge of a wide column instead of recentering it', () => {
+  const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
+  const anchor = document.createElement('div'); anchor.className = 'version-tools-anchor';
+  anchor.innerHTML = '<div class="version-tools-row" data-grow-columns="true"><button class="editor-drag-handle"></button><select><option>Long component name</option></select></div>';
+  document.body.appendChild(anchor);
+  const grid = getComputedStyle(anchor.firstElementChild!);
+  expect(grid.direction).toBe('rtl');
+  expect(grid.justifyItems).toBe('start');
+  anchor.remove(); style.remove();
+});
+
+it('lets page actions participate as separate grid items', () => {
+  const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
+  const row = document.createElement('div'); row.className = 'version-tools-row'; row.dataset.growColumns = 'true';
+  row.innerHTML = '<div class="page-placement-actions"><button>Visibility</button><button>Remove</button></div>';
+  document.body.appendChild(row);
+  expect(getComputedStyle(row.querySelector('.page-placement-actions')!).display).toBe('contents');
+  expect(getComputedStyle(row).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  row.remove(); style.remove();
+});
+
 it("keeps only the selected outline when Ctrl hovers another component", () => {
   render(<>
     <VersionControlOverlay control={<select aria-label="First version" />}><section>First component</section></VersionControlOverlay>

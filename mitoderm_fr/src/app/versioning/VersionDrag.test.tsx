@@ -168,3 +168,15 @@ it("allows a large panel to extend beyond a small component while keeping its ha
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: 1000, clientY: 1000 });
   expect(row.style.transform).toBe('translate(60px, 20px)');
 });
+
+it('uses the fixed-handle grid beside the right edge', () => {
+  const { row, handle } = setup();
+  const overlay = document.createElement('div'); overlay.className = 'version-control-overlay';
+  const anchor = document.createElement('div'); anchor.className = 'version-tools-anchor'; anchor.dataset.side = 'left';
+  row.parentElement!.insertBefore(overlay, row); overlay.appendChild(anchor); anchor.appendChild(row);
+  vi.spyOn(overlay, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 1024, bottom: 768, width: 1024, height: 768, x: 0, y: 0, toJSON() {} });
+  vi.mocked(row.getBoundingClientRect).mockReturnValue({ left: 950, top: 700, right: 1020, bottom: 860, width: 70, height: 160, x: 950, y: 700, toJSON() {} });
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({ left: 950, top: 700, right: 982, bottom: 732, width: 32, height: 32, x: 950, y: 700, toJSON() {} });
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(row).toHaveAttribute('data-grow-columns', 'true');
+});
