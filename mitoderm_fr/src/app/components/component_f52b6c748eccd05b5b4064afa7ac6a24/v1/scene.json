@@ -14,30 +14,75 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-n2xxb5u01uzl\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-8dc35551-35a3-48af-9e57-298ea5018b42",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-ey45ekon304t\"]",
+        "time": 4
+      },
+      {
+        "hold": 0,
+        "id": "video-441f23b0-b8b4-4a98-9906-2cf112a80087",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-187pxqd3zx2up\"]",
+        "time": 8
+      },
+      {
+        "hold": 0,
+        "id": "video-6432982e-5ed0-4472-9374-d2885cddc976",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-3lz3n3jqnnokt\"]",
+        "time": 12
+      },
+      {
+        "hold": 0,
+        "id": "video-b00a753a-e230-4b43-82e6-8334203c4efc",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-1mknuf1at1m8h\"]",
+        "time": 16
+      },
+      {
+        "hold": 0,
+        "id": "video-06e768b8-cf07-4566-aa39-306ee3175eb7",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-gmu8bnvcj9jp\"]",
+        "time": 20
+      },
+      {
+        "hold": 0,
+        "id": "video-a62160d8-a9c2-4db4-b0a8-d444de468ca2",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-14g5q61wu57jl\"]",
+        "time": 24
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 34.75
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-1x52qzbzg1o1g\"] [data-scene-node~=\"node-168xq6r3g8s39\"]",
+        "time": 28
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 34.75,
     "enabled": true,
     "end": 34.75,
     "fit": "cover",
+    "independentContentScroll": true,
     "name": "exo_nad.mp4",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/2b0af509513fa8ea5b661fbfdd2b7ae59dc6b342a5ca64f8b5f0bf495c7ff012.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

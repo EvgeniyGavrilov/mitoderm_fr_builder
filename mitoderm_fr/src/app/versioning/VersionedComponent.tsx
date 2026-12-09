@@ -53,7 +53,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const sourceSceneSelector = 'sceneSelector' in componentProps ? componentProps.sceneSelector : undefined;
   const trackingOwner = placement ? JSON.stringify([placement.sourceFile, placement.blockKey, placement.version, displayKey]) : '';
   const [tracking, setTracking] = useState<{ owner: string; source: unknown; sourceSceneSelector: unknown; items: TrackingItem[]; sceneSelector?: string }>();
-  const canTrack = placement !== null && id === 'SceneNavMenu' && displayKey === 'SceneNavMenu/v2';
+  const canTrack = placement !== null && id === 'SceneNavMenu' && (displayKey === 'SceneNavMenu/v1' || displayKey === 'SceneNavMenu/v2');
   const effectiveProps = canTrack && tracking?.owner === trackingOwner && tracking.source === sourceItems && tracking.sourceSceneSelector === sourceSceneSelector
     ? { ...componentProps, items: tracking.items, sceneSelector: tracking.sceneSelector } : componentProps;
   useEffect(() => {
@@ -77,7 +77,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   }), [trackingOwner, sourceItems, sourceSceneSelector]);
   const trackedItems = 'items' in effectiveProps && isTrackingItems(effectiveProps.items) ? effectiveProps.items : NO_TRACKING_ITEMS;
   const trackedSceneSelector = 'sceneSelector' in effectiveProps && typeof effectiveProps.sceneSelector === 'string' ? effectiveProps.sceneSelector : undefined;
-  const editorPlacement = editingEnabled && canTrack && placement !== null && (placement.version ?? fallback.version) === 'v2' ? placement : null;
+  const editorPlacement = editingEnabled && canTrack && placement !== null && (placement.version ?? fallback.version) === selected.version && !previewVersion ? placement : null;
   const renderedProps = editorPlacement ? {
     ...effectiveProps,
     __editor: {

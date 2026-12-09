@@ -16,6 +16,7 @@ export function VersionControlOverlay({ children, control, version, muted = fals
   const [controlTop, setControlTop] = useState<number | null>(null);
 
   const [interaction, setInteraction] = useState({ hovered: false, selected: false });
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   const [accessPending, setAccessPending] = useState(false);
   const registration = useRef<ReturnType<typeof registerVersionTarget> | null>(null);
   const parentInspection = useVersionInspection();
@@ -37,8 +38,9 @@ export function VersionControlOverlay({ children, control, version, muted = fals
         }
         return false;
       },
-      update(hovered, selected) {
+      update(hovered, selected, position) {
         setInteraction((previous) => previous.hovered === hovered && previous.selected === selected ? previous : { hovered, selected });
+        setPointer(previous => previous?.x === position?.x && previous?.y === position?.y ? previous : position);
       },
     });
     registration.current = target;
@@ -108,8 +110,8 @@ export function VersionControlOverlay({ children, control, version, muted = fals
       setBounds((previous) => previous?.left === next?.left && previous?.top === next?.top
         && previous?.width === next?.width && previous?.height === next?.height ? previous : next);
       // Measure the complete panel, including its padding and changing input/errors.
-      const row = toolsAnchor.current?.querySelector(".version-tools-row");
-      setControlTop(next ? getControlTop(next.top, next.height, window.innerHeight, row?.getBoundingClientRect().height ?? 0) : null);
+      const handle = toolsAnchor.current?.querySelector(".version-tools-row .editor-drag-handle");
+      setControlTop(next ? getControlTop(next.top, next.height, window.innerHeight, handle?.getBoundingClientRect().height ?? 0) : null);
       // Also follows fixed elements, Motion transforms and layouts with several roots.
       frame = requestAnimationFrame(measure);
     };
@@ -121,11 +123,15 @@ export function VersionControlOverlay({ children, control, version, muted = fals
     <span hidden aria-hidden="true" ref={start} />
     <VersionInspectionProvider value={parentInspection || interaction.selected}>{children}</VersionInspectionProvider>
     <span hidden aria-hidden="true" ref={end} />
+    {interaction.hovered && pointer && version && createPortal(
+      <div className="version-control-cursor-label" data-editor-tools aria-hidden="true" style={{ left: pointer.x, top: pointer.y, pointerEvents: 'none' }}>{version.split('/')[0]}</div>, document.body,
+    )}
     {active && bounds && createPortal(
       <div className="version-control-overlay version-control-highlight" data-version-selected={interaction.selected ? "true" : undefined}
         style={{ ...bounds, "--version-control-height": `${bounds.height}px` } as CSSProperties}>
         {interaction.selected && <div ref={toolsAnchor} className="version-tools-anchor"
-          style={{ top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible" }}>
+          data-side={bounds.left + bounds.width / 2 > window.innerWidth / 2 ? 'right' : 'left'}
+          style={{ left: bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(bounds.width, window.innerWidth - bounds.left) : Math.max(0, -bounds.left), top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible", '--version-tools-available': `${Math.max(48, bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(window.innerWidth, bounds.left + bounds.width) : window.innerWidth - Math.max(0, bounds.left))}px` } as CSSProperties}>
           {typeof control === "function" ? control(() => registration.current?.close()) : control}
         </div>}
       </div>,

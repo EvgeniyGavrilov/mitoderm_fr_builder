@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,104 @@
   {
     "componentId": "component_05e1cd9c8aa289a51ea86811c05410fa",
     "key": "component_05e1cd9c8aa289a51ea86811c05410fa",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SceneNavMenu",
+    "key": "component_7326c1924d7349bf89e815dc8eca84a5",
+    "label": "Новая секция",
+    "props": {
+      "items": [
+        {
+          "id": "item-ed4bce31-f6b8-4b0e-9c62-cb6219140751",
+          "name": "1",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-cgdf3546d8i9\"]"
+        },
+        {
+          "id": "item-97b31607-4ba8-4d85-99f4-935ace6f6f79",
+          "name": "2",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-23lp43kq5nos1\"]"
+        },
+        {
+          "id": "item-6140568a-ec80-409f-b5d4-7b8b87eaf86f",
+          "name": "3",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-11nb263t6n8lp\"]"
+        },
+        {
+          "id": "item-e10104a5-f24f-4f7c-8f3c-78fb221a14ad",
+          "name": "4",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-9sq9hzs63bg5\"]"
+        },
+        {
+          "id": "item-8b4713e7-7dc0-48f7-9dc8-3463fee6f364",
+          "name": "5",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-29nj2a3fi1yap\"]"
+        },
+        {
+          "id": "item-63829a5b-f817-4ace-95d8-03246a1d297f",
+          "name": "6",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-21nebtwxp6uap\"]"
+        },
+        {
+          "id": "item-656e2ced-3113-4e6a-b6af-4ac50b0bd09f",
+          "name": "7",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-13sp6uckcx80l\"]"
+        },
+        {
+          "id": "item-598bc09b-3dba-45f9-ab92-5119d832e652",
+          "name": "8",
+          "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-24l2g276rxjql\"]"
+        }
+      ]
+    },
+    "version": "v1"
+  },
+  {
+    "componentId": "ExotechGel1",
+    "key": "ExotechGel1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel2",
+    "key": "ExotechGel2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel3",
+    "key": "ExotechGel3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel4",
+    "key": "ExotechGel4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel5",
+    "key": "ExotechGel5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel6",
+    "key": "ExotechGel6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel7",
+    "key": "ExotechGel7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExotechGel8",
+    "key": "ExotechGel8",
     "label": "Новая секция",
     "props": {}
   },

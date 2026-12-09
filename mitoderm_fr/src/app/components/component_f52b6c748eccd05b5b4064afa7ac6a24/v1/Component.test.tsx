@@ -11,6 +11,10 @@ vi.mock('@app/scene-animation/ComponentScene', () => ({
 
 afterEach(cleanup);
 
+it('keeps content synchronized with scrolling without smoothing', () => {
+  expect(readSceneDefinition(scene).video?.contentSmoothingMs).toBe(0);
+});
+
 it('connects an empty scene to this component version and keeps neutral layout zones', () => {
   const view = render(<Component id="scene-instance" />);
   const canvas = screen.getByTestId('scene');

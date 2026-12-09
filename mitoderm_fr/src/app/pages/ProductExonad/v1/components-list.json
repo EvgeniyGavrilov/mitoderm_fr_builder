@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_f52b6c748eccd05b5b4064afa7ac6a24",
     "key": "component_f52b6c748eccd05b5b4064afa7ac6a24",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad1",
+    "key": "Exonad1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad2",
+    "key": "Exonad2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad3",
+    "key": "Exonad3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad4",
+    "key": "Exonad4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad5",
+    "key": "Exonad5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad6",
+    "key": "Exonad6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad7",
+    "key": "Exonad7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Exonad8",
+    "key": "Exonad8",
     "label": "Новая секция",
     "props": {}
   },

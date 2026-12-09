@@ -11,10 +11,11 @@ import { ComponentDelete } from "./ComponentDelete";
 import { PagePlacementActions } from './PagePlacementActions';
 import { ComponentNameEditor } from "./ComponentNameEditor";
 import { editorFetch } from "@app/auth/api";
-import { Bot, Check, LoaderCircle, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Bot, Check, CircleHelp, LoaderCircle, Maximize2, Minimize2, X } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { L, useLang } from "@i18n/i18n";
 import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
+import { createPortal } from 'react-dom';
 
 // Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
 const componentIdentities = import.meta.glob<{ id: string }>("../components/*/identity.json", { eager: true, import: "default" });
@@ -43,6 +44,41 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   const requestPending = useRef(false);
   const [keepConfirmation, setKeepConfirmation] = useState(differsFromDefault);
   const [confirmationExiting, setConfirmationExiting] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [helpEnabled, setHelpEnabled] = useState(true);
+  const [help, setHelp] = useState<{ element: HTMLElement; text: string; left: number; top: number } | null>(null);
+  const helpId = `${id}-help`;
+  const showHelp = (target: EventTarget | null) => {
+    const element = target instanceof Element ? target.closest<HTMLElement>('button[data-help-title]') : null;
+    if (!element || !rowRef.current?.contains(element)) { setHelp(null); return; }
+    const label = element.dataset.helpTitle ?? '';
+    const descriptions = [
+      [tr(L('Disable tooltips', 'Отключить подсказки', 'כיבוי הסברים')), tr(L('Hide the question marks and their descriptions. Click again to show them.', 'Скрыть значки вопросов и их описания. Повторное нажатие вернёт подсказки.', 'הסתרת סימני השאלה וההסברים. לחיצה נוספת תציג אותם שוב.'))],
+      [tr(L('Enable tooltips', 'Включить подсказки', 'הפעלת הסברים')), tr(L('Show question marks and descriptions for the panel controls.', 'Показать значки вопросов и описания инструментов панели.', 'הצגת סימני שאלה והסברים לכלי הלוח.'))],
+      [tr(L('Collapse panel', 'Свернуть панель', 'צמצום הלוח')), tr(L('Hide the controls, keeping the move handle visible.', 'Свернуть инструменты, оставив ручку перемещения.', 'צמצום הכלים והשארת ידית ההזזה גלויה.'))],
+      [tr(L('Expand panel', 'Развернуть панель', 'הרחבת הלוח')), tr(L('Show the version and component controls.', 'Показать инструменты компонента и выбора версии.', 'הצגת כלי הרכיב ובחירת הגרסה.'))],
+      ['Переименовать компонент', 'Изменить техническое имя компонента во всех его размещениях.'],
+      ['Удалить компонент везде', 'Удалить компонент, все его версии и размещения после подтверждения.'],
+      [tr(L('Remove from page', 'Удалить со страницы', 'הסרה מהדף')), tr(L('Remove this block from the current page after confirmation; the component remains available.', 'Удалить блок только с этой страницы после подтверждения; сам компонент сохранится.', 'הסרת הבלוק מהדף הזה לאחר אישור; הרכיב יישאר זמין.'))],
+      [tr(L('Hide on page', 'Скрыть на странице', 'הסתרה בדף')), tr(L('Hide this block on the current page without deleting it.', 'Скрыть блок на текущей странице, не удаляя его.', 'הסתרת הבלוק בדף הנוכחי ללא מחיקתו.'))],
+      [tr(L('Show on page', 'Показать на странице', 'הצגה בדף')), tr(L('Show this previously hidden block on the current page.', 'Снова показать скрытый блок на текущей странице.', 'הצגה מחדש של הבלוק שהוסתר בדף הנוכחי.'))],
+      [tr(L('Area settings', 'Настроить области', 'הגדרות אזורים')), tr(L('Create and edit clickable link areas for this component version.', 'Создать и настроить кликабельные области ссылок этой версии компонента.', 'יצירה ועריכה של אזורי קישור לגרסה זו של הרכיב.'))],
+      ['Создать 3D-сцену', 'Открыть запрос к агенту для создания 3D-сцены в выбранной версии компонента.'],
+      [tr(L('Ask Codex', 'Спросить Codex', 'שאל את Codex')), tr(L('Open a request to Codex for the selected component version.', 'Открыть запрос к Codex для выбранной версии компонента.', 'פתיחת בקשה ל-Codex עבור גרסת הרכיב שנבחרה.'))],
+      [tr(L('Confirm version', 'Подтвердить версию', 'אישור גרסה')), tr(L('Save the selected version.', 'Сохранить выбранную версию.', 'שמירת הגרסה שנבחרה.'))],
+      [tr(L('Confirm', 'Подтвердить', 'אישור')), tr(L('Save the selected component and version for this page.', 'Сохранить выбранные компонент и версию для этой страницы.', 'שמירת הרכיב והגרסה שנבחרו לדף זה.'))],
+      [tr(L('Close version selection', 'Закрыть выбор версии', 'סגירת בחירת גרסה')), tr(L('Close the component selection panel.', 'Закрыть панель выбора компонента.', 'סגירת חלונית בחירת הרכיב.'))],
+    ];
+    const rect = element.getBoundingClientRect();
+    setHelp({ element, text: descriptions.find(([name]) => name === label)?.[1] ?? label,
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 280)), top: rect.bottom + 8 > window.innerHeight - 80 ? Math.max(8, rect.top - 85) : rect.bottom + 8 });
+  };
+  useEffect(() => {
+    if (!help) return;
+    const previous = help.element.getAttribute('aria-describedby');
+    help.element.setAttribute('aria-describedby', [previous, helpId].filter(Boolean).join(' '));
+    return () => { if (previous === null) help.element.removeAttribute('aria-describedby'); else help.element.setAttribute('aria-describedby', previous); };
+  }, [help, helpId]);
 
   useEffect(() => {
     if (differsFromDefault || saving) {
@@ -93,27 +129,62 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   };
 
   const rowRef = useRef<HTMLDivElement | null>(null);
-  const { offset, handleProps } = usePanelDrag(rowRef, '.version-control-overlay');
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const transferTitles = () => row.querySelectorAll<HTMLElement>('button[title]').forEach(element => {
+      element.dataset.helpTitle = element.title;
+      element.removeAttribute('title');
+    });
+    transferTitles();
+    const observer = new MutationObserver(transferTitles);
+    observer.observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: ['title'] });
+    return () => observer.disconnect();
+  }, []);
+  const overHelpBadge = (target: EventTarget | null, x: number, y: number) => {
+    const element = target instanceof Element ? target.closest<HTMLElement>('button[data-help-title]') : null;
+    if (!helpEnabled || !element || !rowRef.current?.contains(element)) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    return x >= rect.right - 6 && x <= rect.right + 2 && y >= rect.top - 2 && y <= rect.top + 6;
+  };
+  const { offset, handleProps } = usePanelDrag(rowRef, '.version-control-overlay', '.editor-drag-handle');
 
-  return (
+  return (<>
     <div
       ref={rowRef}
       className="version-tools-row"
       data-component-id={componentId}
+      data-help-enabled={helpEnabled}
       style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)` }}
+      onClickCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}
+      onPointerDownCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
+      onPointerMove={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) showHelp(event.target); else setHelp(null); }}
+      onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHelp(null); }}
+      onScroll={() => setHelp(null)}
       onPointerLeave={(event) => {
+        setHelp(null);
         const active = document.activeElement;
-        if (active instanceof HTMLElement && !active.matches("input, textarea") && event.currentTarget.contains(active)) {
+        if (active instanceof HTMLElement && !active.matches("input, textarea, .editor-drag-handle") && event.currentTarget.contains(active)) {
           active.blur();
         }
       }}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => { if (event.key === 'Escape') setHelp(null); if (event.key === 'F1' && helpEnabled) { event.preventDefault(); showHelp(event.target); } event.stopPropagation(); }}
     >
       <DragHandle {...handleProps} label={tr(L("Move panel", "Переместить панель", "הזזת הלוח"))}
         hint={tr(L("Drag this handle or use arrow keys (Shift: larger step)", "Потяните за ручку или используйте стрелки (Shift: крупный шаг)", "גררו בידית או השתמשו בחצים (Shift: צעד גדול)"))} />
-      {!placement && <label htmlFor={id} style={{ cursor: "inherit" }}>{tr(L("Component version", "Версия компонента", "גרסת רכיב"))}: {componentId}</label>}
+      <button type="button" className="version-tools-toggle focus-ring" aria-expanded={expanded}
+        aria-label={expanded ? tr(L('Collapse panel', 'Свернуть панель', 'צמצום הלוח')) : tr(L('Expand panel', 'Развернуть панель', 'הרחבת הלוח'))}
+        title={expanded ? tr(L('Collapse panel', 'Свернуть панель', 'צמצום הלוח')) : tr(L('Expand panel', 'Развернуть панель', 'הרחבת הלוח'))}
+        onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}</button>
+      <div className="version-tools-content" hidden={!expanded}>
+      <button type="button" className="version-tools-help-toggle focus-ring" aria-pressed={helpEnabled}
+        aria-label={helpEnabled ? tr(L('Disable tooltips', 'Отключить подсказки', 'כיבוי הסברים')) : tr(L('Enable tooltips', 'Включить подсказки', 'הפעלת הסברים'))}
+        data-help-title={helpEnabled ? tr(L('Disable tooltips', 'Отключить подсказки', 'כיבוי הסברים')) : tr(L('Enable tooltips', 'Включить подсказки', 'הפעלת הסברים'))}
+        onClick={() => { setHelpEnabled(value => !value); setHelp(null); }}><CircleHelp size={18} aria-hidden="true" />{!helpEnabled && <span className="version-tools-help-slash" aria-hidden="true" />}</button>
+      {!placement && <label htmlFor={id} className="version-tools-label">{tr(L("Component version", "Версия компонента", "גרסת רכיב"))}: {componentId}</label>}
       {Object.values(componentIdentities).some(identity => identity.id === componentId) &&
         <ComponentNameEditor key={componentId} componentId={componentId}
           versions={JSON.parse(snapshot).defaults}
@@ -124,6 +195,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
         onSaved={() => { setComponentVersion(scope, null); onClose?.(); }} /> : <>
       <select
         id={id}
+        title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))}
         value={selected}
         disabled={saving}
         onChange={(event) => {
@@ -145,10 +217,11 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
         disabled={saving || saveAccepted || !differsFromDefault}
         aria-busy={saving || saveAccepted}
         aria-label={`${tr(L("Confirm version", "Подтвердить версию", "אישור גרסה"))}: ${componentId}`}
+        title={tr(L("Confirm version", "Подтвердить версию", "אישור גרסה"))}
         onClick={confirmVersion}
       >
         <Check size={16} className="version-confirm-check" aria-hidden="true" />
-        <span>{tr(L("Confirm", "Подтвердить", "אישור"))}</span>
+        <span className="version-tools-label">{tr(L("Confirm", "Подтвердить", "אישור"))}</span>
         <span className="version-confirm-loader" aria-hidden="true">
           <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />
         </span>
@@ -161,10 +234,13 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       {placement && <PagePlacementActions placement={placement} />}
       <LinkAreasPanel disabled={replacementPending} />
       <SceneGenerationButton key={`${componentId}/${agentVersion}`} componentId={componentId} version={agentVersion} disabled={replacementPending} owner={placement ? { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? '' } : undefined} />
-      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} disabled={replacementPending} title={replacementPending ? tr(L("Confirm the component replacement first", "Сначала подтвердите замену компонента", "יש לאשר קודם את החלפת הרכיב")) : undefined} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: agentVersion, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
+      <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} disabled={replacementPending} title={replacementPending ? tr(L("Confirm the component replacement first", "Сначала подтвердите замену компонента", "יש לאשר קודם את החלפת הרכיב")) : tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: agentVersion, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>
       {onClose && <button type="button" className="focus-ring version-control-close"
         aria-label={`${tr(L("Close version selection", "Закрыть выбор версии", "סגירת בחירת גרסה"))}: ${componentId}`}
+        title={tr(L("Close version selection", "Закрыть выбор версии", "סגירת בחירת גרסה"))}
         onClick={onClose}><X size={18} aria-hidden="true" /></button>}
+      </div>
     </div>
-  );
+    {help && createPortal(<div id={helpId} role="tooltip" className="version-tools-tooltip" data-editor-tools style={{ left: help.left, top: help.top }}>{help.text}</div>, document.body)}
+  </>);
 }

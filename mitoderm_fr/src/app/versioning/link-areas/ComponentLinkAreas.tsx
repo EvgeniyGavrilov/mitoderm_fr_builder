@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { MousePointer2 } from 'lucide-react';
 import { L, useOptionalLang } from '@i18n/i18n';
 import { isLayer } from './document';
 import { LinkAreaFields } from './LinkAreas';
@@ -31,7 +32,7 @@ function Panel({ controller: c, disabled }: { controller: LayerController; disab
   const viewport = c.viewport ?? (window.innerWidth < 768 ? 'mobile' : 'desktop');
   return <>
 
-    <button type="button" data-editor-tools aria-expanded={expanded} disabled={disabled} onClick={() => setExpanded(value => !value)}>{tr(L('Area settings', 'Настроить области', 'הגדרות אזורים'))}</button>
+    <button type="button" data-editor-tools aria-expanded={expanded} disabled={disabled} aria-label={tr(L('Area settings', 'Настроить области', 'הגדרות אזורים'))} title={tr(L('Area settings', 'Настроить области', 'הגדרות אזורים'))} onClick={() => setExpanded(value => !value)}><MousePointer2 size={18} aria-hidden="true" /></button>
     {expanded && createPortal(<LinkAreasDialog label={enabledLabel} owner={c.owner} onClose={() => setExpanded(false)}>
       <p>{tr(L('Applies to every placement of this component version.', 'Для всех размещений этой версии компонента.', 'חל על כל המופעים של גרסת רכיב זו.'))}</p>
       <fieldset disabled={locked} className="link-areas-controls">

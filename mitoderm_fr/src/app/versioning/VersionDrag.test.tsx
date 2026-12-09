@@ -90,6 +90,17 @@ it("clears focus only when leaving the panel and preserves the selected version"
   expect(select).toHaveValue("v3");
 });
 
+it('keeps keyboard focus on the drag handle when movement leaves the pointer behind', () => {
+  const { row, handle } = setup();
+  handle.focus();
+  fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true });
+  expect(row.style.transform).toBe('translate(50px, 0px)');
+  fireEvent.pointerLeave(row);
+  expect(handle).toHaveFocus();
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight', shiftKey: true });
+  expect(row.style.transform).toBe('translate(100px, 0px)');
+});
+
 it("clamps dragging to the component overlay rather than the viewport", () => {
   const { row, handle } = setup();
   const overlay = document.createElement("div");
@@ -99,9 +110,61 @@ it("clamps dragging to the component overlay rather than the viewport", () => {
   vi.spyOn(overlay, "getBoundingClientRect").mockReturnValue({
     left: 80, top: 80, right: 500, bottom: 300, width: 420, height: 220, x: 80, y: 80, toJSON() {},
   });
+  vi.spyOn(handle, "getBoundingClientRect").mockReturnValue({ left: 100, top: 100, width: 300, height: 60, right: 400, bottom: 160, x: 100, y: 100, toJSON() {} });
   fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: -1000, clientY: -1000 });
   expect(row.style.transform).toBe("translate(-20px, -20px)");
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: 2000, clientY: 2000 });
   expect(row.style.transform).toBe("translate(100px, 140px)");
+});
+
+it("collapses the toolbar while keeping the drag handle and restores its controls", () => {
+  const { handle } = setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse panel' }));
+  expect(screen.getByRole('button', { name: 'Move panel' })).toBe(handle);
+  expect(screen.queryByRole('combobox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+  expect(screen.getByRole('combobox')).toBeInTheDocument();
+});
+
+it('shows help only over the question mark and allows turning it off and back on', () => {
+  const { handle } = setup();
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 100, right: 140, bottom: 132, width: 40, height: 32, x: 100, y: 100, toJSON() {} });
+  const nearBadge = createEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 130, clientY: 105, bubbles: true, cancelable: true });
+  fireEvent(handle, nearBadge);
+  expect(handle.setPointerCapture).toHaveBeenCalledWith(1);
+  fireEvent.pointerUp(handle, { pointerId: 1 });
+  vi.mocked(handle.setPointerCapture).mockClear();
+  fireEvent.pointerMove(handle, { clientX: 110, clientY: 120 });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  fireEvent.pointerMove(handle, { clientX: 138, clientY: 101 });
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Drag this handle');
+  expect(handle.setPointerCapture).not.toHaveBeenCalled();
+  fireEvent.pointerMove(handle, { clientX: 110, clientY: 120 });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Disable tooltips' }));
+  fireEvent.pointerMove(handle, { clientX: 138, clientY: 101 });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Enable tooltips' }));
+  fireEvent.pointerMove(handle, { clientX: 138, clientY: 101 });
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Drag this handle');
+  const toggle = screen.getByRole('button', { name: 'Disable tooltips' });
+  vi.spyOn(toggle, 'getBoundingClientRect').mockReturnValue({ left: 200, top: 100, right: 232, bottom: 132, width: 32, height: 32, x: 200, y: 100, toJSON() {} });
+  fireEvent.pointerMove(toggle, { clientX: 230, clientY: 102 });
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Hide the question marks');
+  fireEvent.keyDown(handle, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});
+
+it("allows a large panel to extend beyond a small component while keeping its handle inside", () => {
+  const { row, handle } = setup();
+  const overlay = document.createElement('div');
+  overlay.className = 'version-control-overlay';
+  row.parentElement!.insertBefore(overlay, row);
+  overlay.appendChild(row);
+  vi.spyOn(overlay, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 100, right: 200, bottom: 160, width: 100, height: 60, x: 100, y: 100, toJSON() {} });
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({ left: 110, top: 110, right: 140, bottom: 140, width: 30, height: 30, x: 110, y: 110, toJSON() {} });
+  fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 120, clientY: 120 });
+  fireEvent.pointerMove(handle, { pointerId: 1, clientX: 1000, clientY: 1000 });
+  expect(row.style.transform).toBe('translate(60px, 20px)');
 });

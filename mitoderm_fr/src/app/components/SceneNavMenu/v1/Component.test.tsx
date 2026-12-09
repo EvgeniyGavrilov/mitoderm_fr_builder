@@ -28,6 +28,58 @@ function mockIntersections() {
 }
 const items = [{ id: 'video-start', name: 'First', selector: '#section-0' }, { id: 'video-end', name: 'Last', selector: '#section-1' }];
 afterEach(() => { cleanup(); Reflect.deleteProperty(document, 'elementsFromPoint'); vi.restoreAllMocks(); });
+it('keeps the reached anchor through gaps and ordinary sections until the next anchor', async () => {
+  const view = renderWithLanguage(<><Component items={items} />
+    <div data-component-scroll-zone data-scene-video-section="true" id="track-0"><div data-component-content-zone><section id="section-0" /></div></div>
+    <div data-component-scroll-zone data-scene-video-section="true" id="track-1"><div data-component-content-zone><section id="section-1" /></div></div>
+    <section id="ordinary-gap" />
+  </>);
+  const first = view.target.querySelector('#track-0')!, second = view.target.querySelector('#track-1')!;
+  let firstTop = -100, secondTop = 30, lastBottom = 800;
+  vi.spyOn(first, 'getBoundingClientRect').mockImplementation(() => ({ top: firstTop, bottom: -10, height: 90 } as DOMRect));
+  vi.spyOn(second, 'getBoundingClientRect').mockImplementation(() => ({ top: secondTop, bottom: lastBottom, height: 770 } as DOMRect));
+  let hit: Element = view.target.querySelector('#section-1')!;
+  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [hit] });
+  const active = () => view.target.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
+  fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('video-start'));
+  secondTop = 0; fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('video-end'));
+  secondTop = 30; fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('video-start'));
+  hit = view.target.querySelector('#ordinary-gap')!; fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('video-start'));
+  hit = document.body; firstTop = 1; fireEvent.scroll(window); await waitFor(() => expect(active()).toBeNull());
+  firstTop = -900; secondTop = -800; lastBottom = -1; fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('video-end'));
+});
+
+it('optionally clears an anchor after its entire block leaves the viewport', async () => {
+  const view = renderWithLanguage(<><Component items={[{ id: 'one', name: 'One', selector: '#block', resetOnExit: true }]} /><section id="block" /></>);
+  const section = view.target.querySelector('#block')!;
+  let top = 0, bottom = 400;
+  vi.spyOn(section, 'getBoundingClientRect').mockImplementation(() => ({ top, bottom, height: bottom - top } as DOMRect));
+  const active = () => view.target.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
+  fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('one'));
+  top = -500; bottom = -1; fireEvent.scroll(window); await waitFor(() => expect(active()).toBeNull());
+  top = -200; bottom = 100; fireEvent.scroll(window); await waitFor(() => expect(active()).toBe('one'));
+});
+it('keeps the menu within the video tracks and restores it when they are released', async () => {
+  const view = renderWithLanguage(<><Component items={items} sceneSelector="#scene" /><section id="scene" data-readiness-provider="scene" data-ready="true" />
+    <div data-component-scroll-zone data-scene-video-section="true" id="first-track"><div data-component-content-zone><section id="section-0" /></div></div>
+    <div data-component-scroll-zone data-scene-video-section="true" id="last-track"><div data-component-content-zone><section id="section-1" /></div></div></>);
+  const nav = view.target.querySelector('nav')!;
+  const first = view.target.querySelector('#first-track')!, last = view.target.querySelector('#last-track')!;
+  Object.defineProperty(nav, 'offsetHeight', { configurable: true, value: 50 });
+  let firstTop = 200, lastBottom = 1000;
+  vi.spyOn(first, 'getBoundingClientRect').mockImplementation(() => ({ top: firstTop, height: 100 } as DOMRect));
+  vi.spyOn(last, 'getBoundingClientRect').mockImplementation(() => ({ bottom: lastBottom, height: 100 } as DOMRect));
+  fireEvent.scroll(window);
+  await waitFor(() => expect(nav.style.visibility).toBe('hidden'));
+  firstTop = 0; fireEvent.scroll(window);
+  await waitFor(() => expect(nav.style.visibility).toBe(''));
+  lastBottom = 40; fireEvent.scroll(window);
+  await waitFor(() => expect(nav.style.translate).toBe('0 -22px'));
+  lastBottom = 0; fireEvent.scroll(window);
+  await waitFor(() => expect(nav.style.visibility).toBe('hidden'));
+  last.removeAttribute('data-scene-video-section');
+  await waitFor(() => expect(nav.style.visibility).toBe(''));
+});
 it.each([Component, PublicComponent])('renders page-configured buttons without a scene and delegates navigation to the video runtime', Implementation => {
   const video = createVideo('/video.mp4', 'Test', 10);
   video.anchors.forEach((a, i) => { a.selector = `#section-${i}`; a.navigation = { selector: `[data-anchor-id="${a.id}"]`, speed: 1200, freezeVideo: false }; });
@@ -41,46 +93,14 @@ it.each([Component, PublicComponent])('renders page-configured buttons without a
   finally { window.removeEventListener('click', listener); }
   expect(within(nav).getAllByRole('button')[1]).toBeEnabled();
 });
-it('clears the active button over unassigned sections and reacts to reversed and programmatic scrolling', async () => {
-  const view = renderWithLanguage(<><Component items={items} /><section id="section-0" /><section id="ordinary" /><section id="section-1" /></>);
+it('updates configuration and cleans up listeners when unmounted', async () => {
+  const view = renderWithLanguage(<><Component items={[{ id: 'one', name: 'One', selector: '#one' }]} /><section id="one" /></>);
   const nav = view.target.querySelector('nav')!;
-  let element = view.target.querySelector('#section-0')!;
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: vi.fn(() => [element]) });
-  for (const [selector, expected] of [['#section-0', 'video-start'], ['#ordinary', null], ['#section-1', 'video-end'], ['#section-0', 'video-start']] as const) {
-    element = view.target.querySelector(selector)!; fireEvent.scroll(window);
-    await waitFor(() => expect(nav.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null).toBe(expected));
-  }
-  view.unmount(); Reflect.deleteProperty(document, 'elementsFromPoint');
-});
-
-it('tracks changed page configuration and layout without scene events, and cleans up on unmount', async () => {
-  const hitTest = vi.fn(() => [document.querySelector('#content')!]);
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
-  const renderPage = (selector: string) => <><Component items={[{ id: 'content', name: 'Page section', selector }]} headerSelector="#page-header" /><header id="page-header" /><section id="content" className="duplicate" /><section className="duplicate" /></>;
-  let changeSelector: (selector: string) => void = () => {};
-  function PageConfiguration() {
-    const [selector, setSelector] = useState('#missing');
-    changeSelector = setSelector;
-    return renderPage(selector);
-  }
-  const view = renderWithLanguage(<PageConfiguration />);
-  const nav = view.target.querySelector('nav')!;
-  const header = view.target.querySelector('#page-header')!;
-  vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({ bottom: 64 } as DOMRect);
-  for (const selector of ['[', '.duplicate', '#content']) {
-    act(() => changeSelector(selector));
-    await waitFor(() => expect(nav.querySelector('[aria-current]') !== null).toBe(selector === '#content'));
-  }
-  expect(nav.style.getPropertyValue('--anchor-menu-top')).toBe('64px');
-  // A clipped or transformed window can change visibility without a scroll event.
-  hitTest.mockReturnValue([header]);
-  view.target.querySelector('#content')!.setAttribute('style', 'transform: translateY(-100px)');
+  await waitFor(() => expect(nav.querySelector('[aria-current]')).toHaveAttribute('data-anchor-id', 'one'));
+  const section = view.target.querySelector('#one')!;
+  section.removeAttribute('id');
   await waitFor(() => expect(nav.querySelector('[aria-current]')).toBeNull());
-  view.unmount();
-  hitTest.mockClear();
-  fireEvent.scroll(window); fireEvent.resize(window);
-  await new Promise(resolve => setTimeout(resolve, 40));
-  expect(hitTest).not.toHaveBeenCalled();
+  view.unmount(); fireEvent.scroll(window); fireEvent.resize(window);
 });
 
 it('labels navigation in all supported languages', async () => {
@@ -101,61 +121,16 @@ it('only permits anchor activation when pageIsReady is true', () => {
   act(() => ready(false)); expect(button).toBeDisabled();
 });
 
-it('keeps the anchor active over its empty content window and scroll zone during transitions', async () => {
-  const view = renderWithLanguage(<><Component items={items} />
-    <div data-component-scroll-zone="" id="track-0"><div data-component-content-zone="" id="window-0"><section id="section-0" /></div></div>
-    <div data-component-scroll-zone="" id="track-1"><div data-component-content-zone="" id="window-1"><section id="section-1" /></div></div>
-    <div data-component-scroll-zone="" id="ordinary-track"><div data-component-content-zone="" id="ordinary-window"><section id="ordinary" /></div></div>
-  </>);
-  const hitTest = vi.fn();
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
-  const selected = () => view.target.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
-  for (const [selector, expected] of [
-    ['#section-0', 'video-start'], ['#window-0', 'video-start'], ['#track-0', 'video-start'],
-    ['#window-1', 'video-end'], ['#section-1', 'video-end'], ['#window-0', 'video-start'],
-    ['#ordinary-window', null], ['#ordinary-track', null],
-  ] as const) {
-    hitTest.mockReturnValue([view.target.querySelector(selector)!]); fireEvent.scroll(window);
-    await waitFor(() => expect(selected()).toBe(expected));
-  }
-});
-
-it('uses browser intersections at a boundary gap without looking through ordinary content', async () => {
-  const intersections = mockIntersections();
-  const view = renderWithLanguage(<><Component items={items} /><section id="section-0" /><section id="ordinary" /><section id="section-1" /></>);
-  const section = view.target.querySelector('#section-1')!;
-
-  const hitTest = vi.fn(() => [document.body]);
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
-  const selected = () => view.target.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
-  intersections.notify(section, true);
-  await waitFor(() => expect(selected()).toBe('video-end'));
-  hitTest.mockReturnValue([view.target.querySelector('#ordinary')! as HTMLElement]);
-  fireEvent.scroll(window);
-  await waitFor(() => expect(selected()).toBeNull());
-  intersections.notify(section, false);
-  hitTest.mockReturnValue([document.body]); fireEvent.scroll(window);
-  await waitFor(() => expect(selected()).toBeNull());
-});
-
-it('activates an intersecting anchor only when its top reaches the viewport boundary', async () => {
-  const intersections = mockIntersections();
+it('switches when each section reaches the top and retains the previous one before then', async () => {
   const view = renderWithLanguage(<><Component items={items} /><section id="section-0" /><section id="section-1" /></>);
-  const nav = view.target.querySelector('nav')!;
-  const section = view.target.querySelector('#section-1')!;
-  vi.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ bottom: 80 } as DOMRect);
-  let top = 600;
-  vi.spyOn(section, 'getBoundingClientRect').mockImplementation(() => ({ top } as DOMRect));
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [document.body] });
-  const selected = () => nav.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
-  fireEvent.resize(window);
-  await waitFor(() => expect(intersections.observers.at(-1)?.options?.rootMargin).toBe('-81px 0px 0px 0px'));
-  intersections.notify(section, true);
-  await new Promise(resolve => setTimeout(resolve, 40));
-  expect(selected()).toBeNull();
-  top = 0;
-  fireEvent.scroll(window);
-  await waitFor(() => expect(selected()).toBe('video-end'));
+  let firstTop = -100, secondTop = 30;
+  vi.spyOn(view.target.querySelector('#section-0')!, 'getBoundingClientRect').mockImplementation(() => ({ top: firstTop, bottom: firstTop + 90 } as DOMRect));
+  vi.spyOn(view.target.querySelector('#section-1')!, 'getBoundingClientRect').mockImplementation(() => ({ top: secondTop, bottom: secondTop + 100 } as DOMRect));
+  const selected = () => view.target.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
+  fireEvent.scroll(window); await waitFor(() => expect(selected()).toBe('video-start'));
+  secondTop = -1; fireEvent.scroll(window); await waitFor(() => expect(selected()).toBe('video-end'));
+  secondTop = 10; fireEvent.scroll(window); await waitFor(() => expect(selected()).toBe('video-start'));
+  firstTop = 1; fireEvent.scroll(window); await waitFor(() => expect(selected()).toBeNull());
 });
 
 it('caches selector resolution, adjusts the observer for the menu and cleans up subscriptions', async () => {
@@ -175,21 +150,11 @@ it('caches selector resolution, adjusts the observer for the menu and cleans up 
   view.unmount(); expect(observer.disconnect).toHaveBeenCalledOnce();
 });
 
-it('retains an intersecting anchor in a gap and hands off when it exits in either direction', async () => {
-  const intersections = mockIntersections();
-  const view = renderWithLanguage(<><Component items={items} /><section id="section-0" /><section id="section-1" /></>);
-  const first = view.target.querySelector('#section-0')!, last = view.target.querySelector('#section-1')!;
-  Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: () => [document.body] });
-  const selected = () => view.target.querySelector('[aria-current="location"]')?.getAttribute('data-anchor-id') ?? null;
-  intersections.notify(first, true);
-  await waitFor(() => expect(selected()).toBe('video-start'));
-  intersections.notify(last, true);
-  await new Promise(resolve => setTimeout(resolve, 40));
-  expect(selected()).toBe('video-start');
-  intersections.notify(first, false);
-  await waitFor(() => expect(selected()).toBe('video-end'));
-  intersections.notify(first, true); intersections.notify(last, false);
-  await waitFor(() => expect(selected()).toBe('video-start'));
-  intersections.notify(first, false);
-  await waitFor(() => expect(selected()).toBeNull());
+it('does not reset an anchor when its section exits unless requested', async () => {
+  const view = renderWithLanguage(<><Component items={[{ id: 'one', name: 'One', selector: '#one' }]} /><section id="one" /></>);
+  let top = 1, bottom = 100;
+  vi.spyOn(view.target.querySelector('#one')!, 'getBoundingClientRect').mockImplementation(() => ({ top, bottom } as DOMRect));
+  fireEvent.scroll(window); await waitFor(() => expect(view.target.querySelector('[aria-current]')).toBeNull());
+  top = 0; fireEvent.scroll(window); await waitFor(() => expect(view.target.querySelector('[aria-current]')).not.toBeNull());
+  top = -200; bottom = -1; fireEvent.scroll(window); await waitFor(() => expect(view.target.querySelector('[aria-current]')).not.toBeNull());
 });

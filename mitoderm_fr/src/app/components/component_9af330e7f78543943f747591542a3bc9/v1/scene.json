@@ -14,29 +14,104 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-4f50b857-12ac-4f1a-93b1-f78f1594d672\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-2oj8hv53jkgc2\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-482a1c7b-60d6-462f-a4f1-eeabb58998ee",
+        "name": "Scene 2",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-073a8696-bdb6-47f3-947f-7fda5c5abdab\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-1qdqi8p20161q\"]",
+        "time": 4.5
+      },
+      {
+        "hold": 0,
+        "id": "video-cb251a39-2a41-4fbd-bf2b-a8e19ec3ddec",
+        "name": "Scene 3",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-b7536f68-2936-404c-aa86-d3192d3047f0\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-rs7vv0axwbw2\"]",
+        "time": 9.5
+      },
+      {
+        "hold": 0,
+        "id": "video-608ce78f-f02f-4a9c-a7e4-992f74150896",
+        "name": "Scene 4",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-f9f65f74-4ddf-47c2-bf18-c8bf4edb6637\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-3g56czegzkqd2\"]",
+        "time": 14.51
+      },
+      {
+        "hold": 0,
+        "id": "video-8eabf2db-1d80-483b-b98c-cc633c014a0f",
+        "name": "Scene 5",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-86d62c0b-90b5-4575-a4e9-4b1193fd1808\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-10uxuzq28riru\"]",
+        "time": 19.51
+      },
+      {
+        "hold": 0,
+        "id": "video-0ceb5cd0-f500-4e8f-ba34-db9c6b0d2061",
+        "name": "Scene 6",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-655bdefb-d402-47be-b44e-2a5b37e6f835\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-3qnjmf6g165z2\"]",
+        "time": 28
+      },
+      {
+        "hold": 0,
+        "id": "video-604026b7-95da-43ba-8e65-db2ef320512e",
+        "name": "Scene 7",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-0da83dd4-af26-45d4-bdf3-352bb0f2e30f\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-v4b0fkz5safe\"]",
+        "time": 30.76
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 34.25
+        "name": "Scene 8",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-3gma3q99x6tkl\"] [data-scene-key=\"item-12844399-1d50-4085-9a7b-fcbf71c61dea\"]"
+        },
+        "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-2gxhx2vlb4mfa\"]",
+        "time": 35.5
       }
     ],
-    "contentMode": "continuous",
+    "contentMode": "switch",
     "contentSmoothingMs": 160,
-    "duration": 34.25,
+    "duration": 41,
     "enabled": true,
-    "end": 34.25,
+    "end": 41,
     "fit": "cover",
     "name": "exocell_mask.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
     "smoothingMs": 0,
-    "src": "./media/b2a1b518c11ae318087f2688c81e4495c5edc3db5f84b1c2c9f50b27c68d173e.mp4",
+    "src": "./media/e74dbd3eb70a43f071e27e853bee02e38d808f69c6e3236d42cdf5a814bcc6a0.mp4",
     "start": 0,
     "useScrollSpeed": false,
     "version": 1,

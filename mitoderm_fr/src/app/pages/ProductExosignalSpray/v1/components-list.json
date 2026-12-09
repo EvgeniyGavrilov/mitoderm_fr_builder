@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_5ded3f6867512fc3d83f6443d520e576",
     "key": "component_5ded3f6867512fc3d83f6443d520e576",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray1",
+    "key": "ExosignalSpray1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray2",
+    "key": "ExosignalSpray2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray3",
+    "key": "ExosignalSpray3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray4",
+    "key": "ExosignalSpray4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray5",
+    "key": "ExosignalSpray5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray6",
+    "key": "ExosignalSpray6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray7",
+    "key": "ExosignalSpray7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExosignalSpray8",
+    "key": "ExosignalSpray8",
     "label": "Новая секция",
     "props": {}
   },

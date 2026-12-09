@@ -1,12 +1,13 @@
 import { editorFetch } from '@app/auth/api';
 import type { ComponentPlacement } from '../ComponentPlacement';
 
-export type TrackingItem = { id: string; name: string; selector: string; sceneSelector?: string };
+export type TrackingItem = { id: string; name: string; selector: string; sceneSelector?: string; resetOnExit?: boolean };
 export type TrackingUpdate = (items: readonly TrackingItem[]) => TrackingItem[];
 export function isTrackingItems(value: unknown): value is TrackingItem[] {
   return Array.isArray(value) && value.every(item => item &&
     typeof item.id === 'string' && typeof item.name === 'string' && typeof item.selector === 'string' &&
-    (item.sceneSelector === undefined || typeof item.sceneSelector === 'string')) &&
+    (item.sceneSelector === undefined || typeof item.sceneSelector === 'string') &&
+    (item.resetOnExit === undefined || typeof item.resetOnExit === 'boolean')) &&
     new Set(value.map(item => item.id)).size === value.length;
 }
 export class AssignmentError extends Error {

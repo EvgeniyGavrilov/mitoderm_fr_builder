@@ -3,6 +3,7 @@ import { editorFetch } from '../auth/api';
 import { L, useLang } from '@i18n/i18n';
 import type { ComponentPlacement } from './ComponentPlacement';
 import { usePageBlock } from './PageBlock';
+import { Eye, EyeOff, FileMinus2 } from 'lucide-react';
 
 /** Persisted page-slot operations; previews and global component deletion are separate. */
 export function PagePlacementActions({ placement }: { placement: ComponentPlacement }) {
@@ -36,15 +37,17 @@ export function PagePlacementActions({ placement }: { placement: ComponentPlacem
   }
 
   return <div className="page-placement-actions" aria-busy={busy}>
-    <label className="page-placement-visibility">
-      <input type="checkbox" checked={page.hidden} disabled={busy} onChange={event => void save(event.target.checked)} />
-      {tr(L('Hide on page', 'Скрыть на странице', 'הסתרה בדף'))}
-    </label>
+    <button type="button" className="page-placement-visibility focus-ring" disabled={busy} aria-pressed={page.hidden}
+      aria-label={tr(L('Hide on page', 'Скрыть на странице', 'הסתרה בדף'))}
+      title={page.hidden ? tr(L('Show on page', 'Показать на странице', 'הצגה בדף')) : tr(L('Hide on page', 'Скрыть на странице', 'הסתרה בדף'))}
+      onClick={() => void save(!page.hidden)}>
+      {page.hidden ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />}
+    </button>
     {confirm ? <div role="group" aria-label={tr(L('Remove from page confirmation', 'Подтверждение удаления со страницы', 'אישור הסרה מהדף'))}>
       <p>{tr(L('Remove this block from this page? The component and its versions will remain available.', 'Удалить этот блок со страницы? Компонент и его версии останутся доступными.', 'להסיר את הבלוק מהדף הזה? הרכיב והגרסאות שלו יישארו זמינים.'))}</p>
       <button type="button" className="focus-ring" disabled={busy} onClick={() => void save()}>{tr(L('Confirm removal from page', 'Подтвердить удаление со страницы', 'אישור הסרה מהדף'))}</button>
       <button type="button" className="focus-ring" disabled={busy} onClick={() => { setConfirm(false); setError(''); }}>{tr(L('Cancel', 'Отмена', 'ביטול'))}</button>
-    </div> : <button type="button" className="focus-ring" disabled={busy} onClick={() => setConfirm(true)}>{tr(L('Remove from page', 'Удалить со страницы', 'הסרה מהדף'))}</button>}
+    </div> : <button type="button" className="focus-ring" disabled={busy} aria-label={tr(L('Remove from page', 'Удалить со страницы', 'הסרה מהדף'))} title={tr(L('Remove from page', 'Удалить со страницы', 'הסרה מהדף'))} onClick={() => setConfirm(true)}><FileMinus2 size={18} aria-hidden="true" /></button>}
     {error && <p role="alert">{error}</p>}
   </div>;
 }

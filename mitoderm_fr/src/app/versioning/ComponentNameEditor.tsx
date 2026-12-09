@@ -62,7 +62,7 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
         disabled={busy || Boolean(error) || name === componentId} onClick={() => void save()}>
         {busy ? <LoaderCircle size={18} aria-hidden="true" /> : <Save size={18} aria-hidden="true" />}
       </button>
-      <button type="button" className="focus-ring" aria-label="Отменить переименование" disabled={busy} onClick={cancel}>
+      <button type="button" className="focus-ring" aria-label="Отменить переименование" title="Отменить переименование" disabled={busy} onClick={cancel}>
         <X size={18} aria-hidden="true" />
       </button>
     </div>

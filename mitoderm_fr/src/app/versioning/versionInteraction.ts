@@ -5,7 +5,7 @@ import { ACTIVATE_TEXT_EVENT, clearTextSelection } from "./textSelection";
 type Target = {
   start: HTMLElement;
   contains: (node: Node) => boolean;
-  update: (hovered: boolean, selected: boolean) => void;
+  update: (hovered: boolean, selected: boolean, pointer: { x: number; y: number } | null) => void;
   onAccessPending?: (pending: boolean) => void;
   isHiddenPageBlock?: () => boolean;
 };
@@ -29,7 +29,7 @@ function describeNode(node: EventTarget | null) {
 function notify() {
   // A pinned selection owns the outline. Ctrl+E can still switch to the hovered
   // target, but Ctrl alone must not draw a second component outline.
-  targets.forEach((target) => target.update(selected === null && target === hovered, target === selected));
+  targets.forEach((target) => target.update(selected === null && target === hovered, target === selected, selected === null && target === hovered ? pointerPosition : null));
 }
 function find(node: Node | null) {
   if (!node || (node instanceof Element && node.closest(".version-tools-row, [data-editor-tools]"))) return null;

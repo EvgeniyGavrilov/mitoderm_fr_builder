@@ -56,6 +56,21 @@ it('edits inline without VersionControl, isolates instances and drops stale over
   expect(document.querySelector('.version-tools-row')).toBeNull();
 });
 
+it('adds the first item to an empty v1 placement', async () => {
+  const placement = { sourceFile: 'src/app/pages/Test/v1/components-list.json', blockKey: 'menu', componentId: 'SceneNavMenu', version: 'v1' };
+  vi.mocked(editorFetch).mockImplementation(async (_url, options) => {
+    const body = JSON.parse(String(options?.body));
+    expect(body).toMatchObject({ operation: 'add', placement: { expectedVersion: 'v1' }, name: 'First' });
+    return Response.json({ ...placement, operation: 'add', itemId: body.itemId, name: body.name, selector: '' });
+  });
+  renderWithLanguage(<SceneNavMenu __placement={placement} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add menu item' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'New item name' }), { target: { value: 'First' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Create item' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'First' })).toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'Menu item settings: First' })).toBeVisible();
+});
+
 it.each(['public', 'signed-out'])('hides all inline menu editing in %s mode', mode => {
   vi.stubEnv('MODE', mode === 'public' ? 'production' : 'versions');
   vi.mocked(isEditorAuthenticated).mockReturnValue(mode !== 'signed-out');

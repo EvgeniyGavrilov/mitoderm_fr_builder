@@ -88,6 +88,10 @@ export function discoverTargets(): AnchorTarget[] {
 }
 export function targetAt(element: Element, mode: PickMode): AnchorTarget | undefined {
   if (element.closest(EDITOR_SELECTOR)) return;
+  if ((mode === 'auto' || mode === 'component') && element.matches('[data-component-scroll-zone], [data-component-content-zone]')) {
+    const roots = componentLayoutRoots(element).filter(root => root.hasAttribute('data-scene-node') && isPageElement(root));
+    if (roots.length === 1) return describeTarget(roots[0]);
+  }
   if (mode === 'action') {
     const node = element.closest('button,a,[role="button"],[data-scene-action]');
     return node ? describeTarget(node) : undefined;
@@ -96,3 +100,4 @@ export function targetAt(element: Element, mode: PickMode): AnchorTarget | undef
   const node = element.closest(selector);
   return node ? describeTarget(node) : undefined;
 }
+import { componentLayoutRoots } from '@app/component-layout/ComponentLayout';

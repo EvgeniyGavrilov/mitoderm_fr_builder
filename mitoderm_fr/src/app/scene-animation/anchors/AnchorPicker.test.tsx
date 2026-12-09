@@ -26,6 +26,20 @@ it('highlights a page item and selects it without activating its link', () => {
   expect(choose).toHaveBeenCalledWith(expect.objectContaining({ element: link }));
   expect(navigate).not.toHaveBeenCalled();
 });
+
+it('highlights and selects a component when pointing at an empty video content window', () => {
+  const choose = vi.fn();
+  render(<><div data-component-scroll-zone="" data-scene-video-section="true"><div data-component-content-zone="" data-scene-video-window="" data-testid="window"><section data-scene-node="frame" id="frame">Frame</section></div></div><AnchorPicker initialMode="component" onChoose={choose} onCancel={vi.fn()} /></>);
+  const windowNode = screen.getByTestId('window');
+  const section = document.getElementById('frame')!;
+  vi.spyOn(section, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 500));
+  vi.spyOn(windowNode, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 700));
+  fireEvent.pointerMove(windowNode);
+  expect(screen.getByRole('status')).toHaveTextContent('Frame');
+  expect(document.querySelector('.scene-anchor-highlight')).toBeInTheDocument();
+  fireEvent.click(windowNode);
+  expect(choose).toHaveBeenCalledWith(expect.objectContaining({ element: section }));
+});
 it('cancels with Escape, ignores its own controls and removes all click interception on unmount', () => {
   const choose = vi.fn(), cancel = vi.fn();
   const page = document.createElement('button'), click = vi.fn(); page.addEventListener('click', click); document.body.append(page);

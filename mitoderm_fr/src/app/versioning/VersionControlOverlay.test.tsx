@@ -17,6 +17,23 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+it('shows the hovered component name beside the pointer only while Control is held', () => {
+  render(<VersionControlOverlay version="ExotechGel4/v1" control={<div />}><section>Component content</section></VersionControlOverlay>);
+  const target = screen.getByText('Component content');
+  const move = (x: number, y: number, ctrlKey: boolean) => {
+    const event = new Event('pointermove', { bubbles: true });
+    Object.assign(event, { clientX: x, clientY: y, ctrlKey });
+    fireEvent(target, event);
+  };
+  move(40, 70, true);
+  const label = screen.getByText('ExotechGel4');
+  expect(label).toHaveStyle({ left: '40px', top: '70px', pointerEvents: 'none' });
+  move(120, 160, true);
+  expect(label).toHaveStyle({ left: '120px', top: '160px' });
+  move(120, 160, false);
+  expect(screen.queryByText('ExotechGel4')).toBeNull();
+});
+
 it('retains the hover target when an input loses focus inside the page', () => {
   render(<><input aria-label="Other field" /><VersionControlOverlay control={<select aria-label="Version" />}><section>Hover target</section></VersionControlOverlay></>);
   fireEvent.pointerMove(screen.getByText('Hover target'), { ctrlKey: true });
@@ -182,7 +199,7 @@ it("keeps the same tools DOM mounted and remeasures synchronously when the versi
   expect(row).toBeInTheDocument();
 });
 
-it.each(["ltr", "rtl"])("centres the complete padded tools box inside the component in %s", (direction) => {
+it.each(["ltr", "rtl"])("anchors the toolbar at the component edge in %s", (direction) => {
   const style = document.createElement("style");
   style.textContent = styles;
   document.head.appendChild(style);
@@ -199,8 +216,8 @@ it.each(["ltr", "rtl"])("centres the complete padded tools box inside the compon
     expect(computed.boxSizing).toBe("border-box");
     expect(computed.translate).toBe("none");
     const anchor = getComputedStyle(screen.getByText("Tools").parentElement!);
-    expect(anchor.justifyContent).toBe("center");
-    expect(anchor.alignItems).toBe("center");
+    expect(anchor.justifyContent).toBe("flex-start");
+    expect(anchor.alignItems).toBe("flex-start");
   } finally {
     view.unmount();
     style.remove();

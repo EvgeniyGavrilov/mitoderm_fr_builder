@@ -1,0 +1,20 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { LanguageProvider } from '@i18n/i18n';
+import { Component } from './Component';
+vi.mock('@app/versioning/EditableText', () => ({ EditableText: ({ as: Tag, translationKey, suffix, ...props }: any) => <Tag {...props}>{translationKey}{suffix}</Tag> }));
+afterEach(cleanup);
+it('renders frame 1 with its content and neutral component zones', () => {
+  const view = render(<LanguageProvider><Component id="frame-1" /></LanguageProvider>);
+  expect(view.container.querySelector('section')).toHaveAttribute('id', 'frame-1');
+  expect(screen.getByText('01 / 08')).toBeInTheDocument();
+  expect(screen.getByText('EXOCELL MASK')).toHaveAttribute('dir', 'ltr');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ExocellMask1.title');
+  expect(screen.getByText('ExocellMask1.subtitle')).toBeInTheDocument();
+  expect(view.container.querySelector<HTMLElement>('[data-component-scroll-zone]')!.style.height).toBe('');
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/#contact');
+  const scroll = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+  fireEvent.click(screen.getByRole('button'));
+  expect(scroll).toHaveBeenCalledWith({ top: window.innerHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  scroll.mockRestore();
+});

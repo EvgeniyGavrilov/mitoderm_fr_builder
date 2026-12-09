@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 
-export interface AnchorMenuItem { id: string; name: string; selector: string; sceneSelector?: string }
+export interface AnchorMenuItem { id: string; name: string; selector: string; sceneSelector?: string; resetOnExit?: boolean }
 const EDITOR_SELECTOR = '[data-editor-tools], .scene-editor, .version-control-overlay, [data-component-builder]';
 function uniqueTarget(selector: string): Element | undefined {
   try {

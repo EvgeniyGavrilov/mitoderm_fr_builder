@@ -14,25 +14,100 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-ed4bce31-f6b8-4b0e-9c62-cb6219140751\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-cgdf3546d8i9\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-1babf65d-cdf4-4e3d-ab4d-890e3df1f28b",
+        "name": "Scene 2",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-97b31607-4ba8-4d85-99f4-935ace6f6f79\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-23lp43kq5nos1\"]",
+        "time": 4.3
+      },
+      {
+        "hold": 0,
+        "id": "video-5c299fdc-abf8-498d-83cc-8a153dde4f82",
+        "name": "Scene 3",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-6140568a-ec80-409f-b5d4-7b8b87eaf86f\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-11nb263t6n8lp\"]",
+        "time": 9.5
+      },
+      {
+        "hold": 0,
+        "id": "video-1e608b3b-c3fc-4346-bb21-50d5729890b1",
+        "name": "Scene 4",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-e10104a5-f24f-4f7c-8f3c-78fb221a14ad\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-9sq9hzs63bg5\"]",
+        "time": 14.1
+      },
+      {
+        "hold": 0,
+        "id": "video-177fbbdd-cd4e-40e9-a9d7-6877ca9d79cd",
+        "name": "Scene 5",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-8b4713e7-7dc0-48f7-9dc8-3463fee6f364\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-29nj2a3fi1yap\"]",
+        "time": 19
+      },
+      {
+        "hold": 0,
+        "id": "video-1ac418aa-489d-430e-a456-b78cdff549ff",
+        "name": "Scene 6",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-63829a5b-f817-4ace-95d8-03246a1d297f\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-21nebtwxp6uap\"]",
+        "time": 20.5
+      },
+      {
+        "hold": 0,
+        "id": "video-22d8e115-1d4d-4049-bba4-5842237fcf18",
+        "name": "Scene 7",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-656e2ced-3113-4e6a-b6af-4ac50b0bd09f\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-13sp6uckcx80l\"]",
+        "time": 24.01
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 34.25
+        "name": "Scene 8",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "[data-scene-node~=\"node-1bxzo3i8n3071\"] [data-scene-key=\"item-598bc09b-3dba-45f9-ab92-5119d832e652\"]"
+        },
+        "selector": "[data-scene-node~=\"node-1mwr2fyi9mjb1\"] [data-scene-node~=\"node-24l2g276rxjql\"]",
+        "time": 28.8
       }
     ],
-    "contentMode": "continuous",
+    "contentMode": "switch",
     "contentSmoothingMs": 160,
     "duration": 34.25,
     "enabled": true,
     "end": 34.25,
     "fit": "cover",
     "name": "exotech_gel.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
     "smoothingMs": 0,

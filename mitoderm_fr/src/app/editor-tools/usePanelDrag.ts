@@ -4,14 +4,15 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const directions: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Attach handleProps only to a dedicated handle. Bounds default to the viewport. */
-export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelector?: string) {
+export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelector?: string, boundedElementSelector?: string) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const position = useRef(offset);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ pointerId: number; x: number; y: number; lastX: number; lastY: number; offset: typeof offset; limits: ReturnType<typeof limits> } | null>(null);
   function limits() {
-    const rect = panel.current!.getBoundingClientRect();
     const bounds = boundsSelector ? panel.current!.closest(boundsSelector)?.getBoundingClientRect() : undefined;
+    const boundedElement = bounds && boundedElementSelector ? panel.current!.querySelector(boundedElementSelector) : null;
+    const rect = (boundedElement ?? panel.current!).getBoundingClientRect();
     const left = bounds?.left ?? 0, top = bounds?.top ?? 0;
     return {
       minX: position.current.x + left - rect.left,
@@ -43,8 +44,10 @@ export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelecto
     window.addEventListener('resize', fit);
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit);
     if (panel.current) observer?.observe(panel.current);
+    const boundsElement = boundsSelector && panel.current?.closest(boundsSelector);
+    if (boundsElement) observer?.observe(boundsElement);
     return () => { window.removeEventListener('resize', fit); observer?.disconnect(); };
-  }, [panel, boundsSelector]);
+  }, [panel, boundsSelector, boundedElementSelector]);
   return {
     offset,
     handleProps: {

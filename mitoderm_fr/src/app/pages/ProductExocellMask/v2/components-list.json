@@ -2,6 +2,7 @@
   {
     "componentId": "ExocellMaskMain",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {
@@ -12,6 +13,104 @@
   {
     "componentId": "component_9af330e7f78543943f747591542a3bc9",
     "key": "component_9af330e7f78543943f747591542a3bc9",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SceneNavMenu",
+    "key": "component_9fa47129a0dfb07e93c5cc924e707f36",
+    "label": "Новая секция",
+    "props": {
+      "items": [
+        {
+          "id": "item-4f50b857-12ac-4f1a-93b1-f78f1594d672",
+          "name": "1",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-2oj8hv53jkgc2\"]"
+        },
+        {
+          "id": "item-073a8696-bdb6-47f3-947f-7fda5c5abdab",
+          "name": "2",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-1qdqi8p20161q\"]"
+        },
+        {
+          "id": "item-b7536f68-2936-404c-aa86-d3192d3047f0",
+          "name": "3",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-rs7vv0axwbw2\"]"
+        },
+        {
+          "id": "item-f9f65f74-4ddf-47c2-bf18-c8bf4edb6637",
+          "name": "4",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-3g56czegzkqd2\"]"
+        },
+        {
+          "id": "item-86d62c0b-90b5-4575-a4e9-4b1193fd1808",
+          "name": "5",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-10uxuzq28riru\"]"
+        },
+        {
+          "id": "item-655bdefb-d402-47be-b44e-2a5b37e6f835",
+          "name": "6",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-3qnjmf6g165z2\"]"
+        },
+        {
+          "id": "item-0da83dd4-af26-45d4-bdf3-352bb0f2e30f",
+          "name": "7",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-v4b0fkz5safe\"]"
+        },
+        {
+          "id": "item-12844399-1d50-4085-9a7b-fcbf71c61dea",
+          "name": "8",
+          "selector": "[data-scene-node~=\"node-2ayd1h9oeygpx\"] [data-scene-node~=\"node-2gxhx2vlb4mfa\"]"
+        }
+      ]
+    },
+    "version": "v1"
+  },
+  {
+    "componentId": "ExocellMask1",
+    "key": "ExocellMask1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask2",
+    "key": "ExocellMask2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask3",
+    "key": "ExocellMask3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask4",
+    "key": "ExocellMask4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask5",
+    "key": "ExocellMask5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask6",
+    "key": "ExocellMask6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask7",
+    "key": "ExocellMask7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "ExocellMask8",
+    "key": "ExocellMask8",
     "label": "Новая секция",
     "props": {}
   },
