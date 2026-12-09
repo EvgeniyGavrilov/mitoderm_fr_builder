@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest';
-import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, rightEdgeColumnLayout, toolbarItemWidth, toolbarLayout } from './toolbarLayout';
+import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, rightEdgeColumnLayout, shouldCompactSelector, toolbarItemWidth, toolbarLayout } from './toolbarLayout';
+
+it('compacts the selector before wrapping and restores it when the full row fits', () => {
+  const widths = [32, 128, 32, 32];
+  expect(shouldCompactSelector(widths, 258, 8, 10)).toBe(false);
+  expect(shouldCompactSelector(widths, 257, 8, 10)).toBe(true);
+  expect(shouldCompactSelector(widths, 130, 8, 10)).toBe(true);
+  expect(shouldCompactSelector([], 10, 8, 10)).toBe(false);
+});
 
 it('keeps the handle in the first grid cell while remaining controls move left as space shrinks', () => {
   const bounds = { left: 0, top: 0, right: 500, bottom: 300 };
@@ -55,10 +63,12 @@ it('keeps a safety margin at the one-column boundary so rounding cannot create o
   expect(rightEdgeColumnLayout({ left: 363, right: 395, top: 181, bottom: 213 }, bounds, items, 8, 10).width).toBe(42);
 });
 
-it('keeps wrapping below the handle within the component bounds', () => {
+it('opens upward when wrapped controls no longer fit below the handle', () => {
   const bounds = { left: 100, right: 400, top: 100, bottom: 300 };
-  expect(componentToolbarLayout({ left: 350, right: 382, top: 250, bottom: 282 }, 150, bounds)).toEqual({ width: 55, maxHeight: 55, upwards: false });
+  expect(componentToolbarLayout({ left: 350, right: 382, top: 250, bottom: 282 }, 150, bounds)).toEqual({ width: 55, maxHeight: 187, upwards: true });
   expect(componentToolbarLayout({ left: 105, right: 137, top: 105, bottom: 137 }, 150, bounds)).toEqual({ width: 300, maxHeight: 200, upwards: false });
+  expect(componentToolbarLayout({ left: 300, right: 332, top: 263, bottom: 295 }, 122, bounds)).toEqual({ width: 105, maxHeight: 200, upwards: true });
+  expect(componentToolbarLayout({ left: 300, right: 332, top: 263, bottom: 295 }, 42, bounds).upwards).toBe(false);
 });
 
 it('limits the panel even when the component is smaller than a toolbar control', () => {

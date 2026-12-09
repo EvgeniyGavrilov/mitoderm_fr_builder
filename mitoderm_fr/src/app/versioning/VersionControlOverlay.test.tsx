@@ -237,6 +237,24 @@ it('keeps the handle at the right edge of a wide column instead of recentering i
   anchor.remove(); style.remove();
 });
 
+it('keeps the component selector icon-sized near the right edge even outside grid mode', () => {
+  const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
+  const row = document.createElement('div'); row.className = 'version-tools-row'; row.dataset.nearRight = 'true';
+  row.innerHTML = '<select class="version-tools-component-select"><option>Component</option></select>';
+  document.body.appendChild(row);
+  expect(getComputedStyle(row.querySelector('select')!).width).toBe('32px');
+  row.remove(); style.remove();
+});
+
+it('keeps the component selector icon-sized when the panel grows upward', () => {
+  const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
+  const row = document.createElement('div'); row.className = 'version-tools-row'; row.dataset.growUp = 'true';
+  row.innerHTML = '<select class="version-tools-component-select"><option>Component</option></select>';
+  document.body.appendChild(row);
+  expect(getComputedStyle(row.querySelector('select')!).width).toBe('32px');
+  row.remove(); style.remove();
+});
+
 it('lets page actions participate as separate grid items', () => {
   const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
   const row = document.createElement('div'); row.className = 'version-tools-row'; row.dataset.growColumns = 'true';

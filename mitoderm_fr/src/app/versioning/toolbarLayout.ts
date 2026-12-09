@@ -49,6 +49,11 @@ export function isRightEdgeColumns(distance: number, active: boolean) {
   return distance <= (active ? 64 : 48);
 }
 
+/** Use preferred sizes to decide before layout, avoiding resize feedback. */
+export function shouldCompactSelector(widths: number[], available: number, gap: number, padding: number) {
+  return widths.reduce((sum, width) => sum + width, 0) + Math.max(0, widths.length - 1) * gap + padding > available;
+}
+
 /** Select controls have stable preferred widths independent of their current flex layout. */
 export function toolbarItemWidth(kind: 'component' | 'version' | 'other', measured: number, maxWidth: number, grid = false) {
   return Math.min(kind === 'component' ? (grid ? 32 : 128) : kind === 'version' ? 32 : measured, maxWidth);
@@ -92,9 +97,7 @@ export function componentToolbarLayout(handle: Rect, panelHeight: number, bounds
   const width = side === 'right' ? handle.right - bounds.left + frame : bounds.right - handle.left + frame;
   const below = bounds.bottom - handle.top + frame;
   const above = handle.bottom - bounds.top + frame;
-  // Временно отключено: перенос панели вверх при нехватке места снизу.
-  // const upwards = panelHeight > below && above > below;
-  const upwards = false;
+  const upwards = panelHeight > below && Math.min(bounds.bottom - bounds.top, above) > Math.min(bounds.bottom - bounds.top, below);
   return {
     width: Math.max(1, Math.min(bounds.right - bounds.left, width)),
     maxHeight: Math.max(1, Math.min(bounds.bottom - bounds.top, upwards ? above : below)),

@@ -128,7 +128,10 @@
 }
 .version-tools-row select.version-tools-component-select { width: 128px; }
 .version-tools-row select.version-tools-version-select { width: 32px; padding: 0; }
-.version-tools-row[data-grow-columns="true"] select.version-tools-component-select { width: 32px; padding: 0; }
+.version-tools-row[data-grow-columns="true"] select.version-tools-component-select,
+.version-tools-row[data-near-right="true"] select.version-tools-component-select,
+.version-tools-row[data-compact-selector="true"] select.version-tools-component-select,
+.version-tools-row[data-grow-up="true"] select.version-tools-component-select { width: 32px; padding: 0; }
 .version-tools-row .page-placement-actions { display: contents; }
 .version-tools-row select,
 .version-tools-row button:not(.editor-drag-handle) {

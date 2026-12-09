@@ -16,7 +16,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { L, useLang } from "@i18n/i18n";
 import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 import { createPortal } from 'react-dom';
-import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, toolbarItemWidth } from './toolbarLayout';
+import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, shouldCompactSelector, toolbarItemWidth } from './toolbarLayout';
 
 // Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
 const componentIdentities = import.meta.glob<{ id: string }>("../components/*/identity.json", { eager: true, import: "default" });
@@ -132,7 +132,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   const rowRef = useRef<HTMLDivElement | null>(null);
   const sizeCache = useRef(createToolbarSizeCache());
   const columnsActive = useRef(false);
-  const [layout, setLayout] = useState<{ width: number; compactWidth: number; maxHeight: number; upwards: boolean; columns: boolean; height?: number; rows?: number; anchoredRight: boolean } | null>(null);
+  const [layout, setLayout] = useState<{ width: number; compactWidth: number; maxHeight: number; upwards: boolean; columns: boolean; height?: number; rows?: number; anchoredRight: boolean; nearRight: boolean; compactSelector: boolean } | null>(null);
   useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
@@ -182,19 +182,21 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       const padding = number(style.paddingLeft) + number(style.paddingRight) + number(style.borderLeftWidth) + number(style.borderRightWidth);
       const side = anchor.dataset.side === 'right' ? 'right' : 'left';
       const available = componentToolbarLayout(rect, 0, bounds, side).width;
-      const naturalHeight = sizes.length ? packedToolbarHeight(sizes, available, number(style.columnGap), padding) : row.getBoundingClientRect().height;
+      const nearRight = isRightEdgeColumns(bounds.right - rect.right, columnsActive.current);
+      columnsActive.current = nearRight;
+      const compactSelector = nearRight || shouldCompactSelector(sizes.map(item => item.width), available, number(style.columnGap), padding);
+      const naturalHeight = sizes.length ? packedToolbarHeight(sizes.map(item => ({ ...item, width: toolbarItemWidth(item.kind, item.width, bounds.width, compactSelector) })), available, number(style.columnGap), padding) : row.getBoundingClientRect().height;
       const next = componentToolbarLayout(rect, naturalHeight, bounds, side);
       // Временно отключено: перенос столбцов влево у правого края.
       // const columns = sizes.length > 0 && isRightEdgeColumns(bounds.right - rect.right, columnsActive.current);
       const columns = false;
       const anchoredRight = anchor.dataset.side === 'right';
       // New grid strategy: controls remain fixed-size, with the handle in the first cell.
-      const pinned = sizes.length > 0 && sizes.every(item => item.height <= 33) && isRightEdgeColumns(bounds.right - rect.right, columnsActive.current);
-      columnsActive.current = pinned;
+      const pinned = sizes.length > 0 && sizes.every(item => item.height <= 33) && nearRight;
       const grid = pinned ? pinnedColumnLayout(rect, bounds, sizes.map(item => ({ ...item, width: toolbarItemWidth(item.kind, item.width, bounds.width, true) })), number(style.columnGap), padding) : null;
-      const compactWidth = grid?.width ?? (sizes.length ? compactToolbarWidth(sizes.map(item => item.width), next.width, number(style.columnGap), padding) : next.width);
-      const updated: NonNullable<typeof layout> = grid ? { width: grid.width, compactWidth, maxHeight: grid.height, height: grid.height, rows: grid.rows, upwards: false, columns: true, anchoredRight } : { ...next, compactWidth, columns, anchoredRight };
-      setLayout(current => current?.width === updated.width && current.compactWidth === updated.compactWidth && current.maxHeight === updated.maxHeight && current.upwards === updated.upwards && current.columns === updated.columns && current.height === updated.height && current.rows === updated.rows && current.anchoredRight === updated.anchoredRight ? current : updated);
+      const compactWidth = grid?.width ?? (sizes.length ? compactToolbarWidth(sizes.map(item => toolbarItemWidth(item.kind, item.width, bounds.width, next.upwards || compactSelector)), next.width, number(style.columnGap), padding) : next.width);
+      const updated: NonNullable<typeof layout> = grid ? { width: grid.width, compactWidth, maxHeight: grid.height, height: grid.height, rows: grid.rows, upwards: false, columns: true, anchoredRight, nearRight, compactSelector } : { ...next, compactWidth, columns, anchoredRight, nearRight, compactSelector };
+      setLayout(current => current?.width === updated.width && current.compactWidth === updated.compactWidth && current.maxHeight === updated.maxHeight && current.upwards === updated.upwards && current.columns === updated.columns && current.height === updated.height && current.rows === updated.rows && current.anchoredRight === updated.anchoredRight && current.nearRight === updated.nearRight && current.compactSelector === updated.compactSelector ? current : updated);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
@@ -214,6 +216,8 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       data-help-enabled={helpEnabled}
       data-grow-up={layout?.upwards || undefined}
       data-grow-columns={layout?.columns || undefined}
+      data-near-right={layout?.nearRight || undefined}
+      data-compact-selector={layout?.compactSelector || undefined}
       data-anchor-right={layout?.anchoredRight || undefined}
       style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)`, ...(layout ? { '--version-tools-width': `${layout.width}px`, '--version-tools-compact-width': `${layout.compactWidth}px`, '--version-tools-max-height': `${layout.maxHeight}px`, ...(layout.height ? { '--version-tools-column-height': `${layout.height}px`, '--version-tools-grid-rows': layout.rows } : {}) } : {}) } as CSSProperties}
       onClickCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}

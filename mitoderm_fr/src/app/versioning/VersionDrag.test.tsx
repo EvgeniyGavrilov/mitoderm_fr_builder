@@ -180,3 +180,16 @@ it('uses the fixed-handle grid beside the right edge', () => {
   fireEvent.keyDown(handle, { key: 'ArrowRight' });
   expect(row).toHaveAttribute('data-grow-columns', 'true');
 });
+
+it('marks the right edge for a compact selector even when a tall control prevents grid mode', () => {
+  const { row, handle } = setup();
+  const overlay = document.createElement('div'); overlay.className = 'version-control-overlay';
+  const anchor = document.createElement('div'); anchor.className = 'version-tools-anchor';
+  row.parentElement!.insertBefore(overlay, row); overlay.appendChild(anchor); anchor.appendChild(row);
+  vi.spyOn(overlay, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 1024, bottom: 768, width: 1024, height: 768, x: 0, y: 0, toJSON() {} });
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({ left: 950, top: 100, right: 982, bottom: 140, width: 32, height: 40, x: 950, y: 100, toJSON() {} });
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(row).toHaveAttribute('data-near-right', 'true');
+  expect(row).not.toHaveAttribute('data-grow-columns');
+  expect(row).not.toHaveAttribute('data-grow-up');
+});
