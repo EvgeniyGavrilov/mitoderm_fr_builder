@@ -14,30 +14,75 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-kipyyq3m50ox\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-f3dc4a56-d436-4b11-8b1f-4e23c59c46dc",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-1kz1z0p9z50bp\"]",
+        "time": 4.4
+      },
+      {
+        "hold": 0,
+        "id": "video-086fe31e-a001-4b6b-8023-c5a222de3452",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-z1co4j5rrf5x\"]",
+        "time": 7
+      },
+      {
+        "hold": 0,
+        "id": "video-36862bae-95fc-4c2e-b9b3-684eb5e1a028",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-25i1h1kr5lkah\"]",
+        "time": 17.8
+      },
+      {
+        "hold": 0,
+        "id": "video-ed874b86-e6b2-4dd8-b91c-0d40c57a18e6",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-3u9o4il8ep009\"]",
+        "time": 24.24
+      },
+      {
+        "hold": 0,
+        "id": "video-2bbc22d7-db7d-44dd-9f76-a89aa9ca9a9e",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-my21ya5w0ft1\"]",
+        "time": 34.68
+      },
+      {
+        "hold": 0,
+        "id": "video-9af2ff19-d6ec-4349-af10-5e0e5e300b64",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-8f23m99k39c5\"]",
+        "time": 39.55
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 45.041667
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-3i5rn1shz17of\"] [data-scene-node~=\"node-awfp1zyt3rht\"]",
+        "time": 42
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 45.041667,
     "enabled": true,
     "end": 45.041667,
     "fit": "cover",
     "name": "micro-boost-10.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/30624b68f160acfb22b5c67ea65faa9d0475c715b82238700da9ffe8a6449be1.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

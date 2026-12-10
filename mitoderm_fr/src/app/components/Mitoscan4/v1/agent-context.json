@@ -1,0 +1,7 @@
+{
+  "componentId": "Mitoscan4",
+  "componentPath": "Mitoscan4/v1",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
+  "prompts": [],
+  "version": "v1"
+}

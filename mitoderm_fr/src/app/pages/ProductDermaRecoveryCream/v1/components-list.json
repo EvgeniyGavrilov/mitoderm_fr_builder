@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_21ba89173b4f2b893be612d42a571de0",
     "key": "component_21ba89173b4f2b893be612d42a571de0",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream1",
+    "key": "DermaRecoveryCream1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream2",
+    "key": "DermaRecoveryCream2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream3",
+    "key": "DermaRecoveryCream3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream4",
+    "key": "DermaRecoveryCream4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream5",
+    "key": "DermaRecoveryCream5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream6",
+    "key": "DermaRecoveryCream6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream7",
+    "key": "DermaRecoveryCream7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "DermaRecoveryCream8",
+    "key": "DermaRecoveryCream8",
     "label": "Новая секция",
     "props": {}
   },

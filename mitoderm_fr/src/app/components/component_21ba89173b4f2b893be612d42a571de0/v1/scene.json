@@ -14,30 +14,75 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-2ih65hu9ru61l\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-d2bc4568-9d33-4318-abb8-b1fb60bdcbd0",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-1ld3g4bh6bvzp\"]",
+        "time": 4
+      },
+      {
+        "hold": 0,
+        "id": "video-449ba097-dfb1-4d6b-8409-a53d5a861f63",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-31mx9jsx9sgfp\"]",
+        "time": 7.7
+      },
+      {
+        "hold": 0,
+        "id": "video-ec2db407-d1a3-4516-aa4e-9159a07ef25b",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-3b61u581892a1\"]",
+        "time": 19.2
+      },
+      {
+        "hold": 0,
+        "id": "video-0703fc35-178d-4ba4-a9fd-28207057fef1",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-1q1zegy4kljnt\"]",
+        "time": 25.33
+      },
+      {
+        "hold": 0,
+        "id": "video-d6604a94-8de3-4313-8361-f7af36ac96d0",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-spr1z49uuolp\"]",
+        "time": 28.76
+      },
+      {
+        "hold": 0,
+        "id": "video-6380e457-59da-4dad-8de2-66a16ac974c4",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-2d0xq0yayfol9\"]",
+        "time": 31.6
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 39.166667
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-t93v2pij8flr\"] [data-scene-node~=\"node-k5vy9wz369kp\"]",
+        "time": 35.1
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 39.166667,
     "enabled": true,
     "end": 39.166667,
     "fit": "cover",
     "name": "derma-recovery-cream.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/02eb680df9af34644cdcdf9da7609c8386233783d4bdf2bff33c9bc60c82dcd3.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

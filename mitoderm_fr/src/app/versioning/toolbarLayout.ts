@@ -1,6 +1,17 @@
 type Rect = { left: number; right: number; top: number; bottom: number };
 type ItemSize = { width: number; height: number };
 
+/** Return one-based CSS grid positions in DOM order, alternating each line. */
+export function snakeCells(count: number, lineSize: number, flow: 'row' | 'column', upwards = false): Array<[number, number]> {
+  const size = Math.max(1, lineSize);
+  const lines = Math.ceil(count / size);
+  return Array.from({ length: count }, (_, index) => {
+    const line = Math.floor(index / size), offset = index % size;
+    const position = line % 2 ? size - offset : offset + 1;
+    return flow === 'row' ? [upwards ? lines - line : line + 1, position] : [position, line + 1];
+  });
+}
+
 /** Grid rows are anchored to the handle; additional columns grow left. */
 export function pinnedColumnLayout(handle: Rect, bounds: Rect, items: ItemSize[], gap: number, padding: number) {
   const cell = 32;

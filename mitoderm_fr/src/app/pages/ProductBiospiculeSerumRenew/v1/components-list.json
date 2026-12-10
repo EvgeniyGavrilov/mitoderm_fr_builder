@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}

@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, rightEdgeColumnLayout, shouldCompactSelector, toolbarItemWidth, toolbarLayout } from './toolbarLayout';
+import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, rightEdgeColumnLayout, shouldCompactSelector, snakeCells, toolbarItemWidth, toolbarLayout } from './toolbarLayout';
+
+it('alternates direction across rows and columns while keeping the first cell fixed', () => {
+  expect(snakeCells(7, 3, 'row')).toEqual([[1,1],[1,2],[1,3],[2,3],[2,2],[2,1],[3,1]]);
+  expect(snakeCells(7, 3, 'column')).toEqual([[1,1],[2,1],[3,1],[3,2],[2,2],[1,2],[1,3]]);
+  expect(snakeCells(4, 3, 'row', true)).toEqual([[2,1],[2,2],[2,3],[1,3]]);
+});
 
 it('compacts the selector before wrapping and restores it when the full row fits', () => {
   const widths = [32, 128, 32, 32];

@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_1fd197f2a2c13a48c767f7bc1980c4af",
     "key": "component_1fd197f2a2c13a48c767f7bc1980c4af",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense1",
+    "key": "BiospiculeSerumDefense1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense2",
+    "key": "BiospiculeSerumDefense2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense3",
+    "key": "BiospiculeSerumDefense3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense4",
+    "key": "BiospiculeSerumDefense4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense5",
+    "key": "BiospiculeSerumDefense5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense6",
+    "key": "BiospiculeSerumDefense6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense7",
+    "key": "BiospiculeSerumDefense7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "BiospiculeSerumDefense8",
+    "key": "BiospiculeSerumDefense8",
     "label": "Новая секция",
     "props": {}
   },

@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_6aa7af445694d901634f4cbfc5bc7189",
     "key": "component_6aa7af445694d901634f4cbfc5bc7189",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum1",
+    "key": "SpiculeSerum1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum2",
+    "key": "SpiculeSerum2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum3",
+    "key": "SpiculeSerum3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum4",
+    "key": "SpiculeSerum4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum5",
+    "key": "SpiculeSerum5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum6",
+    "key": "SpiculeSerum6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum7",
+    "key": "SpiculeSerum7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "SpiculeSerum8",
+    "key": "SpiculeSerum8",
     "label": "Новая секция",
     "props": {}
   },

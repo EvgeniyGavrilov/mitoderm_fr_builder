@@ -14,30 +14,76 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-2pmrb8cga6nm5\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-d369c052-ff44-4e64-bbd6-2510f4bf2231",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-2hqjy0362kl35\"]",
+        "time": 5.2
+      },
+      {
+        "hold": 0,
+        "id": "video-a4fdc1c4-50a0-4e39-acac-a066a2deee47",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-rn8sgxpm4qvd\"]",
+        "time": 9.8
+      },
+      {
+        "hold": 0,
+        "id": "video-21cff39d-e55b-4744-816a-288816373108",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-p13emhi28cx1\"]",
+        "time": 14.65
+      },
+      {
+        "hold": 0,
+        "id": "video-b62eaa4f-be69-4294-953d-1f2704fe2392",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-1h61sh0av4abp\"]",
+        "time": 19
+      },
+      {
+        "hold": 0,
+        "id": "video-5edb4dce-df28-416a-9365-4af381cbddfd",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-4sb0p1hesk6p\"]",
+        "time": 23.6
+      },
+      {
+        "hold": 0,
+        "id": "video-fa03e9a4-d7ac-4aaf-8fce-daa58ce147a9",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-3l97k9negb73t\"]",
+        "time": 26.3
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 34.583333
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-2non2dwbbo8g1\"] [data-scene-node~=\"node-2mwks40wjpwdp\"]",
+        "time": 39.9
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 34.583333,
     "enabled": true,
     "end": 34.583333,
     "fit": "cover",
+    "limitScrollToVideo": false,
     "name": "mitoscan.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/ebcb3b62f046ce4f28e4c34d259299dbf5063a67c80af77e691b0b14f9fa57d8.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

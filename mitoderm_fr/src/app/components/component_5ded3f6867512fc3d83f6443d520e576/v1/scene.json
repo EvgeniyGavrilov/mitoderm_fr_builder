@@ -14,30 +14,76 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-37xj8q44j2md9\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-5ca2c5f7-d45d-4c54-b312-a50bf74ac957",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-2sfj8edrzsgn5\"]",
+        "time": 5.51
+      },
+      {
+        "hold": 0,
+        "id": "video-4e5eba39-f84f-4518-b03b-21959b400f85",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-s88w09pex679\"]",
+        "time": 10.9
+      },
+      {
+        "hold": 0,
+        "id": "video-b17e9708-16f4-4c2a-9918-7f7501d73440",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-loobtt79fx3l\"]",
+        "time": 15
+      },
+      {
+        "hold": 0,
+        "id": "video-f1d3914b-dc17-46e7-94d7-51a9f74df9e0",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-1n0i3q5uj1asd\"]",
+        "time": 23
+      },
+      {
+        "hold": 0,
+        "id": "video-44d866c5-6fca-44d9-ad8b-5609ef598d46",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-278g1nknophy1\"]",
+        "time": 33.7
+      },
+      {
+        "hold": 0,
+        "id": "video-7adda299-7eb7-4e7f-82f7-a767cf0a136b",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-36ac6kg2mliyt\"]",
+        "time": 39.7
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 50.333333
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-313ihra97rqyu\"] [data-scene-node~=\"node-ajmzb3i8rnw9\"]",
+        "time": 45.5
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 50.333333,
     "enabled": true,
-    "end": 50.333333,
+    "end": 47.7,
     "fit": "cover",
+    "independentContentScroll": true,
     "name": "exosignal-spray.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/b2db5008fecd8d79ffdacf3df824018e9b5fae00c144eadf59613200826cce2a.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_eedc9191876531f131f32a8df2f302a5",
     "key": "component_eedc9191876531f131f32a8df2f302a5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen1",
+    "key": "Mitopen1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen2",
+    "key": "Mitopen2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen3",
+    "key": "Mitopen3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen4",
+    "key": "Mitopen4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen5",
+    "key": "Mitopen5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen6",
+    "key": "Mitopen6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen7",
+    "key": "Mitopen7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitopen8",
+    "key": "Mitopen8",
     "label": "Новая секция",
     "props": {}
   },

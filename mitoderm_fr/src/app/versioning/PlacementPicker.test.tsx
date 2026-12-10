@@ -33,7 +33,7 @@ it("keeps failed changes retryable and returning to the original restores its sa
  const component=screen.getByRole("combobox",{name:"Component"});
  fireEvent.change(component,{target:{value:"Replacement"}});
  fireEvent.click(screen.getByRole("button",{name:"Confirm"}));
- await screen.findByRole("alert");expect(saved).not.toHaveBeenCalled();expect(screen.getByRole("button",{name:"Confirm"})).toBeEnabled();
+ const alert=await screen.findByRole("alert");expect(alert.parentElement).toBe(document.body);expect(alert).toHaveStyle({position:"absolute"});expect(saved).not.toHaveBeenCalled();expect(screen.getByRole("button",{name:"Confirm"})).toBeEnabled();
  fireEvent.change(component,{target:{value:"Current"}});
  expect(screen.getByRole("combobox",{name:"Component version"})).toHaveValue("v2");expect(screen.queryByRole("button",{name:"Confirm"})).toBeNull();
 });

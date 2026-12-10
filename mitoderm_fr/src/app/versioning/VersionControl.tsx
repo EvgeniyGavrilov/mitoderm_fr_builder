@@ -3,6 +3,7 @@ import { usePanelDrag } from '../editor-tools/usePanelDrag';
 import { SceneGenerationButton } from '../scene-animation/SceneGenerationButton';
 import { LinkAreasPanel } from './link-areas/ComponentLinkAreas';
 import { PlacementPicker } from "./PlacementPicker";
+import { VersionControlError } from './VersionControlError';
 import type { PlacementPreview } from "./ComponentPlacement";
 import { placementScope, useComponentPlacement } from "./ComponentPlacement";
 import { placementSelection } from "./placementSelection";
@@ -16,7 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { L, useLang } from "@i18n/i18n";
 import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 import { createPortal } from 'react-dom';
-import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, shouldCompactSelector, toolbarItemWidth } from './toolbarLayout';
+import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, shouldCompactSelector, snakeCells, toolbarItemWidth } from './toolbarLayout';
 
 // Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
 const componentIdentities = import.meta.glob<{ id: string }>("../components/*/identity.json", { eager: true, import: "default" });
@@ -130,9 +131,12 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   };
 
   const rowRef = useRef<HTMLDivElement | null>(null);
+  const versionSelectRef = useRef<HTMLSelectElement>(null);
   const sizeCache = useRef(createToolbarSizeCache());
+  const positioned = useRef(new Set<HTMLElement>());
+  useEffect(() => () => { positioned.current.forEach(element => { element.style.removeProperty('grid-row'); element.style.removeProperty('grid-column'); }); positioned.current.clear(); }, []);
   const columnsActive = useRef(false);
-  const [layout, setLayout] = useState<{ width: number; compactWidth: number; maxHeight: number; upwards: boolean; columns: boolean; height?: number; rows?: number; anchoredRight: boolean; nearRight: boolean; compactSelector: boolean } | null>(null);
+  const [layout, setLayout] = useState<{ width: number; compactWidth: number; maxHeight: number; upwards: boolean; columns: boolean; height?: number; rows?: number; anchoredRight: boolean; nearRight: boolean; compactSelector: boolean; snake: boolean; snakeCols: number } | null>(null);
   useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
@@ -165,6 +169,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       const bounds = component.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
       const sizes: Array<{ width: number; height: number; kind: 'component' | 'version' | 'other' }> = [];
+      const elements: HTMLElement[] = [];
       const collect = (parent: Element) => Array.from(parent.children).forEach(element => {
         const style = getComputedStyle(element);
         if (style.display === 'none' || style.position === 'absolute') return;
@@ -174,6 +179,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
           const kind = element.classList.contains('version-tools-component-select') ? 'component' : element.classList.contains('version-tools-version-select') ? 'version' : 'other';
           const stable = sizeCache.current.read(element, { width: toolbarItemWidth(kind, item.width, Number.POSITIVE_INFINITY), height: item.height });
           sizes.push({ width: Math.min(stable.width, bounds.width), height: stable.height, kind });
+          elements.push(element as HTMLElement);
         }
       });
       collect(row);
@@ -195,8 +201,13 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       const pinned = sizes.length > 0 && sizes.every(item => item.height <= 33) && nearRight;
       const grid = pinned ? pinnedColumnLayout(rect, bounds, sizes.map(item => ({ ...item, width: toolbarItemWidth(item.kind, item.width, bounds.width, true) })), number(style.columnGap), padding) : null;
       const compactWidth = grid?.width ?? (sizes.length ? compactToolbarWidth(sizes.map(item => toolbarItemWidth(item.kind, item.width, bounds.width, next.upwards || compactSelector)), next.width, number(style.columnGap), padding) : next.width);
-      const updated: NonNullable<typeof layout> = grid ? { width: grid.width, compactWidth, maxHeight: grid.height, height: grid.height, rows: grid.rows, upwards: false, columns: true, anchoredRight, nearRight, compactSelector } : { ...next, compactWidth, columns, anchoredRight, nearRight, compactSelector };
-      setLayout(current => current?.width === updated.width && current.compactWidth === updated.compactWidth && current.maxHeight === updated.maxHeight && current.upwards === updated.upwards && current.columns === updated.columns && current.height === updated.height && current.rows === updated.rows && current.anchoredRight === updated.anchoredRight && current.nearRight === updated.nearRight && current.compactSelector === updated.compactSelector ? current : updated);
+      const snake = sizes.length > 1 && sizes.every(item => item.height <= 33 && toolbarItemWidth(item.kind, item.width, bounds.width, compactSelector || next.upwards) <= 33);
+      const snakeCols = Math.max(1, Math.floor((compactWidth - padding + number(style.columnGap)) / (32 + number(style.columnGap))));
+      const cells = snake ? snakeCells(elements.length, grid?.rows ?? snakeCols, grid ? 'column' : 'row', !grid && next.upwards) : [];
+      positioned.current.forEach(element => { if (!snake || !elements.includes(element)) { element.style.removeProperty('grid-row'); element.style.removeProperty('grid-column'); positioned.current.delete(element); } });
+      cells.forEach(([r, c], index) => { const element = elements[index]; element.style.gridRow = String(r); element.style.gridColumn = String(c); positioned.current.add(element); });
+      const updated: NonNullable<typeof layout> = grid ? { width: grid.width, compactWidth, maxHeight: grid.height, height: grid.height, rows: grid.rows, upwards: false, columns: true, anchoredRight, nearRight, compactSelector, snake, snakeCols } : { ...next, compactWidth, columns, anchoredRight, nearRight, compactSelector, snake, snakeCols };
+      setLayout(current => current?.width === updated.width && current.compactWidth === updated.compactWidth && current.maxHeight === updated.maxHeight && current.upwards === updated.upwards && current.columns === updated.columns && current.height === updated.height && current.rows === updated.rows && current.anchoredRight === updated.anchoredRight && current.nearRight === updated.nearRight && current.compactSelector === updated.compactSelector && current.snake === updated.snake && current.snakeCols === updated.snakeCols ? current : updated);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
@@ -218,8 +229,9 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       data-grow-columns={layout?.columns || undefined}
       data-near-right={layout?.nearRight || undefined}
       data-compact-selector={layout?.compactSelector || undefined}
+      data-snake={layout?.snake || undefined}
       data-anchor-right={layout?.anchoredRight || undefined}
-      style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)`, ...(layout ? { '--version-tools-width': `${layout.width}px`, '--version-tools-compact-width': `${layout.compactWidth}px`, '--version-tools-max-height': `${layout.maxHeight}px`, ...(layout.height ? { '--version-tools-column-height': `${layout.height}px`, '--version-tools-grid-rows': layout.rows } : {}) } : {}) } as CSSProperties}
+      style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)`, ...(layout ? { '--version-tools-width': `${layout.width}px`, '--version-tools-compact-width': `${layout.compactWidth}px`, '--version-tools-max-height': `${layout.maxHeight}px`, '--version-tools-snake-cols': layout.snakeCols, ...(layout.height ? { '--version-tools-column-height': `${layout.height}px`, '--version-tools-grid-rows': layout.rows } : {}) } : {}) } as CSSProperties}
       onClickCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}
       onPointerDownCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}
       onClick={(event) => event.stopPropagation()}
@@ -257,6 +269,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       {placement ? <PlacementPicker componentId={componentId} versions={versions} placement={placement} currentVersion={selected} onPreview={previewPlacement}
         onSaved={() => { setComponentVersion(scope, null); onClose?.(); }} /> : <>
       <select
+        ref={versionSelectRef}
         id={id}
         title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))}
         value={selected}
@@ -272,7 +285,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
         <option value="">{tr(L("Default", "По умолчанию", "ברירת מחדל"))}</option>
         {versions.map((version) => <option key={version} value={version}>{version}</option>)}
       </select>
-      {(differsFromDefault || saving || keepConfirmation || saveError) && <div className="version-tools-feedback">
+      {(differsFromDefault || saving || keepConfirmation) && <div className="version-tools-feedback">
       {(differsFromDefault || saving || keepConfirmation) && <button
         type="button"
         className={`version-confirm-button focus-ring inline-flex items-center rounded border px-3 py-2 ${saving || saveAccepted ? "version-confirm-button--loading" : ""} ${confirmationExiting && !differsFromDefault && !saving ? "version-confirm-button--exiting" : ""}`}
@@ -289,10 +302,10 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
           <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" />
         </span>
       </button>}
-      {saveError && <span role="alert" className="text-sm">
-        {tr(L("Could not save the version. Try again.", "Не удалось сохранить версию. Повторите попытку.", "לא ניתן לשמור את הגרסה. נסו שוב."))}
-      </span>}
       </div>}
+      {saveError && <VersionControlError anchor={versionSelectRef}>
+        {tr(L("Could not save the version. Try again.", "Не удалось сохранить версию. Повторите попытку.", "לא ניתן לשמור את הגרסה. נסו שוב."))}
+      </VersionControlError>}
       </>}
       {placement && <PagePlacementActions placement={placement} />}
       <LinkAreasPanel disabled={replacementPending} />

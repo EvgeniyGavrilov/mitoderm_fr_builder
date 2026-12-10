@@ -2,6 +2,7 @@
   {
     "componentId": "ProductOverview",
     "dataSource": "product",
+    "hidden": true,
     "key": "overview",
     "label": "Product overview",
     "props": {}
@@ -9,6 +10,54 @@
   {
     "componentId": "component_c435bcdbba8c436375fa68543061241c",
     "key": "component_c435bcdbba8c436375fa68543061241c",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan1",
+    "key": "Mitoscan1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan2",
+    "key": "Mitoscan2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan3",
+    "key": "Mitoscan3",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan4",
+    "key": "Mitoscan4",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan5",
+    "key": "Mitoscan5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan6",
+    "key": "Mitoscan6",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan7",
+    "key": "Mitoscan7",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "Mitoscan8",
+    "key": "Mitoscan8",
     "label": "Новая секция",
     "props": {}
   },

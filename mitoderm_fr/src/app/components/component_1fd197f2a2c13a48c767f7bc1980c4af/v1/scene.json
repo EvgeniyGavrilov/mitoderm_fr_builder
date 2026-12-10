@@ -14,30 +14,75 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-2yo8epe33p9ex\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-779d714e-c0ed-4c28-858f-9876838e4ba0",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-2kzhtci50l2xt\"]",
+        "time": 4
+      },
+      {
+        "hold": 0,
+        "id": "video-b539a33d-0517-4319-8996-5bbb2889e5d5",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-1t8uu1emog00p\"]",
+        "time": 8
+      },
+      {
+        "hold": 0,
+        "id": "video-1a96a126-095d-4620-b35a-e914952a8618",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-a06cno5gesqh\"]",
+        "time": 18
+      },
+      {
+        "hold": 0,
+        "id": "video-10506ab4-0c12-4811-ae48-a11665bcf56f",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-3rdlyxks2786h\"]",
+        "time": 25
+      },
+      {
+        "hold": 0,
+        "id": "video-68b4694b-1c75-4c4a-8cc4-42b9f487e97e",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-pzh7i8wlacoh\"]",
+        "time": 28.5
+      },
+      {
+        "hold": 0,
+        "id": "video-b1304029-979f-48ce-b692-c969f2f98e96",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-21ycpmjm0xt0p\"]",
+        "time": 31.4
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 39.166667
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-brfx18bonopm\"] [data-scene-node~=\"node-36x6gl9hhe19l\"]",
+        "time": 35
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 39.166667,
     "enabled": true,
     "end": 39.166667,
     "fit": "cover",
     "name": "cellular-age-defense-2-5.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/6a757049e1540222aeaa157ed0920af4755882b9455d5ebaaa9ab59e0a218d5d.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

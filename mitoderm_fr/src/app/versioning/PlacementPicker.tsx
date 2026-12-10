@@ -4,6 +4,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import { editorFetch } from "@app/auth/api";
 import { L, useLang } from "@i18n/i18n";
 import type { ComponentPlacement, PlacementPreview } from "./ComponentPlacement";
+import { VersionControlError } from './VersionControlError';
 
 type Props = { componentId: string; versions: readonly string[]; placement: ComponentPlacement; currentVersion?: string; onSaved: (id: string, version: string) => void; onPreview?: (choice: PlacementPreview | null) => void };
 const controlStyle = { backgroundColor: "var(--mito-black)", color: "var(--mito-gold)", borderColor: "var(--mito-hairline-cream)" };
@@ -15,6 +16,7 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
+  const componentSelect = useRef<HTMLSelectElement>(null);
   const committed = useRef(false);
   useEffect(() => () => { if (!committed.current) onPreview?.(null); }, [onPreview]);
   const externalVersion = placement.version && versions.includes(placement.version) ? placement.version : currentVersion ?? versions[0];
@@ -70,7 +72,7 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
   }
 
   return <>
-    <select title={tr(L("Component", "Компонент", "רכיב"))} aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={saving} onChange={event => chooseComponent(event.target.value)} className="version-tools-component-select focus-ring rounded border px-3 py-2" style={controlStyle}>
+    <select ref={componentSelect} title={tr(L("Component", "Компонент", "רכיב"))} aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={saving} onChange={event => chooseComponent(event.target.value)} className="version-tools-component-select focus-ring rounded border px-3 py-2" style={controlStyle}>
       {components.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
     </select>
     <select title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} aria-label={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} value={choice.version} disabled={saving} onChange={event => { committed.current = false; const next = { ...choice, version: event.target.value }; setChoice(next); onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version }); setError(""); }} className="version-tools-version-select focus-ring rounded border px-3 py-2" style={controlStyle}>
@@ -80,6 +82,6 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
       {saving ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true"/> : <Check size={16} aria-hidden="true"/>}
       <span className="version-tools-label">{tr(L("Confirm", "Подтвердить", "אישור"))}</span>
     </button>}
-    {error && <span role="alert" className="text-sm">{error}</span>}
+    {error && <VersionControlError anchor={componentSelect}>{error}</VersionControlError>}
   </>;
 }

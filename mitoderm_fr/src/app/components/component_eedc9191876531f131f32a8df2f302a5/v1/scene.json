@@ -14,30 +14,76 @@
       {
         "hold": 0,
         "id": "video-start",
-        "name": "Начало",
-        "selector": "",
+        "name": "Scene 1",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-2chvrwsg5af9x\"]",
         "time": 0
       },
       {
         "hold": 0,
+        "id": "video-97ce1751-76a7-4151-8894-74483e2c0e3d",
+        "name": "Scene 2",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-y2g41mtd1vpt\"]",
+        "time": 6
+      },
+      {
+        "hold": 0,
+        "id": "video-9be5c5b8-b41a-4997-b3ab-d178fd3f772f",
+        "name": "Scene 3",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-2eizvi6q9py5x\"]",
+        "time": 11.7
+      },
+      {
+        "hold": 0,
+        "id": "video-53f3eb71-6607-4c14-824f-68ce3361282e",
+        "name": "Scene 4",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-fqi8uuno6uux\"]",
+        "time": 17.2
+      },
+      {
+        "hold": 0,
+        "id": "video-0346fd2e-e793-4d52-9ed9-0db6ecfa5432",
+        "name": "Scene 5",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-1a1cwlpn3flsd\"]",
+        "time": 21
+      },
+      {
+        "hold": 0,
+        "id": "video-e238aca2-b872-4d92-a83d-83f2ffea2095",
+        "name": "Scene 6",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-13pfgk3o0dxtd\"]",
+        "time": 28.5
+      },
+      {
+        "hold": 0,
+        "id": "video-d0b39f98-9fcc-48ea-a269-0fe797fb3922",
+        "name": "Scene 7",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-vqndm83b3e7x\"]",
+        "time": 30.75
+      },
+      {
+        "hold": 0,
         "id": "video-end",
-        "name": "Конец",
-        "selector": "",
-        "time": 39.666667
+        "name": "Scene 8",
+        "selector": "[data-scene-node~=\"node-28alukixuy0h5\"] [data-scene-node~=\"node-2hmvht314ihh5\"]",
+        "time": 35
       }
     ],
-    "contentMode": "continuous",
-    "contentSmoothingMs": 160,
+    "backdropExtendToTop": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
     "duration": 39.666667,
     "enabled": true,
     "end": 39.666667,
     "fit": "cover",
+    "independentContentScroll": true,
     "name": "mitopen.mp4",
+    "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "smoothingMs": 350,
     "src": "./media/628b5db4a54160cfd76082c14ca0c7192c16db251906ddc104968166b91dcd01.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
     "version": 1,
     "wrapper": ""

@@ -12,6 +12,9 @@ it("opens with a pencil, rejects duplicates and saves with an icon", async () =>
  const input=screen.getByRole("textbox",{name:"Новое имя компонента"});
  fireEvent.change(input,{target:{value:"Footer"}});
  expect(screen.getByRole("alert")).toHaveTextContent("уже используется");
+ expect(screen.getByRole("alert").parentElement).toBe(document.body);
+ expect(screen.getByRole("alert")).toHaveStyle({position:"absolute"});
+ expect(input).toHaveAttribute("aria-describedby", screen.getByRole("alert").id);
  expect(screen.getByRole("button",{name:"Сохранить имя"})).toBeDisabled();
  fireEvent.change(input,{target:{value:"Benefits"}});
  fireEvent.click(screen.getByRole("button",{name:"Сохранить имя"}));
@@ -29,6 +32,7 @@ it("cancels with Escape and reports a server conflict on Enter", async () => {
  fireEvent.change(screen.getByRole("textbox"),{target:{value:"Benefits"}});
  fireEvent.keyDown(screen.getByRole("textbox"),{key:"Enter"});
  expect(await screen.findByRole("alert")).toHaveTextContent("Имя занято");
+ expect(screen.getByRole("alert").parentElement).toBe(document.body);
  expect(screen.getByRole("textbox")).toHaveValue("Benefits");
 });
 

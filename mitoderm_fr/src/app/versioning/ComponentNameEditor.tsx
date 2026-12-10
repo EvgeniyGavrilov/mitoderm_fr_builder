@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Pencil, Save, X, LoaderCircle } from "lucide-react";
 import { editorFetch } from "../auth/api";
 import { validateComponentName } from "./ComponentBuilder/name";
+import { VersionControlError } from './VersionControlError';
 
 // Редактор меняет технический ID только через защищённый Go endpoint.
 export function ComponentNameEditor({ componentId, versions, onRenamed }: {
@@ -14,6 +15,7 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState("");
   const pending = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const error = validateComponentName(componentId, name, versions) ?? serverError;
   const cancel = () => {
@@ -47,7 +49,7 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
     title="Переименовать компонент" onClick={() => setEditing(true)}><Pencil size={18} aria-hidden="true" /></button>;
   return <div style={{ display: "grid", gap: 4, cursor: "default" }}>
     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-      <input autoFocus aria-label="Новое имя компонента" value={name} disabled={busy}
+      <input ref={inputRef} autoFocus aria-label="Новое имя компонента" value={name} disabled={busy}
         aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
         className="focus-ring rounded border px-2 py-1"
         style={{ color: "var(--mito-cream)", background: "var(--mito-black)", width: "min(22rem, 50vw)" }}
@@ -66,6 +68,6 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
         <X size={18} aria-hidden="true" />
       </button>
     </div>
-    {error && <span id={errorId} role="alert" style={{ color: "#ffb4b4", whiteSpace: "normal", maxWidth: "24rem" }}>{error}</span>}
+    {error && <VersionControlError id={errorId} anchor={inputRef}>{error}</VersionControlError>}
   </div>;
 }
