@@ -11,11 +11,13 @@
     "componentId": "component_7569f2a9903ffdb3e0d335ef80689f39",
     "key": "component_7569f2a9903ffdb3e0d335ef80689f39",
     "label": "Новая секция",
-    "props": { "id": "exosignal-hair-scene" }
+    "props": {
+      "id": "exosignal-hair-scene"
+    }
   },
   {
     "componentId": "SceneNavMenu",
-    "hidden": false,
+    "hidden": true,
     "key": "component_dc716605727457b9e0a57175e4a794f8",
     "label": "Новая секция",
     "props": {

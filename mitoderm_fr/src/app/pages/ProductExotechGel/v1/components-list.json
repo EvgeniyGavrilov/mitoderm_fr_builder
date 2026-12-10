@@ -15,6 +15,7 @@
   },
   {
     "componentId": "SceneNavMenu",
+    "hidden": true,
     "key": "component_7326c1924d7349bf89e815dc8eca84a5",
     "label": "Новая секция",
     "props": {

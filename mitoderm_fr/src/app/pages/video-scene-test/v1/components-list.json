@@ -1,6 +1,7 @@
 [
   {
     "componentId": "SceneNavMenu",
+    "hidden": true,
     "key": "SceneNavMenu",
     "label": "Новая секция",
     "props": {
