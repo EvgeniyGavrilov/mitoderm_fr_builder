@@ -63,8 +63,8 @@
   position: static;
   box-sizing: border-box;
   translate: none;
-  width: var(--version-tools-compact-width, max-content);
-  max-width: min(calc(100vw - 24px), var(--version-tools-width, var(--version-tools-available, 100vw)));
+  width: var(--version-tools-width, max-content);
+  max-width: min(calc(100vw - 24px), var(--version-tools-available-width, var(--version-tools-available, 100vw)));
   max-height: min(calc(100vh - 24px), var(--version-tools-max-height, var(--version-control-height, 100vh)));
   overflow: auto;
   min-width: 0;
@@ -81,6 +81,7 @@
   font-family: var(--font-body);
   font-size: 14px;
 }
+.version-tools-row:is([data-compact-selector="true"], [data-near-right="true"], [data-grow-up="true"], [data-grow-columns="true"]) { width: var(--version-tools-compact-width, max-content); }
 .version-tools-row[data-grow-up="true"]:not([data-grow-columns="true"]) { flex-wrap: wrap-reverse; translate: 0 calc(-100% + 42px); }
 .version-tools-row[data-snake="true"]:not([data-grow-columns="true"]) { display: grid; grid-template-columns: repeat(var(--version-tools-snake-cols), 32px); grid-auto-rows: 32px; justify-content: start; align-content: start; }
 .version-tools-anchor[data-side="right"] > .version-tools-row[data-snake="true"]:not([data-grow-columns="true"]) { direction: rtl; }
@@ -130,12 +131,12 @@
   min-width: 0;
   max-width: min(100%, 16rem, 45vw);
 }
-.version-tools-row select.version-tools-component-select { width: 128px; }
+.version-tools-row select.version-tools-component-select { width: 112px; min-width: 112px; }
 .version-tools-row select.version-tools-version-select { width: 32px; padding: 0; }
 .version-tools-row[data-grow-columns="true"] select.version-tools-component-select,
 .version-tools-row[data-near-right="true"] select.version-tools-component-select,
 .version-tools-row[data-compact-selector="true"] select.version-tools-component-select,
-.version-tools-row[data-grow-up="true"] select.version-tools-component-select { width: 32px; padding: 0; }
+.version-tools-row[data-grow-up="true"] select.version-tools-component-select { width: 32px; min-width: 32px; padding: 0; }
 .version-tools-row .page-placement-actions { display: contents; }
 .version-tools-row select,
 .version-tools-row button:not(.editor-drag-handle) {

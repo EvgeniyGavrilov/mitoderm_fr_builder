@@ -24,6 +24,7 @@ expectedVersion в Go. Сервис проверяет назначение и �
 Панель управления версиями перемещается только за обозначенную ручку «Переместить
 панель», в пределах overlay компонента. На ручке доступны стрелки клавиатуры
 (Shift увеличивает шаг); поля и фон панели не начинают перетаскивание.
+Перед изменением положения и переноса панели прочитать [её контракт и проверки](VERSION_TOOLBAR.md).
 
 SceneNavMenu/v2 после входа в dev:versions открывает настройки через карандаш у кнопки.
 Панель редактирует подпись, видимый блок и сцену готовности. Общий `props.sceneSelector`
@@ -179,4 +180,5 @@ scroll, stacking и clipping дополнительно проверяются �
 - [detection/README.md](detection/README.md)
 - [link-areas/README.md](link-areas/README.md)
 - [scene-nav/README.md](scene-nav/README.md)
+- [VERSION_TOOLBAR.md](VERSION_TOOLBAR.md)
 <!-- docs-nav:end -->

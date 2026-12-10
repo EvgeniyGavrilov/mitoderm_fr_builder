@@ -1,6 +1,14 @@
 type Rect = { left: number; right: number; top: number; bottom: number };
 type ItemSize = { width: number; height: number };
 
+/** Inner bounds shared by wrapping and handle movement. */
+export function insetToolbarBounds(bounds: Rect, handleWidth: number, handleHeight: number, inset: number) {
+  const x = Math.min(inset, Math.max(0, (bounds.right - bounds.left - handleWidth) / 2));
+  const y = Math.min(inset, Math.max(0, (bounds.bottom - bounds.top - handleHeight) / 2));
+  const left = bounds.left + x, right = bounds.right - x, top = bounds.top + y, bottom = bounds.bottom - y;
+  return { left, right, top, bottom, width: right - left, height: bottom - top };
+}
+
 /** Return one-based CSS grid positions in DOM order, alternating each line. */
 export function snakeCells(count: number, lineSize: number, flow: 'row' | 'column', upwards = false): Array<[number, number]> {
   const size = Math.max(1, lineSize);
@@ -67,7 +75,7 @@ export function shouldCompactSelector(widths: number[], available: number, gap: 
 
 /** Select controls have stable preferred widths independent of their current flex layout. */
 export function toolbarItemWidth(kind: 'component' | 'version' | 'other', measured: number, maxWidth: number, grid = false) {
-  return Math.min(kind === 'component' ? (grid ? 32 : 128) : kind === 'version' ? 32 : measured, maxWidth);
+  return Math.min(kind === 'component' ? (grid ? 32 : 112) : kind === 'version' ? 32 : measured, maxWidth);
 }
 
 /** Pack the toolbar downward, adding columns to the left as space runs out. */
@@ -100,6 +108,14 @@ export function compactToolbarWidth(items: number[], available: number, gap: num
     current += (current ? gap : 0) + width;
   }
   return Math.min(available, Math.ceil(Math.max(widest, current) + padding));
+}
+
+/** Widths of the populated rows for both selector sizes, constrained by available space. */
+export function toolbarContentWidths(items: Array<{ kind: 'component' | 'version' | 'other'; width: number }>, available: number, gap: number, padding: number) {
+  return {
+    full: compactToolbarWidth(items.map(item => toolbarItemWidth(item.kind, item.width, available)), available, gap, padding),
+    compact: compactToolbarWidth(items.map(item => toolbarItemWidth(item.kind, item.width, available, true)), available, gap, padding),
+  };
 }
 
 /** Limit the panel to the component while retaining room to wrap around its handle. */

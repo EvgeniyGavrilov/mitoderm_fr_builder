@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 import { getControlTop } from "./controlPosition";
 
-it("centres controls in a fully visible component", () => {
-  expect(getControlTop(100, 300, 800, 80)).toBe(150);
+it("leaves one handle height below the initially placed control", () => {
+  expect(getControlTop(100, 300, 800, 32)).toBe(252);
+  expect(getControlTop(100, 300, 800, 80)).toBe(180);
 });
 it("follows the visible area of a tall scrolled component", () => {
-  expect(getControlTop(-600, 2000, 800, 80)).toBe(1000);
-  expect(getControlTop(-1000, 2000, 800, 80)).toBe(1400);
+  expect(getControlTop(-600, 2000, 800, 80)).toBe(1280);
+  expect(getControlTop(-1000, 2000, 800, 80)).toBe(1680);
 });
 it("keeps panel padding and height inside the viewport near a boundary", () => {
   expect(getControlTop(-300, 350, 800, 80)).toBe(310);

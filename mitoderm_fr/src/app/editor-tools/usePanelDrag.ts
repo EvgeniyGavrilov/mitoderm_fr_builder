@@ -4,7 +4,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const directions: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /** Attach handleProps only to a dedicated handle. Bounds default to the viewport. */
-export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelector?: string, boundedElementSelector?: string) {
+export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelector?: string, boundedElementSelector?: string, inset = 0) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const position = useRef(offset);
   const [dragging, setDragging] = useState(false);
@@ -13,12 +13,14 @@ export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelecto
     const bounds = boundsSelector ? panel.current!.closest(boundsSelector)?.getBoundingClientRect() : undefined;
     const boundedElement = bounds && boundedElementSelector ? panel.current!.querySelector(boundedElementSelector) : null;
     const rect = (boundedElement ?? panel.current!).getBoundingClientRect();
-    const left = bounds?.left ?? 0, top = bounds?.top ?? 0;
+    const insetX = bounds ? Math.min(inset, Math.max(0, (bounds.width - rect.width) / 2)) : 0;
+    const insetY = bounds ? Math.min(inset, Math.max(0, (bounds.height - rect.height) / 2)) : 0;
+    const left = (bounds?.left ?? 0) + insetX, top = (bounds?.top ?? 0) + insetY;
     return {
       minX: position.current.x + left - rect.left,
-      maxX: position.current.x + Math.max(left, (bounds?.right ?? window.innerWidth) - rect.width) - rect.left,
+      maxX: position.current.x + Math.max(left, (bounds?.right ?? window.innerWidth) - insetX - rect.width) - rect.left,
       minY: position.current.y + top - rect.top,
-      maxY: position.current.y + Math.max(top, (bounds?.bottom ?? window.innerHeight) - rect.height) - rect.top,
+      maxY: position.current.y + Math.max(top, (bounds?.bottom ?? window.innerHeight) - insetY - rect.height) - rect.top,
     };
   }
   function move(x: number, y: number, bounds = limits()) {
@@ -47,7 +49,7 @@ export function usePanelDrag(panel: RefObject<HTMLElement | null>, boundsSelecto
     const boundsElement = boundsSelector && panel.current?.closest(boundsSelector);
     if (boundsElement) observer?.observe(boundsElement);
     return () => { window.removeEventListener('resize', fit); observer?.disconnect(); };
-  }, [panel, boundsSelector, boundedElementSelector]);
+  }, [panel, boundsSelector, boundedElementSelector, inset]);
   return {
     offset,
     handleProps: {

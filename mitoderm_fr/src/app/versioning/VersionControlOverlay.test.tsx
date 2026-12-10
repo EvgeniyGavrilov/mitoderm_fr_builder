@@ -76,7 +76,9 @@ it("anchors an out-of-flow control to the combined component bounds without wrap
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((next) => { callback = next; return 42; });
   const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
   let top = 100;
+  let panelWidth = 600;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+    if (this.classList.contains('version-tools-row')) return { left: 20, top, right: 20 + panelWidth, bottom: top + 32, width: panelWidth, height: 32, x: 20, y: top, toJSON() {} };
     const y = this.dataset.part === "second" ? top + 200 : top;
     return { left: 20, top: y, right: 620, bottom: y + 200, width: 600, height: 200, x: 20, y, toJSON() {} };
   });
@@ -103,11 +105,17 @@ it("anchors an out-of-flow control to the combined component bounds without wrap
     expect(getComputedStyle(overlay).pointerEvents).toBe("none");
     expect(getComputedStyle(control).pointerEvents).toBe("auto");
     expect(getComputedStyle(control).opacity).toBe("0.45");
+    act(() => callback(1));
+    act(() => callback(2));
     top = -50;
     act(() => callback(16));
     expect(overlay).toHaveStyle({ top: "-50px" });
-    // Centre the panel in the visible slice (0..350), relative to top=-50.
-    expect(control.parentElement).toHaveStyle({ top: "225px" });
+    expect(control.parentElement).toHaveStyle({ left: "0px", top: "400px" });
+    for (const width of [200, 80, 360, 80, 600]) {
+      panelWidth = width;
+      act(() => callback(32));
+      expect(control.parentElement).toHaveStyle({ left: "0px" });
+    }
     view.unmount();
     expect(overlay).not.toBeInTheDocument();
     expect(cancel).toHaveBeenCalledWith(42);
@@ -237,12 +245,23 @@ it('keeps the handle at the right edge of a wide column instead of recentering i
   anchor.remove(); style.remove();
 });
 
+it('uses three icon widths and two gaps for the expanded component selector', () => {
+  const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
+  const row = document.createElement('div'); row.className = 'version-tools-row';
+  row.innerHTML = '<select class="version-tools-component-select"><option>Component</option></select>';
+  document.body.appendChild(row);
+  expect(getComputedStyle(row.querySelector('select')!).width).toBe('112px');
+  expect(getComputedStyle(row.querySelector('select')!).minWidth).toBe('112px');
+  row.remove(); style.remove();
+});
+
 it('keeps the component selector icon-sized near the right edge even outside grid mode', () => {
   const style = document.createElement('style'); style.textContent = styles; document.head.appendChild(style);
   const row = document.createElement('div'); row.className = 'version-tools-row'; row.dataset.nearRight = 'true';
   row.innerHTML = '<select class="version-tools-component-select"><option>Component</option></select>';
   document.body.appendChild(row);
   expect(getComputedStyle(row.querySelector('select')!).width).toBe('32px');
+  expect(getComputedStyle(row.querySelector('select')!).minWidth).toBe('32px');
   row.remove(); style.remove();
 });
 
@@ -253,6 +272,45 @@ it('keeps the component selector icon-sized when the panel grows upward', () => 
   document.body.appendChild(row);
   expect(getComputedStyle(row.querySelector('select')!).width).toBe('32px');
   row.remove(); style.remove();
+});
+
+it('measures the handle immediately on selection without waiting for an animation frame', () => {
+  vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(42);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    if (this.classList.contains('editor-drag-handle')) return { left: 0, top: 0, right: 32, bottom: 32, width: 32, height: 32 } as DOMRect;
+    if (this.classList.contains('version-tools-row')) return { left: 0, top: 0, right: 200, bottom: 40, width: 200, height: 40 } as DOMRect;
+    return { left: 0, top: 100, right: 800, bottom: 400, width: 800, height: 300 } as DOMRect;
+  });
+  render(<VersionControlOverlay control={<div className="version-tools-row"><button className="editor-drag-handle">Move</button></div>}><section>Target</section></VersionControlOverlay>);
+  fireEvent.pointerMove(screen.getByText('Target'), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
+  expect(screen.getByText('Move').closest('.version-tools-anchor')).toHaveStyle({ left: '300px', top: '252px' });
+});
+
+it('keeps the panel hidden until its initial width settles, then freezes its anchor', () => {
+  let frame: FrameRequestCallback = () => {};
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => { frame = callback; return 42; });
+  let width = 522;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    if (this.classList.contains('editor-drag-handle')) return { left: 0, top: 0, right: 32, bottom: 32, width: 32, height: 32 } as DOMRect;
+    if (this.classList.contains('version-tools-row')) return { left: 0, top: 0, right: width, bottom: 40, width, height: 40 } as DOMRect;
+    return { left: 0, top: 100, right: 1000, bottom: 400, width: 1000, height: 300 } as DOMRect;
+  });
+  render(<VersionControlOverlay control={<div className="version-tools-row"><button className="editor-drag-handle">Move</button></div>}><section>Target</section></VersionControlOverlay>);
+  fireEvent.pointerMove(screen.getByText('Target'), { ctrlKey: true });
+  fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
+  const anchor = screen.getByText('Move').closest<HTMLElement>('.version-tools-anchor')!;
+  expect(anchor.style.opacity).toBe('0');
+  width = 602;
+  act(() => frame(16));
+  expect(anchor.style.opacity).toBe('0');
+  act(() => frame(32));
+  act(() => frame(48));
+  expect(anchor.style.opacity).toBe('1');
+  expect(anchor.style.left).toBe('199px');
+  width = 322;
+  act(() => frame(64));
+  expect(anchor.style.left).toBe('199px');
 });
 
 it('lets page actions participate as separate grid items', () => {

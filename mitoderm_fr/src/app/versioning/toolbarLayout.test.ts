@@ -1,5 +1,16 @@
 import { expect, it } from 'vitest';
-import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, rightEdgeColumnLayout, shouldCompactSelector, snakeCells, toolbarItemWidth, toolbarLayout } from './toolbarLayout';
+import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, insetToolbarBounds, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, rightEdgeColumnLayout, shouldCompactSelector, snakeCells, toolbarItemWidth, toolbarLayout, toolbarContentWidths } from './toolbarLayout';
+
+it('sums the controls, gaps and frame separately for full and compact selector widths', () => {
+  const items = Array.from({ length: 13 }, (_, i) => ({ kind: i === 2 ? 'component' as const : 'other' as const, width: 32 }));
+  expect(toolbarContentWidths(items, 895, 8, 10)).toEqual({ full: 602, compact: 522 });
+  expect(toolbarContentWidths(items, 130, 8, 10)).toEqual({ full: 122, compact: 122 });
+});
+
+it('uses inset edges for toolbar wrapping while preserving room for the handle', () => {
+  expect(insetToolbarBounds({ left: 0, top: 0, right: 400, bottom: 300 }, 32, 32, 16)).toEqual({ left: 16, top: 16, right: 384, bottom: 284, width: 368, height: 268 });
+  expect(insetToolbarBounds({ left: 0, top: 0, right: 40, bottom: 40 }, 32, 32, 16)).toEqual({ left: 4, top: 4, right: 36, bottom: 36, width: 32, height: 32 });
+});
 
 it('alternates direction across rows and columns while keeping the first cell fixed', () => {
   expect(snakeCells(7, 3, 'row')).toEqual([[1,1],[1,2],[1,3],[2,3],[2,2],[2,1],[3,1]]);
@@ -47,8 +58,8 @@ it('keeps column layout stable near the switching boundary', () => {
 });
 
 it('uses stable widths for selectors even when their current flex width changes', () => {
-  expect(toolbarItemWidth('component', 80, 400)).toBe(128);
-  expect(toolbarItemWidth('component', 128, 400)).toBe(128);
+  expect(toolbarItemWidth('component', 80, 400)).toBe(112);
+  expect(toolbarItemWidth('component', 128, 400)).toBe(112);
   expect(toolbarItemWidth('version', 40, 400)).toBe(32);
   expect(toolbarItemWidth('component', 80, 60)).toBe(60);
   expect(toolbarItemWidth('component', 128, 400, true)).toBe(32);

@@ -44,6 +44,13 @@ UI сохранения — в PagePlacementActions.test.tsx. Также про�
 содержимого при включении/выключении переключателя: с включённым и отключённым browser
 scroll anchoring, после ручной прокрутки и во вложенном scroll-контейнере.
 
+## Панель выбора версии
+
+`node --test integration/versionToolbar.browser.test.mjs` проверяет в Chrome,
+что якорь и ручка остаются на месте при повторном изменении ширины панели.
+Контракт, дополнительные сценарии и ограничения описаны в
+[VERSION_TOOLBAR.md](../src/app/versioning/VERSION_TOOLBAR.md).
+
 ## Области ссылок
 
 `npx vitest run --config vitest.integration.config.ts integration/linkAreas.test.tsx`

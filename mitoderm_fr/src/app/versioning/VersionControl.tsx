@@ -17,7 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { L, useLang } from "@i18n/i18n";
 import { acceptSavedVersion, getDefaultVersion, selectVersion, setComponentVersion, useVersionSnapshot } from "./versions";
 import { createPortal } from 'react-dom';
-import { compactToolbarWidth, componentToolbarLayout, createToolbarSizeCache, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, shouldCompactSelector, snakeCells, toolbarItemWidth } from './toolbarLayout';
+import { toolbarContentWidths, componentToolbarLayout, createToolbarSizeCache, insetToolbarBounds, isRightEdgeColumns, packedToolbarHeight, pinnedColumnLayout, shouldCompactSelector, snakeCells, toolbarItemWidth } from './toolbarLayout';
 
 // Читаем только метаданные: импорт реестра реализаций здесь создал бы цикл.
 const componentIdentities = import.meta.glob<{ id: string }>("../components/*/identity.json", { eager: true, import: "default" });
@@ -136,7 +136,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
   const positioned = useRef(new Set<HTMLElement>());
   useEffect(() => () => { positioned.current.forEach(element => { element.style.removeProperty('grid-row'); element.style.removeProperty('grid-column'); }); positioned.current.clear(); }, []);
   const columnsActive = useRef(false);
-  const [layout, setLayout] = useState<{ width: number; compactWidth: number; maxHeight: number; upwards: boolean; columns: boolean; height?: number; rows?: number; anchoredRight: boolean; nearRight: boolean; compactSelector: boolean; snake: boolean; snakeCols: number } | null>(null);
+  const [layout, setLayout] = useState<{ width: number; fullWidth: number; compactWidth: number; maxHeight: number; upwards: boolean; columns: boolean; height?: number; rows?: number; anchoredRight: boolean; nearRight: boolean; compactSelector: boolean; snake: boolean; snakeCols: number } | null>(null);
   useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row) return;
@@ -156,7 +156,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
     if (rect.width === 0 || rect.height === 0) return false;
     return x >= rect.right - 6 && x <= rect.right + 2 && y >= rect.top - 2 && y <= rect.top + 6;
   };
-  const { offset, handleProps } = usePanelDrag(rowRef, '.version-control-overlay', '.editor-drag-handle');
+  const { offset, handleProps } = usePanelDrag(rowRef, '.version-control-overlay', '.editor-drag-handle', 16);
   useLayoutEffect(() => {
     const row = rowRef.current;
     const anchor = row?.closest<HTMLElement>('.version-tools-anchor');
@@ -166,7 +166,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
     const measure = () => {
       const rect = handle.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const bounds = component.getBoundingClientRect();
+      const bounds = insetToolbarBounds(component.getBoundingClientRect(), rect.width, rect.height, 16);
       if (!bounds.width || !bounds.height) return;
       const sizes: Array<{ width: number; height: number; kind: 'component' | 'version' | 'other' }> = [];
       const elements: HTMLElement[] = [];
@@ -200,29 +200,35 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       // New grid strategy: controls remain fixed-size, with the handle in the first cell.
       const pinned = sizes.length > 0 && sizes.every(item => item.height <= 33) && nearRight;
       const grid = pinned ? pinnedColumnLayout(rect, bounds, sizes.map(item => ({ ...item, width: toolbarItemWidth(item.kind, item.width, bounds.width, true) })), number(style.columnGap), padding) : null;
-      const compactWidth = grid?.width ?? (sizes.length ? compactToolbarWidth(sizes.map(item => toolbarItemWidth(item.kind, item.width, bounds.width, next.upwards || compactSelector)), next.width, number(style.columnGap), padding) : next.width);
+      const contentWidths = sizes.length ? toolbarContentWidths(sizes, next.width, number(style.columnGap), padding) : { full: next.width, compact: next.width };
+      const compactWidth = grid?.width ?? contentWidths.compact;
       const snake = sizes.length > 1 && sizes.every(item => item.height <= 33 && toolbarItemWidth(item.kind, item.width, bounds.width, compactSelector || next.upwards) <= 33);
       const snakeCols = Math.max(1, Math.floor((compactWidth - padding + number(style.columnGap)) / (32 + number(style.columnGap))));
       const cells = snake ? snakeCells(elements.length, grid?.rows ?? snakeCols, grid ? 'column' : 'row', !grid && next.upwards) : [];
       positioned.current.forEach(element => { if (!snake || !elements.includes(element)) { element.style.removeProperty('grid-row'); element.style.removeProperty('grid-column'); positioned.current.delete(element); } });
       cells.forEach(([r, c], index) => { const element = elements[index]; element.style.gridRow = String(r); element.style.gridColumn = String(c); positioned.current.add(element); });
-      const updated: NonNullable<typeof layout> = grid ? { width: grid.width, compactWidth, maxHeight: grid.height, height: grid.height, rows: grid.rows, upwards: false, columns: true, anchoredRight, nearRight, compactSelector, snake, snakeCols } : { ...next, compactWidth, columns, anchoredRight, nearRight, compactSelector, snake, snakeCols };
-      setLayout(current => current?.width === updated.width && current.compactWidth === updated.compactWidth && current.maxHeight === updated.maxHeight && current.upwards === updated.upwards && current.columns === updated.columns && current.height === updated.height && current.rows === updated.rows && current.anchoredRight === updated.anchoredRight && current.nearRight === updated.nearRight && current.compactSelector === updated.compactSelector && current.snake === updated.snake && current.snakeCols === updated.snakeCols ? current : updated);
+      const updated: NonNullable<typeof layout> = grid ? { width: grid.width, fullWidth: contentWidths.full, compactWidth, maxHeight: grid.height, height: grid.height, rows: grid.rows, upwards: false, columns: true, anchoredRight, nearRight, compactSelector, snake, snakeCols } : { ...next, fullWidth: contentWidths.full, compactWidth, columns, anchoredRight, nearRight, compactSelector, snake, snakeCols };
+      setLayout(current => current?.width === updated.width && current.fullWidth === updated.fullWidth && current.compactWidth === updated.compactWidth && current.maxHeight === updated.maxHeight && current.upwards === updated.upwards && current.columns === updated.columns && current.height === updated.height && current.rows === updated.rows && current.anchoredRight === updated.anchoredRight && current.nearRight === updated.nearRight && current.compactSelector === updated.compactSelector && current.snake === updated.snake && current.snakeCols === updated.snakeCols ? current : updated);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
     observer?.observe(row);
     const mutation = new MutationObserver(() => { sizeCache.current.reset(); measure(); });
     mutation.observe(row, { childList: true, subtree: true });
+    // The overlay centers its zero-sized anchor after the first measurement.
+    // Moving it does not resize the row, so ResizeObserver alone misses this change.
+    const anchorMovement = new MutationObserver(measure);
+    anchorMovement.observe(anchor, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
-    return () => { mutation.disconnect(); observer?.disconnect(); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+    return () => { mutation.disconnect(); anchorMovement.disconnect(); observer?.disconnect(); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [offset.x, offset.y, expanded]);
 
   return (<>
     <div
       ref={rowRef}
       className="version-tools-row"
+      data-layout-pending={!layout || undefined}
       data-component-id={componentId}
       data-help-enabled={helpEnabled}
       data-grow-up={layout?.upwards || undefined}
@@ -231,7 +237,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       data-compact-selector={layout?.compactSelector || undefined}
       data-snake={layout?.snake || undefined}
       data-anchor-right={layout?.anchoredRight || undefined}
-      style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)`, ...(layout ? { '--version-tools-width': `${layout.width}px`, '--version-tools-compact-width': `${layout.compactWidth}px`, '--version-tools-max-height': `${layout.maxHeight}px`, '--version-tools-snake-cols': layout.snakeCols, ...(layout.height ? { '--version-tools-column-height': `${layout.height}px`, '--version-tools-grid-rows': layout.rows } : {}) } : {}) } as CSSProperties}
+      style={{ color: "var(--mito-text-mid)", transform: `translate(${offset.x}px, ${offset.y}px)`, ...(layout ? { '--version-tools-width': `${layout.fullWidth}px`, '--version-tools-compact-width': `${layout.compactWidth}px`, '--version-tools-available-width': `${layout.width}px`, '--version-tools-max-height': `${layout.maxHeight}px`, '--version-tools-snake-cols': layout.snakeCols, ...(layout.height ? { '--version-tools-column-height': `${layout.height}px`, '--version-tools-grid-rows': layout.rows } : {}) } : {}) } as CSSProperties}
       onClickCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}
       onPointerDownCapture={(event) => { if (overHelpBadge(event.target, event.clientX, event.clientY)) { event.preventDefault(); event.stopPropagation(); } }}
       onClick={(event) => event.stopPropagation()}

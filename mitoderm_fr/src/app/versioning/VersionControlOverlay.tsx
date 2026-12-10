@@ -13,9 +13,16 @@ export function VersionControlOverlay({ children, control, version, muted = fals
   const end = useRef<HTMLSpanElement>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const toolsAnchor = useRef<HTMLDivElement>(null);
+  const initialToolsWidth = useRef<number | null>(null);
+  const initialMeasurement = useRef({ width: 0, stableFrames: 0, frames: 0 });
+  const [toolsWidth, setToolsWidth] = useState(0);
+  const [toolsReady, setToolsReady] = useState(false);
   const [controlTop, setControlTop] = useState<number | null>(null);
 
   const [interaction, setInteraction] = useState({ hovered: false, selected: false });
+  useLayoutEffect(() => {
+    if (!interaction.selected) { initialToolsWidth.current = null; initialMeasurement.current = { width: 0, stableFrames: 0, frames: 0 }; setToolsWidth(0); setToolsReady(false); }
+  }, [interaction.selected]);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   const [accessPending, setAccessPending] = useState(false);
   const registration = useRef<ReturnType<typeof registerVersionTarget> | null>(null);
@@ -88,7 +95,9 @@ export function VersionControlOverlay({ children, control, version, muted = fals
   useLayoutEffect(() => {
     if (!active) return;
     let frame: number;
-    const measure = () => {
+    let lastFrame = performance.now();
+    const measure = (animationFrame = false, scheduleFrame = true) => {
+      if (animationFrame && scheduleFrame) lastFrame = performance.now();
       const boxes: DOMRect[] = [];
       let node = start.current?.nextElementSibling;
       while (node && node !== end.current) {
@@ -110,14 +119,36 @@ export function VersionControlOverlay({ children, control, version, muted = fals
       setBounds((previous) => previous?.left === next?.left && previous?.top === next?.top
         && previous?.width === next?.width && previous?.height === next?.height ? previous : next);
       // Measure the complete panel, including its padding and changing input/errors.
+      const tools = toolsAnchor.current?.querySelector<HTMLElement>('.version-tools-row');
+      if (toolsAnchor.current && !tools) setToolsReady(true);
+      if (initialToolsWidth.current === null && tools && !tools.hasAttribute('data-layout-pending')) {
+        const width = tools.getBoundingClientRect().width;
+        if (width > 0) {
+          const initial = initialMeasurement.current;
+          if (Math.abs(initial.width - width) > 0.5) {
+            initial.width = width;
+            initial.stableFrames = 0;
+            setToolsWidth(width);
+          } else if (animationFrame) initial.stableFrames++;
+          if (animationFrame) initial.frames++;
+          if (initial.stableFrames >= 2 || initial.frames >= 12) {
+            initialToolsWidth.current = width;
+            setToolsReady(true);
+          }
+        }
+      }
       const handle = toolsAnchor.current?.querySelector(".version-tools-row .editor-drag-handle");
       setControlTop(next ? getControlTop(next.top, next.height, window.innerHeight, handle?.getBoundingClientRect().height ?? 0) : null);
       // Also follows fixed elements, Motion transforms and layouts with several roots.
-      frame = requestAnimationFrame(measure);
+      if (scheduleFrame) frame = requestAnimationFrame(() => measure(true));
     };
     measure();
-    return () => cancelAnimationFrame(frame);
-  }, [active, version]);
+    // In a throttled or background tab requestAnimationFrame can be suspended.
+    const fallback = window.setInterval(() => {
+      if (initialToolsWidth.current === null && performance.now() - lastFrame >= 80) measure(true, false);
+    }, 80);
+    return () => { cancelAnimationFrame(frame); window.clearInterval(fallback); };
+  }, [active, interaction.selected, Boolean(bounds), version]);
 
   return <>
     <span hidden aria-hidden="true" ref={start} />
@@ -130,8 +161,8 @@ export function VersionControlOverlay({ children, control, version, muted = fals
       <div className="version-control-overlay version-control-highlight" data-version-selected={interaction.selected ? "true" : undefined}
         style={{ ...bounds, "--version-control-height": `${bounds.height}px` } as CSSProperties}>
         {interaction.selected && <div ref={toolsAnchor} className="version-tools-anchor"
-          data-side={bounds.left + bounds.width / 2 > window.innerWidth / 2 ? 'right' : 'left'}
-          style={{ left: bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(bounds.width, window.innerWidth - bounds.left) : Math.max(0, -bounds.left), top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible", '--version-tools-available': `${Math.max(1, Math.min(bounds.width, bounds.left + bounds.width / 2 > window.innerWidth / 2 ? Math.min(window.innerWidth, bounds.left + bounds.width) : window.innerWidth - Math.max(0, bounds.left)))}px` } as CSSProperties}>
+          data-side="left"
+          style={{ left: Math.max(0, (bounds.width - toolsWidth) / 2), top: controlTop ?? 0, visibility: controlTop === null ? "hidden" : "visible", opacity: toolsReady ? 1 : 0, pointerEvents: toolsReady ? undefined : 'none', '--version-tools-available': `${Math.max(1, Math.min(bounds.width, window.innerWidth))}px` } as CSSProperties}>
           {typeof control === "function" ? control(() => registration.current?.close()) : control}
         </div>}
       </div>,

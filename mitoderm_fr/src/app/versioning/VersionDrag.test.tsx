@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen } from "@testing-library/react";
+import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import configuredVersions from "./component-versions.json";
 import { applyVersionConfig } from "./versions";
@@ -14,6 +14,23 @@ beforeEach(() => {
       this.pointerId = init.pointerId ?? 1;
     }
   });
+});
+
+it('recalculates the initial compact mode when the anchor is centered without dragging', async () => {
+  const geometry = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    const anchor = this.closest<HTMLElement>('.version-tools-anchor');
+    const left = this.classList.contains('version-control-overlay') ? 0 : Number.parseFloat(anchor?.style.left ?? '0');
+    const width = this.classList.contains('version-control-overlay') ? 1000 : 32;
+    const height = this.classList.contains('version-control-overlay') ? 600 : 32;
+    return { left, top: 100, right: left + width, bottom: 100 + height, width, height, x: left, y: 100, toJSON() {} };
+  });
+  try {
+    const view = renderWithLanguage(<div className="version-control-overlay"><div className="version-tools-anchor" style={{ left: 920 }}><VersionControl componentId="Footer" versions={["v1", "v2", "v3", "v4"]} /></div></div>);
+    const row = view.container.querySelector<HTMLElement>('.version-tools-row')!;
+    expect(row.dataset.compactSelector).toBe('true');
+    row.closest<HTMLElement>('.version-tools-anchor')!.style.left = '200px';
+    await waitFor(() => expect(row.dataset.compactSelector).toBeUndefined());
+  } finally { geometry.mockRestore(); }
 });
 
 function setup() {
@@ -113,9 +130,9 @@ it("clamps dragging to the component overlay rather than the viewport", () => {
   vi.spyOn(handle, "getBoundingClientRect").mockReturnValue({ left: 100, top: 100, width: 300, height: 60, right: 400, bottom: 160, x: 100, y: 100, toJSON() {} });
   fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 150, clientY: 120 });
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: -1000, clientY: -1000 });
-  expect(row.style.transform).toBe("translate(-20px, -20px)");
+  expect(row.style.transform).toBe("translate(-4px, -4px)");
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: 2000, clientY: 2000 });
-  expect(row.style.transform).toBe("translate(100px, 140px)");
+  expect(row.style.transform).toBe("translate(84px, 124px)");
 });
 
 it("collapses the toolbar while keeping the drag handle and restores its controls", () => {
@@ -156,7 +173,7 @@ it('shows help only over the question mark and allows turning it off and back on
   expect(screen.queryByRole('tooltip')).toBeNull();
 });
 
-it("allows a large panel to extend beyond a small component while keeping its handle inside", () => {
+it("lets the handle reach the inset edge so a wide panel can reflow", () => {
   const { row, handle } = setup();
   const overlay = document.createElement('div');
   overlay.className = 'version-control-overlay';
@@ -164,9 +181,10 @@ it("allows a large panel to extend beyond a small component while keeping its ha
   overlay.appendChild(row);
   vi.spyOn(overlay, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 100, right: 200, bottom: 160, width: 100, height: 60, x: 100, y: 100, toJSON() {} });
   vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({ left: 110, top: 110, right: 140, bottom: 140, width: 30, height: 30, x: 110, y: 110, toJSON() {} });
+  vi.mocked(row.getBoundingClientRect).mockReturnValue({ left: 110, top: 110, right: 190, bottom: 150, width: 80, height: 40, x: 110, y: 110, toJSON() {} });
   fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 120, clientY: 120 });
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: 1000, clientY: 1000 });
-  expect(row.style.transform).toBe('translate(60px, 20px)');
+  expect(row.style.transform).toBe('translate(44px, 5px)');
 });
 
 it('uses the fixed-handle grid beside the right edge', () => {
