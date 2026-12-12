@@ -183,6 +183,13 @@
         "label": "Home",
         "pageId": "Home",
         "path": "*"
+      },
+      {
+        "id": "route-35dfd584af927405a2da3bee51aabc7d",
+        "label": "mitocard",
+        "pageId": "mitocard",
+        "path": "mitocard",
+        "version": "v1"
       }
     ],
     "id": "site",
