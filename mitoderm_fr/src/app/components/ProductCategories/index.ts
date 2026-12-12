@@ -1,7 +1,7 @@
-import { Component as V1 } from "./v1/Component";
-import { dictionary as V1Dictionary } from "./v1/Component.dict";
-import { Component as V2 } from "./v2/Component";
-import { dictionary as V2Dictionary } from "./v2/Component.dict";
+// @imports_start
+import * as V1 from "./v1/useVersion";
+import * as V2 from "./v2/useVersion";
+// @imports_end
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
@@ -10,13 +10,16 @@ import { selectVersion } from "@app/versioning/versions";
 
 export const PRODUCT_CATEGORIES_COMPONENT_ID = identity.id;
 
-// Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { Component: V1, dictionary: V1Dictionary },
-  v2: { Component: V2, dictionary: V2Dictionary },
+  // @versions_start
+  v1: { Component: V1.Component, dictionary: V1.dictionary },
+  v2: { Component: V2.Component, dictionary: V2.dictionary },
+  // @versions_end
 });
 
-export const ProductCategories = createVersionedComponent<VersionedProps<typeof V1>>(PRODUCT_CATEGORIES_COMPONENT_ID, versions);
+type VersionEntry = ReturnType<typeof versions>[keyof ReturnType<typeof versions>];
+
+export const ProductCategories = createVersionedComponent<VersionedProps<VersionEntry["Component"]>>(PRODUCT_CATEGORIES_COMPONENT_ID, versions);
 
 export function getProductCategoriesDictionary() {
   return selectVersion(PRODUCT_CATEGORIES_COMPONENT_ID, versions()).value.dictionary;

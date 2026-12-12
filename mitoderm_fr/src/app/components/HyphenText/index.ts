@@ -1,15 +1,19 @@
-import { Component as V1 } from "./v1/Component";
-import { dictionary as V1Dictionary } from "./v1/Component.dict";
+// @imports_start
+import * as V1 from "./v1/useVersion";
+// @imports_end
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 
 export const HYPHEN_TEXT_COMPONENT_ID = identity.id;
 
-// Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { Component: V1, dictionary: V1Dictionary },
+  // @versions_start
+  v1: { Component: V1.Component, dictionary: V1.dictionary },
+  // @versions_end
 });
 
-export const HyphenText = createVersionedComponent<VersionedProps<typeof V1>>(HYPHEN_TEXT_COMPONENT_ID, versions, { showVersionControl: false, showEditControl: false });
+type VersionEntry = ReturnType<typeof versions>[keyof ReturnType<typeof versions>];
+
+export const HyphenText = createVersionedComponent<VersionedProps<VersionEntry["Component"]>>(HYPHEN_TEXT_COMPONENT_ID, versions, { showVersionControl: false, showEditControl: false });
 
 export { HyphenText as Component };

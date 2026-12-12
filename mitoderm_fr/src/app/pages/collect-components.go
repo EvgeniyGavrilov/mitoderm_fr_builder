@@ -1,6 +1,6 @@
 // Run from the repository root:
 // go run mitoderm_fr/src/app/pages/collect-components.go
-// Reads saved JSON only; writes pages/components-required.json.
+// Reads saved JSON, writes pages/components-required.json, then runs every required prepare.go.
 package main
 
 import (
@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -216,10 +217,39 @@ func describeCopy(root *os.Root, directory string, versions []string) (component
 	return entry, nil
 }
 
+type prepareExecutor func(frontend, script string) error
+
+func executePrepare(frontend, script string) error {
+	command := exec.Command("go", "run", script)
+	command.Dir = frontend
+	command.Stdout = os.Stdout
+	command.Stderr = os.Stderr
+	return command.Run()
+}
+
 func run(frontend string) error {
+	return runWithExecutor(frontend, executePrepare)
+}
+
+func runWithExecutor(frontend string, execute prepareExecutor) error {
 	requirements, name, skipped, err := collect(frontend)
 	if err != nil {
 		return err
+	}
+	ids := make([]string, 0, len(requirements))
+	for id := range requirements {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		entry := requirements[id]
+		expected := path.Join(entry.SourceDir, "prepare.go")
+		if entry.PrepareScript == "" {
+			return fmt.Errorf("%s: missing %s", id, expected)
+		}
+		if entry.PrepareScript != expected {
+			return fmt.Errorf("%s: unexpected preparer %s", id, entry.PrepareScript)
+		}
 	}
 	data, err := json.MarshalIndent(requirements, "", "  ")
 	if err != nil {
@@ -246,6 +276,13 @@ func run(frontend string) error {
 	for _, page := range skipped {
 		fmt.Fprintf(os.Stderr, "Warning: %s has no JSON composition; its components are not included.\n", page)
 	}
+	for _, id := range ids {
+		entry := requirements[id]
+		if err := execute(frontend, entry.PrepareScript); err != nil {
+			return fmt.Errorf("prepare %s with %s: %w", id, entry.PrepareScript, err)
+		}
+	}
+	fmt.Printf("Prepared %d components\n", len(ids))
 	return nil
 }
 

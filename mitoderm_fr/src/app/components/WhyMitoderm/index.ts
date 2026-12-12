@@ -1,5 +1,6 @@
-import { Component as V1 } from "./v1/Component";
-import { dictionary as V1Dictionary } from "./v1/Component.dict";
+// @imports_start
+import * as V1 from "./v1/useVersion";
+// @imports_end
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
@@ -8,12 +9,15 @@ export { dictionary as whyMitodermDictionary, type WhyMitodermKey } from "./v1/C
 
 export const WHY_MITODERM_COMPONENT_ID = identity.id;
 
-// Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { Component: V1, dictionary: V1Dictionary },
+  // @versions_start
+  v1: { Component: V1.Component, dictionary: V1.dictionary },
+  // @versions_end
 });
 
-export const WhyMitoderm = createVersionedComponent<VersionedProps<typeof V1>>(WHY_MITODERM_COMPONENT_ID, versions);
+type VersionEntry = ReturnType<typeof versions>[keyof ReturnType<typeof versions>];
+
+export const WhyMitoderm = createVersionedComponent<VersionedProps<VersionEntry["Component"]>>(WHY_MITODERM_COMPONENT_ID, versions);
 
 export function getWhyMitodermDictionary() {
   return selectVersion(WHY_MITODERM_COMPONENT_ID, versions()).value.dictionary;

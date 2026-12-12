@@ -27,6 +27,10 @@ Figma Transfer отдельно запускает `figma-transfer-run`; ему 
 `npm --prefix mitoderm_fr run dev`; Go для просмотра не нужен. Makefile — удобная оболочка
 команд, а не зависимость исполняемого Go-файла.
 
+`make -C mitoderm_fr_sr collect-components` обновляет список используемых версий в
+`components-required.json` и запускает prepare.go каждого компонента из списка. Только эти
+версии копируются в `mitoderm_fr/build/components-test` с сохранением структуры каталогов.
+
 В авторизованном редакторе откройте чат Codex → вкладку **Figma Make**. Она принимает
 ZIP или папку и показывает файлы, исходники и замечания. Импорт хранится отдельно
 в `agent-data/figma-transfer`. Основной preview — HTML-снимок элемента работающего

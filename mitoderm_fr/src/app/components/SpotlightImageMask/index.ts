@@ -1,23 +1,27 @@
-import { Component as RegisteredV5Component } from "./v5/Component";
-import { dictionary as RegisteredV5Dictionary } from "./v5/Component.dict";
-import { Component as RegisteredV4Component } from "./v4/Component";
-import { dictionary as RegisteredV4Dictionary } from "./v4/Component.dict";
-import { Component as RegisteredV3Component } from "./v3/Component";
-import { dictionary as RegisteredV3Dictionary } from "./v3/Component.dict";
-import { Component as V1 } from "./v1/Component";
-import { dictionary as V1Dictionary } from "./v1/Component.dict";
-import { Component as V2 } from "./v2/Component";
-import { dictionary as V2Dictionary } from "./v2/Component.dict";
+// @imports_start
+import * as V1 from "./v1/useVersion";
+import * as V2 from "./v2/useVersion";
+import * as V3 from "./v3/useVersion";
+import * as V4 from "./v4/useVersion";
+import * as V5 from "./v5/useVersion";
+// @imports_end
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 
 export const SPOTLIGHT_IMAGE_MASK_COMPONENT_ID = identity.id;
 
-// Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { Component: V1, dictionary: V1Dictionary },
-  v2: { Component: V2, dictionary: V2Dictionary }, v3: { Component: RegisteredV3Component, dictionary: RegisteredV3Dictionary }, v4: { Component: RegisteredV4Component, dictionary: RegisteredV4Dictionary }, v5: { Component: RegisteredV5Component, dictionary: RegisteredV5Dictionary } });
+  // @versions_start
+  v1: { Component: V1.Component, dictionary: V1.dictionary },
+  v2: { Component: V2.Component, dictionary: V2.dictionary },
+  v3: { Component: V3.Component, dictionary: V3.dictionary },
+  v4: { Component: V4.Component, dictionary: V4.dictionary },
+  v5: { Component: V5.Component, dictionary: V5.dictionary },
+  // @versions_end
+});
 
-export const SpotlightImageMask = createVersionedComponent<VersionedProps<typeof V2>>(SPOTLIGHT_IMAGE_MASK_COMPONENT_ID, versions);
+type VersionEntry = ReturnType<typeof versions>[keyof ReturnType<typeof versions>];
+
+export const SpotlightImageMask = createVersionedComponent<VersionedProps<VersionEntry["Component"]>>(SPOTLIGHT_IMAGE_MASK_COMPONENT_ID, versions);
 
 export { SpotlightImageMask as Component };

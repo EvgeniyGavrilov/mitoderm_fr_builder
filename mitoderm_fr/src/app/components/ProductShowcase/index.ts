@@ -1,5 +1,6 @@
-import { Component as V1 } from "./v1/Component";
-import { dictionary as V1Dictionary } from "./v1/Component.dict";
+// @imports_start
+import * as V1 from "./v1/useVersion";
+// @imports_end
 import identity from "./identity.json";
 import { createVersionedComponent, type VersionedProps } from "@app/versioning/VersionedComponent";
 import { selectVersion } from "@app/versioning/versions";
@@ -8,18 +9,21 @@ export { dictionary as productShowcaseDictionary, type ProductShowcaseKey } from
 
 export const PRODUCT_SHOWCASE_COMPONENT_ID = identity.id;
 
-// Register versions here; implementation and translations switch together.
 const versions = () => ({
-  v1: { Component: V1, dictionary: V1Dictionary },
+  // @versions_start
+  v1: { Component: V1.Component, dictionary: V1.dictionary },
+  // @versions_end
 });
 
-export const LineHeader = createVersionedComponent<VersionedProps<typeof V1.LineHeader>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
+type VersionEntry = ReturnType<typeof versions>[keyof ReturnType<typeof versions>];
+
+export const LineHeader = createVersionedComponent<VersionedProps<VersionEntry["Component"]["LineHeader"]>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
   Object.entries(versions()).map(([version, entry]) => [version, { Component: entry.Component.LineHeader, dictionary: entry.dictionary }]),
 ));
-export const LineFootnote = createVersionedComponent<VersionedProps<typeof V1.LineFootnote>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
+export const LineFootnote = createVersionedComponent<VersionedProps<VersionEntry["Component"]["LineFootnote"]>>(PRODUCT_SHOWCASE_COMPONENT_ID, () => Object.fromEntries(
   Object.entries(versions()).map(([version, entry]) => [version, { Component: entry.Component.LineFootnote, dictionary: entry.dictionary }]),
 ));
-export const ProductShowcase = createVersionedComponent<VersionedProps<typeof V1>>(PRODUCT_SHOWCASE_COMPONENT_ID, versions);
+export const ProductShowcase = createVersionedComponent<VersionedProps<VersionEntry["Component"]>>(PRODUCT_SHOWCASE_COMPONENT_ID, versions);
 
 export function getProductShowcaseDictionary() {
   return selectVersion(PRODUCT_SHOWCASE_COMPONENT_ID, versions()).value.dictionary;

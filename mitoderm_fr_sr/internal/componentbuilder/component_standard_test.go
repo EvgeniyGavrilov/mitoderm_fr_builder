@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"mitoderm.local/service/internal/entityversion"
@@ -35,21 +36,35 @@ func TestApplicationComponentsUsePublishableStandard(t *testing.T) {
 			if err := passport.Validate(); err != nil {
 				t.Fatal(err)
 			}
-			template, templateErr := os.ReadFile(filepath.Join(dir, "index.template.ts"))
-			if templateErr == nil {
-				development, err := os.ReadFile(filepath.Join(dir, "index.ts"))
+			template, err := os.ReadFile(filepath.Join(dir, "index.template.ts"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			development, err := os.ReadFile(filepath.Join(dir, "index.ts"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			expected, err := renderComponentIndex(string(template), passport.Versions)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(development) != expected {
+				t.Fatal("development facade differs from the template generator")
+			}
+			for _, selected := range passport.Versions {
+				prepared, err := renderComponentIndex(string(template), []string{selected})
 				if err != nil {
 					t.Fatal(err)
 				}
-				expected, err := renderComponentIndex(string(template), passport.Versions)
-				if err != nil {
-					t.Fatal(err)
+				for _, other := range passport.Versions {
+					alias := "V" + strings.TrimPrefix(other, "v") + "."
+					if other != selected && strings.Contains(prepared, alias) {
+						t.Fatalf("single-version facade for %s references missing %s", selected, alias)
+					}
 				}
-				if string(development) != expected {
-					t.Fatal("development facade differs from the template generator")
-				}
-			} else if !os.IsNotExist(templateErr) {
-				t.Fatal(templateErr)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "prepare.go")); err != nil {
+				t.Fatal(err)
 			}
 			manifests, err := filepath.Glob(filepath.Join(dir, "v*", "version.json"))
 			if err != nil || len(manifests) == 0 {
@@ -79,9 +94,6 @@ func TestApplicationComponentsUsePublishableStandard(t *testing.T) {
 			source := passport.RecommendedVersion
 			for _, name := range []string{"index.ts", "index.template.ts"} {
 				content, err := os.ReadFile(filepath.Join(dir, name))
-				if os.IsNotExist(err) && name == "index.template.ts" {
-					continue
-				}
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -90,9 +102,6 @@ func TestApplicationComponentsUsePublishableStandard(t *testing.T) {
 			for _, published := range passport.Versions {
 				for _, name := range []string{"version.json", "Component.tsx", "Component.dict.ts", "useVersion.ts"} {
 					content, err := os.ReadFile(filepath.Join(dir, published, name))
-					if os.IsNotExist(err) && name == "useVersion.ts" {
-						continue
-					}
 					if err != nil {
 						t.Fatal(err)
 					}

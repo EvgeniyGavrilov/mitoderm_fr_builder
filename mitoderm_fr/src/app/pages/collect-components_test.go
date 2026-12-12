@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -151,5 +152,119 @@ func TestFailedRunPreservesPreviousJSON(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(root, "pages/components-required.json"))
 	if err != nil || string(data) != `{"Previous":["v1"]}` {
 		t.Fatal("failed run changed previous output", err)
+	}
+}
+
+func preparerFixture(t *testing.T) string {
+	t.Helper()
+	root := fixture(t)
+	put(t, root, "components/CTA/prepare.go", "package main")
+	put(t, root, "components/Alpha/identity.json", `{"id":"Alpha","kind":"component","recommendedVersion":"v1","versions":["v1"]}`)
+	put(t, root, "components/Alpha/v1/Component.tsx", "export const Component = () => null;")
+	put(t, root, "components/Alpha/prepare.go", "package main")
+	put(t, root, "pages/Home/v1/blocks.json", `[{"componentId":"CTA","version":"v1"},{"componentId":"Alpha","version":"v1"}]`)
+	return root
+}
+
+func savedRequirements(t *testing.T, root string) map[string]componentRequirement {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(root, "pages/components-required.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var requirements map[string]componentRequirement
+	if err := json.Unmarshal(data, &requirements); err != nil {
+		t.Fatal(err)
+	}
+	return requirements
+}
+
+func TestRunWritesFreshRequirementsBeforeSortedPreparation(t *testing.T) {
+	root := preparerFixture(t)
+	calls := []string{}
+	err := runWithExecutor(root, func(frontend, script string) error {
+		if frontend != root {
+			t.Fatalf("wrong frontend root: %s", frontend)
+		}
+		requirements := savedRequirements(t, root)
+		if !reflect.DeepEqual(requirements["CTA"].Versions, []string{"v1", "v2", "v10"}) {
+			t.Fatalf("preparer received stale requirements: %#v", requirements["CTA"].Versions)
+		}
+		calls = append(calls, script)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []string{"components/Alpha/prepare.go", "components/CTA/prepare.go"}
+	if !reflect.DeepEqual(calls, expected) {
+		t.Fatalf("preparer order: %v", calls)
+	}
+}
+
+func TestRunRequiresPreparerBeforeWritingJSON(t *testing.T) {
+	root := fixture(t)
+	called := false
+	err := runWithExecutor(root, func(_, _ string) error {
+		called = true
+		return nil
+	})
+	if err == nil || !strings.Contains(err.Error(), "components/CTA/prepare.go") {
+		t.Fatalf("expected missing preparer error, got %v", err)
+	}
+	if called {
+		t.Fatal("ran a preparer without the complete script set")
+	}
+	if _, statErr := os.Stat(filepath.Join(root, "pages/components-required.json")); !os.IsNotExist(statErr) {
+		t.Fatal("wrote requirements before validating preparers", statErr)
+	}
+}
+
+func TestRunStopsAfterFailedPreparer(t *testing.T) {
+	root := preparerFixture(t)
+	calls := []string{}
+	err := runWithExecutor(root, func(_, script string) error {
+		calls = append(calls, script)
+		return errors.New("copy failed")
+	})
+	if err == nil || !strings.Contains(err.Error(), "Alpha") || !strings.Contains(err.Error(), "copy failed") {
+		t.Fatalf("expected component preparation error, got %v", err)
+	}
+	if !reflect.DeepEqual(calls, []string{"components/Alpha/prepare.go"}) {
+		t.Fatalf("continued after failure: %v", calls)
+	}
+	if _, ok := savedRequirements(t, root)["CTA"]; !ok {
+		t.Fatal("failed preparation left stale requirements")
+	}
+}
+
+func TestApplicationPageVersionsHaveJSONComposition(t *testing.T) {
+	frontend := filepath.Clean(filepath.Join("..", "..", ".."))
+	manifests, err := filepath.Glob(filepath.Join(frontend, "src/app/pages/*", "v*", "version.json"))
+	if err != nil || len(manifests) == 0 {
+		t.Fatal("page version manifests unavailable", err)
+	}
+	for _, manifest := range manifests {
+		data, err := os.ReadFile(manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var metadata struct{ Composition string }
+		if err := json.Unmarshal(data, &metadata); err != nil {
+			t.Fatal(err)
+		}
+		if metadata.Composition == "" {
+			t.Errorf("%s: missing composition", manifest)
+			continue
+		}
+		composition, err := os.ReadFile(filepath.Join(filepath.Dir(manifest), metadata.Composition))
+		if err != nil {
+			t.Errorf("%s: %v", manifest, err)
+			continue
+		}
+		var blocks []json.RawMessage
+		if err := json.Unmarshal(composition, &blocks); err != nil {
+			t.Errorf("%s: composition must be a JSON array: %v", manifest, err)
+		}
 	}
 }

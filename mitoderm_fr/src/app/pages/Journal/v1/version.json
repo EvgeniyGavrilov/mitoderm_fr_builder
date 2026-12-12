@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
   "version": "v1",
-  "entry": "Journal.tsx"
+  "entry": "Journal.tsx",
+  "composition": "components-list.json"
 }
