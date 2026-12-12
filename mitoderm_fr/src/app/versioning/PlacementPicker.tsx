@@ -5,16 +5,20 @@ import { editorFetch } from "@app/auth/api";
 import { L, useLang } from "@i18n/i18n";
 import type { ComponentPlacement, PlacementPreview } from "./ComponentPlacement";
 import { VersionControlError } from './VersionControlError';
+import { ComponentDelete } from './ComponentDelete';
 
-type Props = { componentId: string; versions: readonly string[]; placement: ComponentPlacement; currentVersion?: string; onSaved: (id: string, version: string) => void; onPreview?: (choice: PlacementPreview | null) => void };
+type Props = { componentId: string; versions: readonly string[]; placement: ComponentPlacement; currentVersion?: string; onSaved: (id: string, version: string) => void; onPreview?: (choice: PlacementPreview | null) => void; onPlacedDeleted?: () => void };
 const controlStyle = { backgroundColor: "var(--mito-black)", color: "var(--mito-gold)", borderColor: "var(--mito-hairline-cream)" };
 
 /** Preview обновляет только реализацию. Confirm через Go сохраняет назначение. */
-export function PlacementPicker({ componentId, versions, placement, currentVersion, onSaved, onPreview }: Props) {
+export function PlacementPicker({ componentId, versions, placement, currentVersion, onSaved, onPreview, onPlacedDeleted }: Props) {
   const { tr } = useLang();
   const catalog = useComponentCatalog();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const busy = saving || deleting;
   const pending = useRef(false);
   const componentSelect = useRef<HTMLSelectElement>(null);
   const committed = useRef(false);
@@ -38,10 +42,12 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
     onPreview?.(null);
   }, [persistedKey, componentId, externalVersion, placement.version, onPreview]);
 
-  const components = catalog.some(item => item.id === saved.id) ? catalog : [{ id: saved.id, versions: [...versions], defaultVersion: saved.version }, ...catalog];
+  const remaining = catalog.filter(item => !deletedIds.includes(item.id));
+  const components = remaining.some(item => item.id === saved.id) ? remaining : [{ id: saved.id, versions: [...versions], defaultVersion: saved.version }, ...remaining];
   const available = components.find(item => item.id === choice.id)?.versions ?? [];
   const changed = choice.id !== saved.id || choice.version !== saved.version;
   const chooseComponent = (id: string) => {
+    if (busy) return;
     const item = components.find(item => item.id === id);
     if (!item) return;
     const next = { id, version: id === saved.id ? saved.version : item.defaultVersion };
@@ -51,8 +57,20 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
     setError("");
   };
 
+  function deleted() {
+    if (choice.id === saved.id) {
+      if (onPlacedDeleted) onPlacedDeleted(); else window.location.reload();
+      return;
+    }
+    setDeletedIds(ids => [...ids, choice.id]);
+    setChoice({ id: saved.id, version: saved.version });
+    committed.current = false;
+    setError("");
+    onPreview?.(null);
+  }
+
   async function confirm() {
-    if (pending.current || !changed) return;
+    if (pending.current || deleting || !changed) return;
     pending.current = true; setSaving(true); setError("");
     try {
       const response = await editorFetch("/ui-builder/components/placements/version", {
@@ -72,13 +90,14 @@ export function PlacementPicker({ componentId, versions, placement, currentVersi
   }
 
   return <>
-    <select ref={componentSelect} title={tr(L("Component", "Компонент", "רכיב"))} aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={saving} onChange={event => chooseComponent(event.target.value)} className="version-tools-component-select focus-ring rounded border px-3 py-2" style={controlStyle}>
+    {remaining.some(item => item.id === choice.id) && <ComponentDelete key={choice.id} componentId={choice.id} disabled={saving} onBusyChange={setDeleting} onDeleted={deleted} />}
+    <select ref={componentSelect} title={tr(L("Component", "Компонент", "רכיב"))} aria-label={tr(L("Component", "Компонент", "רכיב"))} value={choice.id} disabled={busy} onChange={event => chooseComponent(event.target.value)} className="version-tools-component-select focus-ring rounded border px-3 py-2" style={controlStyle}>
       {components.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
     </select>
-    <select title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} aria-label={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} value={choice.version} disabled={saving} onChange={event => { committed.current = false; const next = { ...choice, version: event.target.value }; setChoice(next); onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version }); setError(""); }} className="version-tools-version-select focus-ring rounded border px-3 py-2" style={controlStyle}>
+    <select title={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} aria-label={tr(L("Component version", "Версия компонента", "גרסת רכיב"))} value={choice.version} disabled={busy} onChange={event => { if (busy) return; committed.current = false; const next = { ...choice, version: event.target.value }; setChoice(next); onPreview?.(next.id === saved.id && next.version === saved.version ? null : { componentId: next.id, version: next.version }); setError(""); }} className="version-tools-version-select focus-ring rounded border px-3 py-2" style={controlStyle}>
       {available.map(version => <option key={version} value={version}>{version}</option>)}
     </select>
-    {changed && <button type="button" title={tr(L("Confirm", "Подтвердить", "אישור"))} disabled={saving} aria-busy={saving} onClick={() => void confirm()} className="version-confirm-button focus-ring inline-flex items-center gap-2 rounded border px-3 py-2" style={controlStyle}>
+    {changed && <button type="button" title={tr(L("Confirm", "Подтвердить", "אישור"))} disabled={busy} aria-busy={saving} onClick={() => void confirm()} className="version-confirm-button focus-ring inline-flex items-center gap-2 rounded border px-3 py-2" style={controlStyle}>
       {saving ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true"/> : <Check size={16} aria-hidden="true"/>}
       <span className="version-tools-label">{tr(L("Confirm", "Подтвердить", "אישור"))}</span>
     </button>}

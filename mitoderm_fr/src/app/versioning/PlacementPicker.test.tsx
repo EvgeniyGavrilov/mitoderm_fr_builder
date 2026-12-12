@@ -8,6 +8,72 @@ vi.mock("@app/components/registry",()=>({useComponentCatalog:()=>components}));
 const placement={sourceFile:"src/app/pages/Test/v1/components-list.json",blockKey:"slot",componentId:"Current",version:"v2"};
 const components=[{id:"Current",versions:["v1","v2"],defaultVersion:"v1"},{id:"Replacement",versions:["v2","v4"],defaultVersion:"v4"}];
 
+it("deletes the preview without assigning it and restores the saved component and version",async()=>{
+ const preview=vi.fn(), saved=vi.fn();
+ let resolve!: (response:Response)=>void;
+ const fetch=vi.fn(()=>new Promise<Response>(done=>{resolve=done;}));vi.stubGlobal("fetch",fetch);
+ render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={saved} onPreview={preview}/>);
+ const component=screen.getByRole("combobox",{name:"Component"});
+ fireEvent.change(component,{target:{value:"Replacement"}});
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
+ expect(screen.getByText("Удалить Replacement, все его версии и все вхождения на страницах?")).toBeInTheDocument();
+ expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Replacement"}));
+ expect(component).toBeDisabled();
+ expect(screen.getByRole("combobox",{name:"Component version"})).toBeDisabled();
+ expect(screen.getByRole("button",{name:"Confirm"})).toBeDisabled();
+ fireEvent.click(screen.getByRole("button",{name:"Confirm"}));
+ expect(fetch).toHaveBeenCalledTimes(1);
+ expect(fetch).toHaveBeenCalledWith("/ui-builder/components/delete",expect.objectContaining({method:"DELETE",body:JSON.stringify({componentId:"Replacement"})}));
+ resolve(Response.json({}));
+ await waitFor(()=>expect(component).toHaveValue("Current"));
+ expect(component).toBeEnabled();
+ expect(screen.getByRole("combobox",{name:"Component version"})).toHaveValue("v2");
+ expect(screen.queryByRole("option",{name:"Replacement"})).toBeNull();
+ expect(screen.queryByRole("button",{name:"Confirm"})).toBeNull();
+ expect(preview).toHaveBeenLastCalledWith(null);
+ expect(saved).not.toHaveBeenCalled();
+});
+
+it("keeps the preview after a failed deletion and resets deletion confirmation when selection changes",async()=>{
+ const preview=vi.fn();vi.stubGlobal("fetch",vi.fn(async()=>new Response("Component is referenced",{status:409})));
+ render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={vi.fn()} onPreview={preview}/>);
+ const component=screen.getByRole("combobox",{name:"Component"});
+ fireEvent.change(component,{target:{value:"Replacement"}});
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
+ fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Replacement"}));
+ expect(await screen.findByRole("alert")).toHaveTextContent("Component is referenced");
+ expect(component).toHaveValue("Replacement");expect(component).toBeEnabled();
+ expect(screen.getByRole("button",{name:"Confirm"})).toBeEnabled();
+ expect(preview).toHaveBeenLastCalledWith({componentId:"Replacement",version:"v4"});
+ fireEvent.change(component,{target:{value:"Current"}});
+ expect(screen.queryByRole("group",{name:"Подтверждение удаления"})).toBeNull();
+ expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("blocks deletion while placement confirmation is saving",async()=>{
+ let resolve!: (response:Response)=>void;
+ const saved=vi.fn(), fetch=vi.fn(()=>new Promise<Response>(done=>{resolve=done;}));vi.stubGlobal("fetch",fetch);
+ render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={saved}/>);
+ fireEvent.change(screen.getByRole("combobox",{name:"Component"}),{target:{value:"Replacement"}});
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
+ fireEvent.click(screen.getByRole("button",{name:"Confirm"}));
+ const remove=screen.getByRole("button",{name:"Подтвердить удаление Replacement"});
+ expect(remove).toBeDisabled();fireEvent.click(remove);
+ expect(fetch).toHaveBeenCalledTimes(1);
+ resolve(Response.json({component:"Replacement",version:"v4"}));
+ await waitFor(()=>expect(saved).toHaveBeenCalledWith("Replacement","v4"));
+});
+
+it("retains the existing callback when deleting the placed component",async()=>{
+ const deleted=vi.fn(), preview=vi.fn();vi.stubGlobal("fetch",vi.fn(async()=>Response.json({})));
+ render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={vi.fn()} onPreview={preview} onPlacedDeleted={deleted}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
+ fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Current"}));
+ await waitFor(()=>expect(deleted).toHaveBeenCalledOnce());
+ expect(preview).not.toHaveBeenCalled();
+});
+
 it("stages component and version locally until Confirm, then sends the precise source slot",async()=>{
  const preview=vi.fn();const saved=vi.fn();const mock=vi.fn(async()=>Response.json({component:"Replacement",version:"v2"}));vi.stubGlobal("fetch",mock);
  render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={saved} onPreview={preview}/>);

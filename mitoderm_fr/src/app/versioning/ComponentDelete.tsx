@@ -3,14 +3,14 @@ import { Trash2 } from "lucide-react";
 import { editorFetch } from "../auth/api";
 
 // Подтверждение относится ко всем версиям компонента и всем его вхождениям.
-export function ComponentDelete({componentId,onDeleted}:{componentId:string;onDeleted:()=>void}) {
+export function ComponentDelete({componentId,onDeleted,disabled=false,onBusyChange}:{componentId:string;onDeleted:()=>void;disabled?:boolean;onBusyChange?:(busy:boolean)=>void}) {
  const [confirm,setConfirm]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const pending=useRef(false);
  async function remove(){
-  if(pending.current)return;
-  pending.current=true;setBusy(true);setError("");
+  if(pending.current || disabled)return;
+  pending.current=true;setBusy(true);onBusyChange?.(true);setError("");
   try{
    const response=await editorFetch("/ui-builder/components/delete",{
     method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({componentId}),
@@ -18,14 +18,14 @@ export function ComponentDelete({componentId,onDeleted}:{componentId:string;onDe
    if(!response.ok)throw new Error(await response.text());
    onDeleted();
   }catch(cause){setError(cause instanceof Error?cause.message:"Не удалось удалить компонент");}
-  finally{pending.current=false;setBusy(false);}
+  finally{pending.current=false;setBusy(false);onBusyChange?.(false);}
  }
  return <div style={{cursor:"default",maxWidth:320}}>
-  {!confirm?<button type="button" className="focus-ring" aria-label="Удалить компонент везде" title="Удалить компонент везде" onClick={()=>setConfirm(true)}><Trash2 size={18} aria-hidden="true"/></button>:
+  {!confirm?<button type="button" className="focus-ring" aria-label="Удалить компонент везде" title="Удалить компонент везде" disabled={disabled} onClick={()=>setConfirm(true)}><Trash2 size={18} aria-hidden="true"/></button>:
    <div role="group" aria-label="Подтверждение удаления">
     <p>Удалить {componentId}, все его версии и все вхождения на страницах?</p>
-    <button type="button" className="focus-ring" aria-label={`Подтвердить удаление ${componentId}`} disabled={busy} onClick={()=>void remove()}>{busy?"Удаляем…":"Удалить"}</button>
-    <button type="button" className="focus-ring" disabled={busy} onClick={()=>{setConfirm(false);setError("");}}>Отмена</button>
+    <button type="button" className="focus-ring" aria-label={`Подтвердить удаление ${componentId}`} disabled={busy || disabled} onClick={()=>void remove()}>{busy?"Удаляем…":"Удалить"}</button>
+    <button type="button" className="focus-ring" disabled={busy || disabled} onClick={()=>{setConfirm(false);setError("");}}>Отмена</button>
    </div>}
   {error&&<p role="alert">{error}</p>}
  </div>;

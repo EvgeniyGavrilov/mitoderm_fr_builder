@@ -143,6 +143,13 @@
   touch-action: auto;
   cursor: pointer;
 }
+.version-tools-row button:disabled:not(.version-confirm-button),
+.version-tools-row select:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+  filter: grayscale(1);
+  border-style: dashed;
+}
 @media (prefers-reduced-motion: reduce) {
   .version-tools-row { transition: none; }
   .editable-text--active,

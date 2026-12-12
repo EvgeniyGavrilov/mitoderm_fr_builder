@@ -60,7 +60,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
       [tr(L('Collapse panel', 'Свернуть панель', 'צמצום הלוח')), tr(L('Hide the controls, keeping the move handle visible.', 'Свернуть инструменты, оставив ручку перемещения.', 'צמצום הכלים והשארת ידית ההזזה גלויה.'))],
       [tr(L('Expand panel', 'Развернуть панель', 'הרחבת הלוח')), tr(L('Show the version and component controls.', 'Показать инструменты компонента и выбора версии.', 'הצגת כלי הרכיב ובחירת הגרסה.'))],
       ['Переименовать компонент', 'Изменить техническое имя компонента во всех его размещениях.'],
-      ['Удалить компонент везде', 'Удалить компонент, все его версии и размещения после подтверждения.'],
+      ['Удалить компонент везде', 'Удалить выбранный в списке компонент, все его версии и размещения после подтверждения удаления.'],
       [tr(L('Remove from page', 'Удалить со страницы', 'הסרה מהדף')), tr(L('Remove this block from the current page after confirmation; the component remains available.', 'Удалить блок только с этой страницы после подтверждения; сам компонент сохранится.', 'הסרת הבלוק מהדף הזה לאחר אישור; הרכיב יישאר זמין.'))],
       [tr(L('Hide on page', 'Скрыть на странице', 'הסתרה בדף')), tr(L('Hide this block on the current page without deleting it.', 'Скрыть блок на текущей странице, не удаляя его.', 'הסתרת הבלוק בדף הנוכחי ללא מחיקתו.'))],
       [tr(L('Show on page', 'Показать на странице', 'הצגה בדף')), tr(L('Show this previously hidden block on the current page.', 'Снова показать скрытый блок на текущей странице.', 'הצגה מחדש של הבלוק שהוסתר בדף הנוכחי.'))],
@@ -270,9 +270,10 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
         <ComponentNameEditor key={componentId} componentId={componentId}
           versions={JSON.parse(snapshot).defaults}
           onRenamed={() => { onClose?.(); window.location.reload(); }} />}
-      {Object.values(componentIdentities).some(identity => identity.id === componentId) &&
+      {!placement && Object.values(componentIdentities).some(identity => identity.id === componentId) &&
         <ComponentDelete key={componentId + "-delete"} componentId={componentId} onDeleted={() => { onClose?.(); window.location.reload(); }} />}
       {placement ? <PlacementPicker componentId={componentId} versions={versions} placement={placement} currentVersion={selected} onPreview={previewPlacement}
+        onPlacedDeleted={() => { onClose?.(); window.location.reload(); }}
         onSaved={() => { setComponentVersion(scope, null); onClose?.(); }} /> : <>
       <select
         ref={versionSelectRef}
