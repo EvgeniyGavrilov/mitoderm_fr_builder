@@ -5,7 +5,7 @@ import { applyVersionConfig } from "@app/versioning/versions";
 import configuredVersions from "@app/versioning/component-versions.json";
 import { Page, PAGE_ID, getVersions } from "../index";
 import sections from "./components-list.json";
-import scene from "@components/TestAnimationComponent/v3/scene.json";
+import scene from "@components/VTechSystemScene/v3/scene.json";
 import { readSceneDefinition } from "@app/scene-animation/sceneDocument";
 import { resolvePageTarget } from "@app/scene-animation/anchors/targets";
 import { findNavigationAnchor } from "@app/scene-animation/video/anchorNavigation";

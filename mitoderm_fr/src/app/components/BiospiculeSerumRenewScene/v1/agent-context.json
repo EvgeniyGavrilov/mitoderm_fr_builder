@@ -1,0 +1,7 @@
+{
+  "componentId": "BiospiculeSerumRenewScene",
+  "componentPath": "BiospiculeSerumRenewScene/v1",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
+  "prompts": [],
+  "version": "v1"
+}

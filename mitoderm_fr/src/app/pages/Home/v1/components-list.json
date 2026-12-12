@@ -32,6 +32,13 @@
     "props": {}
   },
   {
+    "componentId": "IsUsed",
+    "key": "component_9cc5f5217a0cb8b0dbc30d8b58aa8ea2",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
+  },
+  {
     "componentId": "ProductCategories",
     "key": "categories",
     "label": "Product categories",
@@ -88,7 +95,7 @@
   },
   {
     "componentId": "CTA",
-    "key": "component_6febddb021a817267065530edf2504b7",
+    "key": "Empty2",
     "label": "Новая секция",
     "props": {},
     "version": "v2"

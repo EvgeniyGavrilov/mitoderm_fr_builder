@@ -15,8 +15,8 @@ const paths = {
   shared: "mitoderm_fr/src/app/components/GUIDELINES.md",
   page: "mitoderm_fr/src/app/pages/video-scene-test/v1",
   pageLocal: "mitoderm_fr/src/app/pages/video-scene-test/GUIDELINE.md",
-  related: "mitoderm_fr/src/app/components/TestAnimationComponent/v1",
-  relatedLocal: "mitoderm_fr/src/app/components/TestAnimationComponent/GUIDELINE.md",
+  related: "mitoderm_fr/src/app/components/VTechSystemScene/v1",
+  relatedLocal: "mitoderm_fr/src/app/components/VTechSystemScene/GUIDELINE.md",
   unrelated: "mitoderm_fr/src/app/components/UnrelatedComponent/v1",
 };
 

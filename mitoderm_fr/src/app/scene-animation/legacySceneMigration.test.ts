@@ -9,7 +9,7 @@ it('collects only this component, including its known previous name, and leaves 
   localStorage.setItem(`${base}:background-transparency`, '50');
   localStorage.setItem('mitoderm:scene:Other:v1:s1::assets', '[]');
   localStorage.setItem('auth-token', 'private');
-  expect(collectLegacyDrafts(localStorage, { componentId: 'TestAnimationComponent', version: 'v1', sourceFile: 'scene.json' }, '')).toEqual([{ key: `${base}:assets`, value: '[]' }]);
+  expect(collectLegacyDrafts(localStorage, { componentId: 'VTechSystemScene', version: 'v1', sourceFile: 'scene.json' }, '')).toEqual([{ key: `${base}:assets`, value: '[]' }]);
 });
 it('preserves saved scene settings and archives old or malformed drafts without resurrecting deleted objects', () => {
   const scene = { version: 2, objects: [{ id: 'asset-saved', name: 'Saved', kind: 'box', settings: { x: 4 } }] };

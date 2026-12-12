@@ -1074,12 +1074,12 @@
       "v1"
     ]
   },
-  "TestAnimationComponent": {
+  "VTechSystemScene": {
     "versions": [
       "v3"
     ],
-    "sourceDir": "src/app/components/TestAnimationComponent",
-    "targetDir": "build/components-test/src/app/components/TestAnimationComponent",
+    "sourceDir": "src/app/components/VTechSystemScene",
+    "targetDir": "build/components-test/src/app/components/VTechSystemScene",
     "copyPaths": [
       "GUIDELINE.md",
       "Scene.test.tsx",
@@ -1206,12 +1206,12 @@
       "v1"
     ]
   },
-  "component_0509b3fad9a4b684cf360e29b8141ca6": {
+  "MitotechCellBoosterScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_0509b3fad9a4b684cf360e29b8141ca6",
-    "targetDir": "build/components-test/src/app/components/component_0509b3fad9a4b684cf360e29b8141ca6",
+    "sourceDir": "src/app/components/MitotechCellBoosterScene",
+    "targetDir": "build/components-test/src/app/components/MitotechCellBoosterScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1219,12 +1219,12 @@
       "v1"
     ]
   },
-  "component_05e1cd9c8aa289a51ea86811c05410fa": {
+  "ExotechGelScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_05e1cd9c8aa289a51ea86811c05410fa",
-    "targetDir": "build/components-test/src/app/components/component_05e1cd9c8aa289a51ea86811c05410fa",
+    "sourceDir": "src/app/components/ExotechGelScene",
+    "targetDir": "build/components-test/src/app/components/ExotechGelScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1232,12 +1232,12 @@
       "v1"
     ]
   },
-  "component_09b3024a72c8e4008162ae8625a6fa63": {
+  "ExosignalHair1": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_09b3024a72c8e4008162ae8625a6fa63",
-    "targetDir": "build/components-test/src/app/components/component_09b3024a72c8e4008162ae8625a6fa63",
+    "sourceDir": "src/app/components/ExosignalHair1",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1245,12 +1245,12 @@
       "v1"
     ]
   },
-  "component_0cf7638549fc2c53eae3188cc63f755f": {
+  "BiospiculeSerumRenew2": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_0cf7638549fc2c53eae3188cc63f755f",
-    "targetDir": "build/components-test/src/app/components/component_0cf7638549fc2c53eae3188cc63f755f",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew2",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1258,12 +1258,12 @@
       "v1"
     ]
   },
-  "component_1fd197f2a2c13a48c767f7bc1980c4af": {
+  "BiospiculeSerumDefenseScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_1fd197f2a2c13a48c767f7bc1980c4af",
-    "targetDir": "build/components-test/src/app/components/component_1fd197f2a2c13a48c767f7bc1980c4af",
+    "sourceDir": "src/app/components/BiospiculeSerumDefenseScene",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefenseScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1271,12 +1271,12 @@
       "v1"
     ]
   },
-  "component_21ba89173b4f2b893be612d42a571de0": {
+  "DermaRecoveryCreamScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_21ba89173b4f2b893be612d42a571de0",
-    "targetDir": "build/components-test/src/app/components/component_21ba89173b4f2b893be612d42a571de0",
+    "sourceDir": "src/app/components/DermaRecoveryCreamScene",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCreamScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1284,12 +1284,12 @@
       "v1"
     ]
   },
-  "component_2462b5d0328a951390016d3cf0bcafb5": {
+  "BiospiculeSerumRenew4": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_2462b5d0328a951390016d3cf0bcafb5",
-    "targetDir": "build/components-test/src/app/components/component_2462b5d0328a951390016d3cf0bcafb5",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew4",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1297,12 +1297,12 @@
       "v1"
     ]
   },
-  "component_372eebfca09a87f88fc7291551daee13": {
+  "ExosignalHair7": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_372eebfca09a87f88fc7291551daee13",
-    "targetDir": "build/components-test/src/app/components/component_372eebfca09a87f88fc7291551daee13",
+    "sourceDir": "src/app/components/ExosignalHair7",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1310,12 +1310,12 @@
       "v1"
     ]
   },
-  "component_4bda3abcf959cdcb1f597cb065d733f2": {
+  "ExosignalHair10": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_4bda3abcf959cdcb1f597cb065d733f2",
-    "targetDir": "build/components-test/src/app/components/component_4bda3abcf959cdcb1f597cb065d733f2",
+    "sourceDir": "src/app/components/ExosignalHair10",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair10",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1323,12 +1323,12 @@
       "v1"
     ]
   },
-  "component_4e1fbfc66699679b209192b640592333": {
+  "ExosignalHair4": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_4e1fbfc66699679b209192b640592333",
-    "targetDir": "build/components-test/src/app/components/component_4e1fbfc66699679b209192b640592333",
+    "sourceDir": "src/app/components/ExosignalHair4",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1336,12 +1336,12 @@
       "v1"
     ]
   },
-  "component_51227c767de101c762bd6f499ae0bd5c": {
+  "BiospiculeSerumRenew6": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_51227c767de101c762bd6f499ae0bd5c",
-    "targetDir": "build/components-test/src/app/components/component_51227c767de101c762bd6f499ae0bd5c",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew6",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1349,12 +1349,12 @@
       "v1"
     ]
   },
-  "component_56a9b8f8a9fba2bcf8c54fc95ca53cc4": {
+  "BiospiculeSerumRenew5": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_56a9b8f8a9fba2bcf8c54fc95ca53cc4",
-    "targetDir": "build/components-test/src/app/components/component_56a9b8f8a9fba2bcf8c54fc95ca53cc4",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew5",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1362,12 +1362,12 @@
       "v1"
     ]
   },
-  "component_5ded3f6867512fc3d83f6443d520e576": {
+  "ExosignalSprayScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_5ded3f6867512fc3d83f6443d520e576",
-    "targetDir": "build/components-test/src/app/components/component_5ded3f6867512fc3d83f6443d520e576",
+    "sourceDir": "src/app/components/ExosignalSprayScene",
+    "targetDir": "build/components-test/src/app/components/ExosignalSprayScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1375,12 +1375,12 @@
       "v1"
     ]
   },
-  "component_5e5f1d2af655faf625ae6dcf33e88a8c": {
+  "BiospiculeSerumRenewScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_5e5f1d2af655faf625ae6dcf33e88a8c",
-    "targetDir": "build/components-test/src/app/components/component_5e5f1d2af655faf625ae6dcf33e88a8c",
+    "sourceDir": "src/app/components/BiospiculeSerumRenewScene",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenewScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1388,12 +1388,12 @@
       "v1"
     ]
   },
-  "component_69d5d4c1b4ff48a175a9e9e69ef45f87": {
+  "ExosignalHair9": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_69d5d4c1b4ff48a175a9e9e69ef45f87",
-    "targetDir": "build/components-test/src/app/components/component_69d5d4c1b4ff48a175a9e9e69ef45f87",
+    "sourceDir": "src/app/components/ExosignalHair9",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair9",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1401,12 +1401,12 @@
       "v1"
     ]
   },
-  "component_6aa7af445694d901634f4cbfc5bc7189": {
+  "SpiculeSerumScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_6aa7af445694d901634f4cbfc5bc7189",
-    "targetDir": "build/components-test/src/app/components/component_6aa7af445694d901634f4cbfc5bc7189",
+    "sourceDir": "src/app/components/SpiculeSerumScene",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerumScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1414,12 +1414,12 @@
       "v1"
     ]
   },
-  "component_6c38653ba7e7f0cd9ebca865b75259b9": {
+  "ExosignalHair12": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_6c38653ba7e7f0cd9ebca865b75259b9",
-    "targetDir": "build/components-test/src/app/components/component_6c38653ba7e7f0cd9ebca865b75259b9",
+    "sourceDir": "src/app/components/ExosignalHair12",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair12",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1427,12 +1427,12 @@
       "v1"
     ]
   },
-  "component_6c3c5cda5fbd84bbd6061e3a23298099": {
+  "BiospiculeSerumRenew7": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_6c3c5cda5fbd84bbd6061e3a23298099",
-    "targetDir": "build/components-test/src/app/components/component_6c3c5cda5fbd84bbd6061e3a23298099",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew7",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1440,12 +1440,12 @@
       "v1"
     ]
   },
-  "component_717237f6b9832d6b94af07e05e32c906": {
+  "BiospiculeSerumRenew1": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_717237f6b9832d6b94af07e05e32c906",
-    "targetDir": "build/components-test/src/app/components/component_717237f6b9832d6b94af07e05e32c906",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew1",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1453,12 +1453,12 @@
       "v1"
     ]
   },
-  "component_7569f2a9903ffdb3e0d335ef80689f39": {
+  "ExosignalHairScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_7569f2a9903ffdb3e0d335ef80689f39",
-    "targetDir": "build/components-test/src/app/components/component_7569f2a9903ffdb3e0d335ef80689f39",
+    "sourceDir": "src/app/components/ExosignalHairScene",
+    "targetDir": "build/components-test/src/app/components/ExosignalHairScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1466,12 +1466,12 @@
       "v1"
     ]
   },
-  "component_7a1c45651b8cf426359a6c277803ca7e": {
+  "ExosignalHair2": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_7a1c45651b8cf426359a6c277803ca7e",
-    "targetDir": "build/components-test/src/app/components/component_7a1c45651b8cf426359a6c277803ca7e",
+    "sourceDir": "src/app/components/ExosignalHair2",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1479,12 +1479,12 @@
       "v1"
     ]
   },
-  "component_7da87ef80f82c47127cf4464aec7da93": {
+  "ExosignalHair6": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_7da87ef80f82c47127cf4464aec7da93",
-    "targetDir": "build/components-test/src/app/components/component_7da87ef80f82c47127cf4464aec7da93",
+    "sourceDir": "src/app/components/ExosignalHair6",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1492,12 +1492,12 @@
       "v1"
     ]
   },
-  "component_7ed8b0c8763cd71c1732d936e14d0c12": {
+  "ExosignalHair5": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_7ed8b0c8763cd71c1732d936e14d0c12",
-    "targetDir": "build/components-test/src/app/components/component_7ed8b0c8763cd71c1732d936e14d0c12",
+    "sourceDir": "src/app/components/ExosignalHair5",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1505,12 +1505,12 @@
       "v1"
     ]
   },
-  "component_8c6c0695e419420c282430d31ed3f9b5": {
+  "ExosignalHair3": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_8c6c0695e419420c282430d31ed3f9b5",
-    "targetDir": "build/components-test/src/app/components/component_8c6c0695e419420c282430d31ed3f9b5",
+    "sourceDir": "src/app/components/ExosignalHair3",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1518,12 +1518,12 @@
       "v1"
     ]
   },
-  "component_9af330e7f78543943f747591542a3bc9": {
+  "ExocellMaskScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_9af330e7f78543943f747591542a3bc9",
-    "targetDir": "build/components-test/src/app/components/component_9af330e7f78543943f747591542a3bc9",
+    "sourceDir": "src/app/components/ExocellMaskScene",
+    "targetDir": "build/components-test/src/app/components/ExocellMaskScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1531,12 +1531,12 @@
       "v1"
     ]
   },
-  "component_9e29e6784ed989ce932bbbb81b8ba6fb": {
+  "ExosignalHair8": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_9e29e6784ed989ce932bbbb81b8ba6fb",
-    "targetDir": "build/components-test/src/app/components/component_9e29e6784ed989ce932bbbb81b8ba6fb",
+    "sourceDir": "src/app/components/ExosignalHair8",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1544,12 +1544,12 @@
       "v1"
     ]
   },
-  "component_b84477977e27481b60d89dac4fdbf46e": {
+  "BiospiculeSerumRenew3": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_b84477977e27481b60d89dac4fdbf46e",
-    "targetDir": "build/components-test/src/app/components/component_b84477977e27481b60d89dac4fdbf46e",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew3",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1557,12 +1557,12 @@
       "v1"
     ]
   },
-  "component_c435bcdbba8c436375fa68543061241c": {
+  "MitoscanScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_c435bcdbba8c436375fa68543061241c",
-    "targetDir": "build/components-test/src/app/components/component_c435bcdbba8c436375fa68543061241c",
+    "sourceDir": "src/app/components/MitoscanScene",
+    "targetDir": "build/components-test/src/app/components/MitoscanScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1570,12 +1570,12 @@
       "v1"
     ]
   },
-  "component_d3456b59c3c25427b17f12f869967fca": {
+  "BiospiculeSerumRenew8": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_d3456b59c3c25427b17f12f869967fca",
-    "targetDir": "build/components-test/src/app/components/component_d3456b59c3c25427b17f12f869967fca",
+    "sourceDir": "src/app/components/BiospiculeSerumRenew8",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1583,12 +1583,12 @@
       "v1"
     ]
   },
-  "component_e78c88f39586af327b67abeeb0720437": {
+  "IsUsed": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_e78c88f39586af327b67abeeb0720437",
-    "targetDir": "build/components-test/src/app/components/component_e78c88f39586af327b67abeeb0720437",
+    "sourceDir": "src/app/components/IsUsed",
+    "targetDir": "build/components-test/src/app/components/IsUsed",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1596,12 +1596,12 @@
       "v1"
     ]
   },
-  "component_eedc9191876531f131f32a8df2f302a5": {
+  "MitopenScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_eedc9191876531f131f32a8df2f302a5",
-    "targetDir": "build/components-test/src/app/components/component_eedc9191876531f131f32a8df2f302a5",
+    "sourceDir": "src/app/components/MitopenScene",
+    "targetDir": "build/components-test/src/app/components/MitopenScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1609,12 +1609,12 @@
       "v1"
     ]
   },
-  "component_f52b6c748eccd05b5b4064afa7ac6a24": {
+  "ExonadScene": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_f52b6c748eccd05b5b4064afa7ac6a24",
-    "targetDir": "build/components-test/src/app/components/component_f52b6c748eccd05b5b4064afa7ac6a24",
+    "sourceDir": "src/app/components/ExonadScene",
+    "targetDir": "build/components-test/src/app/components/ExonadScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1622,12 +1622,12 @@
       "v1"
     ]
   },
-  "component_fc2ddf189a8e1b353d1543ce43b4d714": {
+  "ExosignalHair11": {
     "versions": [
       "v1"
     ],
-    "sourceDir": "src/app/components/component_fc2ddf189a8e1b353d1543ce43b4d714",
-    "targetDir": "build/components-test/src/app/components/component_fc2ddf189a8e1b353d1543ce43b4d714",
+    "sourceDir": "src/app/components/ExosignalHair11",
+    "targetDir": "build/components-test/src/app/components/ExosignalHair11",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",

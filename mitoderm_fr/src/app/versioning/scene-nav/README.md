@@ -38,7 +38,7 @@ SceneNavMenu разрешает селектор после React commit и пр
 через панель. При замене сцены новый provider сначала публикует false, затем true. Сам переход
 по-прежнему требует валидную video layout; metadata не обходит эту проверку.
 
-`TestAnimationComponent` — выделенный компонент video-scene-test и продолжает владеть своими
+`VTechSystemScene` — выделенный компонент video-scene-test и продолжает владеть своими
 `scene.json` и media. Его данные не копируются в страницу или меню.
 
 ## Источник и сохранение настроек

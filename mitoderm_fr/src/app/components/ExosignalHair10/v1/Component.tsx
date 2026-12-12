@@ -1,0 +1,13 @@
+import { ComponentLayout } from '@app/component-layout/ComponentLayout';
+import { EditableText } from '@app/versioning/EditableText';
+import './Component.css';
+
+export function Component({ id }: { id?: string } = {}) {
+  return <ComponentLayout><section id={id} className="hair-tenth-shot" dir="rtl">
+    <div className="hair-tenth-shot__caption">
+      <p className="hair-tenth-shot__kicker"><span>10 / 12</span><bdi dir="ltr">EXOSIGNAL HAIR</bdi></p>
+      <EditableText as="h2" translationKey="ExosignalHair10.title" />
+      <EditableText as="p" className="hair-tenth-shot__description" translationKey="ExosignalHair10.description" />
+    </div>
+  </section></ComponentLayout>;
+}

@@ -48,8 +48,8 @@
     "version": "v2"
   },
   {
-    "componentId": "TestAnimationComponent",
-    "key": "component_cef287e1dd2a940ba093996c14893a2e",
+    "componentId": "VTechSystemScene",
+    "key": "LongReadText",
     "label": "Новая секция",
     "props": {
       "id": "video-test-scene"

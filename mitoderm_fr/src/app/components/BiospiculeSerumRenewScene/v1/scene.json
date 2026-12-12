@@ -1,0 +1,90 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Capture 1",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-1ewja98f6ylw1\"]",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-6c84c4aa-8cb8-46d9-8c0b-c8d537c487e3",
+        "name": "Capture 2",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-2jgztzbzmr0y1\"]",
+        "time": 5
+      },
+      {
+        "hold": 0,
+        "id": "video-265accef-28f4-4f74-b67d-41e17857f796",
+        "name": "Capture 3",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-1dljmlbjvcu9x\"]",
+        "time": 8
+      },
+      {
+        "hold": 0,
+        "id": "video-dd377850-9e89-4212-8d8a-f5f059bb4249",
+        "name": "Capture 4",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-2dpz75zeqk7hx\"]",
+        "time": 12,
+        "zIndex": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-e639d233-fb2b-4b8a-9b31-269aadddccf9",
+        "name": "Capture 5",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-ee42ov9eva7l\"]",
+        "time": 19
+      },
+      {
+        "hold": 0,
+        "id": "video-fe0cb7db-3bc7-48e2-9590-9ab8226b0fd3",
+        "name": "Capture 6",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-3pjhzkulvl809\"]",
+        "time": 24
+      },
+      {
+        "hold": 0,
+        "id": "video-c3e4f4bb-1b9c-4c84-87f4-2861b3d734dc",
+        "name": "Capture 7",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-1upaiub2ahp5p\"]",
+        "time": 31
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Capture 8",
+        "selector": "[data-scene-node~=\"node-3v3u1to965d5t\"] [data-scene-node~=\"node-2yd1hnehsn96l\"]",
+        "time": 35.375
+      }
+    ],
+    "contentMode": "switch",
+    "contentSmoothingMs": 160,
+    "duration": 35.375,
+    "enabled": true,
+    "end": 35.375,
+    "fit": "cover",
+    "name": "cell-renew-1-5.mp4",
+    "navigationSpeed": "instant",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/e9061dfd27422b9baa58ef957005755434fec294189932c2847bea0da7cfb4f6.mp4",
+    "start": 0,
+    "stickyExit": false,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

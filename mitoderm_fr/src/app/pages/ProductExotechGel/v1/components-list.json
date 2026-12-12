@@ -8,15 +8,15 @@
     "props": {}
   },
   {
-    "componentId": "component_05e1cd9c8aa289a51ea86811c05410fa",
-    "key": "component_05e1cd9c8aa289a51ea86811c05410fa",
+    "componentId": "ExotechGelScene",
+    "key": "ExotechGelScene",
     "label": "Новая секция",
     "props": {}
   },
   {
     "componentId": "SceneNavMenu",
     "hidden": true,
-    "key": "component_7326c1924d7349bf89e815dc8eca84a5",
+    "key": "Empty3",
     "label": "Новая секция",
     "props": {
       "items": [

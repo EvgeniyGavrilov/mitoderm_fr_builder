@@ -1,0 +1,164 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Scene 1",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-1a40fe21-98d6-414c-89e3-148f54f7b648\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-xt1jo4dmrc0h\"]",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-b0ce7e3f-0dc0-4b38-adf7-d381854971b6",
+        "name": "Scene 2",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-5525e646-f09b-4c20-a8bf-ff684c935bdd\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-1sr6ngwe3ovr1\"]",
+        "time": 4
+      },
+      {
+        "hold": 0,
+        "id": "video-2a915eb0-3696-49ac-9ac3-122c683bfef8",
+        "name": "Scene 3",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-ee15450b-bd57-4e1f-899a-59def18dec21\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-13eghkx3xltqh\"]",
+        "time": 9
+      },
+      {
+        "hold": 0,
+        "id": "video-cc524174-16e3-4c08-9880-20c95538b5de",
+        "name": "Scene 4",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-bc81389b-c409-4233-a434-478eb2860888\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-1owhinore9d85\"]",
+        "time": 12.7
+      },
+      {
+        "hold": 0,
+        "id": "video-076d50d4-4f52-43cf-afed-f7c67cb78e2e",
+        "name": "Scene 5",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-68836e1f-ff7d-4831-9876-338f548ecc26\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-12hpzu9jn6lq9\"]",
+        "time": 20.5
+      },
+      {
+        "hold": 0,
+        "id": "video-2da01ba0-9dac-4101-bdfb-b43eae589e04",
+        "name": "Scene 6",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-5b98f032-5fd4-421c-8b6a-d892ecb9c629\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-39gxbwmu86ls5\"]",
+        "time": 27.8
+      },
+      {
+        "hold": 0,
+        "id": "video-9b9e59a8-8dd7-4fac-bd40-5366fab2db8f",
+        "name": "Scene 7",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-c560e780-af68-4e98-8b2d-febc8ec2c988\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-28l6pvs0dxo2h\"]",
+        "time": 34
+      },
+      {
+        "hold": 0,
+        "id": "video-1e4c97f2-2a90-4f7c-8d91-1928c0f1f08f",
+        "name": "Scene 8",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-2ce38f5b-3bb2-4029-892e-77ba81300744\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-2tm7l9laq5m8t\"]",
+        "time": 43.2
+      },
+      {
+        "hold": 0,
+        "id": "video-20504a80-fdd8-4adc-94eb-30f2c39881d3",
+        "name": "Scene 9",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-4a98fb25-2dd9-49c7-8a85-8b6d659fe8ca\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-3flrh5f7sm49d\"]",
+        "time": 46.4
+      },
+      {
+        "hold": 0,
+        "id": "video-ab178612-aec5-4929-8984-6876c7f24d84",
+        "name": "Scene 10",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-f1c6f27f-5dbf-4124-9db8-113a17059ac5\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-1kuap9xrvuc3l\"]",
+        "time": 50.5
+      },
+      {
+        "hold": 0,
+        "id": "video-9a750dee-3aab-4cca-8ced-c339a6aa93af",
+        "name": "Scene 11",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-f9de9935-0436-4c61-9c94-400ac410f46f\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-32i5qy9zhqwpf\"]",
+        "time": 56.697
+      },
+      {
+        "hold": 0,
+        "id": "video-end",
+        "name": "Scene 12",
+        "navigation": {
+          "freezeVideo": false,
+          "selector": "#exosignal-hair-menu [data-anchor-id=\"item-044f0a3a-2211-42d0-ad87-3eca1029ae6a\"]"
+        },
+        "selector": "[data-scene-node~=\"node-35njtn3br6r4h\"] [data-scene-node~=\"node-1txyrqitxighh\"]",
+        "time": 63.424
+      }
+    ],
+    "contentMode": "switch",
+    "contentSmoothingMs": 160,
+    "duration": 68.25,
+    "enabled": true,
+    "end": 68.25,
+    "fit": "cover",
+    "name": "exosignal-hair.mp4",
+    "navigationSpeed": "instant",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "src": "./media/6bc1ed68ee033a192154f7c76ba033275c9c6b2af8031b05892b561978cde0a1.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

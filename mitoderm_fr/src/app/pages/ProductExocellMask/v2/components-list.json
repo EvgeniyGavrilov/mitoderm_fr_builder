@@ -11,8 +11,8 @@
     "version": "v2"
   },
   {
-    "componentId": "component_9af330e7f78543943f747591542a3bc9",
-    "key": "component_9af330e7f78543943f747591542a3bc9",
+    "componentId": "ExocellMaskScene",
+    "key": "ExocellMaskScene",
     "label": "Новая секция",
     "props": {}
   },
@@ -161,8 +161,8 @@
     }
   },
   {
-    "componentId": "component_e78c88f39586af327b67abeeb0720437",
-    "key": "component_e78c88f39586af327b67abeeb0720437",
+    "componentId": "IsUsed",
+    "key": "IsUsed",
     "label": "Новая секция",
     "props": {}
   }
