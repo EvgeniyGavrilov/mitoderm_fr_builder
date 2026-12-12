@@ -12,7 +12,7 @@ import { build } from 'esbuild';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const chrome = process.env.CHROME_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
 
-test('toolbar handle stays fixed through repeated changes of panel width', { timeout: 30000 }, async () => {
+test('toolbar stays stable when its width changes and action popovers open at viewport edges', { timeout: 30000 }, async () => {
   assert.ok(chrome, 'Set CHROME_BIN to a Chrome/Chromium executable');
   const directory = await mkdtemp(path.join(tmpdir(), 'mito-version-toolbar-'));
   try {
@@ -21,7 +21,7 @@ test('toolbar handle stays fixed through repeated changes of panel width', { tim
     const editing = await readFile(path.join(root, 'src/styles/editing.css'), 'utf8');
     const file = path.join(directory, 'test.html');
     await writeFile(file, `<html><head><style>html,body{margin:0}#target{width:800px;height:600px}.editor-drag-handle{width:32px;height:32px}${editing}</style></head><body><script>${script}</script></body></html>`);
-    const { stdout } = await promisify(execFile)(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', `--user-data-dir=${directory}/profile`, '--window-size=1000,900', '--virtual-time-budget=4000', '--dump-dom', pathToFileURL(file).href], { timeout: 20000, maxBuffer: 4 * 1024 * 1024 });
+    const { stdout } = await promisify(execFile)(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', `--user-data-dir=${directory}/profile`, '--window-size=1000,900', '--virtual-time-budget=10000', '--dump-dom', pathToFileURL(file).href], { timeout: 20000, maxBuffer: 4 * 1024 * 1024 });
     const match = stdout.match(/<pre id="result">([\s\S]*?)<\/pre>/);
     assert.ok(match, `Browser did not return a result: ${stdout.slice(-1500)}`);
     assert.deepEqual(JSON.parse(match[1].replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&')), { passed: true });

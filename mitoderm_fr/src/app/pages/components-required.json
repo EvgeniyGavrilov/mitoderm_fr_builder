@@ -2152,21 +2152,5 @@
       "prepare.go",
       "v1"
     ]
-  },
-  "component_ce9f28383c346b3b704a2503d68ae2c2": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_ce9f28383c346b3b704a2503d68ae2c2/prepare.go",
-    "sourceDir": "src/app/components/component_ce9f28383c346b3b704a2503d68ae2c2",
-    "targetDir": "build/components-test/src/app/components/component_ce9f28383c346b3b704a2503d68ae2c2",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
   }
 }

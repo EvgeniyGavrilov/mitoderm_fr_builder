@@ -4,8 +4,12 @@ import { ComponentDelete } from "./ComponentDelete";
 afterEach(()=>vi.unstubAllGlobals());
 it("requires confirmation and sends the component ID",async()=>{
  const done=vi.fn();const fetch=vi.fn(async()=>new Response("{}"));vi.stubGlobal("fetch",fetch);
- render(<ComponentDelete componentId="Example" onDeleted={done}/>);
- fireEvent.click(screen.getByRole("button",{name:"Удалить компонент везде"}));
+ const view=render(<div className="version-tools-row"><ComponentDelete componentId="Example" onDeleted={done}/></div>);
+ const trigger=screen.getByRole("button",{name:"Удалить компонент везде"});fireEvent.click(trigger);
+ expect(screen.getByRole("button",{name:"Удалить компонент везде"})).toBe(trigger);
+ expect(view.container.querySelector('.version-tools-row')?.children).toHaveLength(1);
+ expect(view.container.querySelector('[role="group"]')).toBeNull();
+ expect(screen.getByRole("button",{name:"Отмена"})).toHaveFocus();
  expect(fetch).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole("button",{name:"Подтвердить удаление Example"}));
  await waitFor(()=>expect(done).toHaveBeenCalledTimes(1));

@@ -32,19 +32,6 @@
     "props": {}
   },
   {
-    "componentId": "component_ce9f28383c346b3b704a2503d68ae2c2",
-    "key": "component_ce9f28383c346b3b704a2503d68ae2c2",
-    "label": "Новая секция",
-    "props": {}
-  },
-  {
-    "componentId": "IsUsed",
-    "key": "component_9cc5f5217a0cb8b0dbc30d8b58aa8ea2",
-    "label": "Новая секция",
-    "props": {},
-    "version": "v1"
-  },
-  {
     "componentId": "ProductCategories",
     "key": "categories",
     "label": "Product categories",

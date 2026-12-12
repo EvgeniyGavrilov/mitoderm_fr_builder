@@ -7,13 +7,16 @@ it("opens with a pencil, rejects duplicates and saves with an icon", async () =>
  const done=vi.fn();
  const fetch=vi.fn(async()=>new Response(JSON.stringify({componentId:"Benefits"})));
  vi.stubGlobal("fetch",fetch);
- render(<ComponentNameEditor componentId="component_old" versions={{component_old:"v1",Footer:"v4"}} onRenamed={done}/>);
- fireEvent.click(screen.getByRole("button",{name:"Переименовать компонент"}));
+ const view=render(<div className="version-tools-row"><ComponentNameEditor componentId="component_old" versions={{component_old:"v1",Footer:"v4"}} onRenamed={done}/></div>);
+ const trigger=screen.getByRole("button",{name:"Переименовать компонент"});
+ fireEvent.click(trigger);
+ expect(screen.getByRole("button",{name:"Переименовать компонент"})).toBe(trigger);
+ expect(view.container.querySelector('.version-tools-row')?.children).toHaveLength(1);
+ expect(view.container.querySelector('input')).toBeNull();
  const input=screen.getByRole("textbox",{name:"Новое имя компонента"});
  fireEvent.change(input,{target:{value:"Footer"}});
  expect(screen.getByRole("alert")).toHaveTextContent("уже используется");
- expect(screen.getByRole("alert").parentElement).toBe(document.body);
- expect(screen.getByRole("alert")).toHaveStyle({position:"absolute"});
+ expect(screen.getByRole("dialog",{name:"Переименовать компонент"})).toContainElement(screen.getByRole("alert"));
  expect(input).toHaveAttribute("aria-describedby", screen.getByRole("alert").id);
  expect(screen.getByRole("button",{name:"Сохранить имя"})).toBeDisabled();
  fireEvent.change(input,{target:{value:"Benefits"}});
@@ -32,7 +35,7 @@ it("cancels with Escape and reports a server conflict on Enter", async () => {
  fireEvent.change(screen.getByRole("textbox"),{target:{value:"Benefits"}});
  fireEvent.keyDown(screen.getByRole("textbox"),{key:"Enter"});
  expect(await screen.findByRole("alert")).toHaveTextContent("Имя занято");
- expect(screen.getByRole("alert").parentElement).toBe(document.body);
+ expect(screen.getByRole("dialog",{name:"Переименовать компонент"})).toContainElement(screen.getByRole("alert"));
  expect(screen.getByRole("textbox")).toHaveValue("Benefits");
 });
 

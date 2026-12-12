@@ -44,6 +44,8 @@ it('requires confirmation and removes only the chosen placement', async () => {
   vi.stubGlobal('fetch', fetch);
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'Удалить со страницы' }));
+  expect(screen.getByRole('dialog', { name: 'Подтверждение удаления со страницы' }).closest('.page-placement-actions')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Удалить со страницы' })).toHaveAttribute('aria-expanded', 'true');
   expect(fetch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
   expect(screen.getByText('Placed content')).toBeInTheDocument();

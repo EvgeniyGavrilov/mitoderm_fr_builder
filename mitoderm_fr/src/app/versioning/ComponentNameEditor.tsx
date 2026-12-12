@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Pencil, Save, X, LoaderCircle } from "lucide-react";
 import { editorFetch } from "../auth/api";
 import { validateComponentName } from "./ComponentBuilder/name";
-import { VersionControlError } from './VersionControlError';
+import { VersionToolsPopover } from './VersionToolsPopover';
 
 // Редактор меняет технический ID только через защищённый Go endpoint.
 export function ComponentNameEditor({ componentId, versions, onRenamed }: {
@@ -45,14 +45,13 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
       setBusy(false);
     }
   };
-  if (!editing) return <button type="button" className="focus-ring" aria-label="Переименовать компонент"
-    title="Переименовать компонент" onClick={() => setEditing(true)}><Pencil size={18} aria-hidden="true" /></button>;
-  return <div style={{ display: "grid", gap: 4, cursor: "default" }}>
-    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-      <input ref={inputRef} autoFocus aria-label="Новое имя компонента" value={name} disabled={busy}
+  return <VersionToolsPopover open={editing} onOpenChange={open => { if (open) setEditing(true); else cancel(); }}
+    busy={busy} label="Переименовать компонент" trigger={<button type="button" className="focus-ring" aria-label="Переименовать компонент"
+      title="Переименовать компонент" disabled={busy}><Pencil size={18} aria-hidden="true" /></button>}>
+    <div className="version-tools-popover-fields">
+      <input ref={inputRef} data-popover-autofocus aria-label="Новое имя компонента" value={name} disabled={busy}
         aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
         className="focus-ring rounded border px-2 py-1"
-        style={{ color: "var(--mito-cream)", background: "var(--mito-black)", width: "min(22rem, 50vw)" }}
         onChange={event => { setName(event.target.value); setServerError(""); }}
         onKeyDown={event => {
           event.stopPropagation();
@@ -68,6 +67,6 @@ export function ComponentNameEditor({ componentId, versions, onRenamed }: {
         <X size={18} aria-hidden="true" />
       </button>
     </div>
-    {error && <VersionControlError id={errorId} anchor={inputRef}>{error}</VersionControlError>}
-  </div>;
+    {error && <p id={errorId} role="alert">{error}</p>}
+  </VersionToolsPopover>;
 }

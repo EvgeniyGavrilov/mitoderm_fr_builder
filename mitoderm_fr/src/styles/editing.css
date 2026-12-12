@@ -120,6 +120,33 @@
   background: var(--mito-black); color: var(--mito-cream); box-shadow: 0 4px 16px #0009;
   font: 13px/1.4 var(--font-body); overflow-wrap: anywhere; pointer-events: none;
 }
+.version-tools-popover {
+  z-index: 2147483000;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--mito-hairline-cream);
+  border-radius: 8px;
+  background: var(--mito-black);
+  color: var(--mito-cream);
+  box-shadow: 0 8px 28px #0009;
+  font: 14px/1.4 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.version-tools-popover p { margin: 0 0 10px; }
+.version-tools-popover [role="alert"] { margin: 10px 0 0; }
+.version-tools-popover-fields { display: flex; align-items: center; gap: 8px; }
+.version-tools-popover input { flex: 1; width: 0; min-width: 0; background: var(--mito-black); color: var(--mito-cream); }
+.version-tools-popover button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 32px; min-height: 32px; padding: 5px 8px;
+  background: var(--mito-black); color: var(--mito-gold);
+  border: 1px solid var(--mito-hairline-cream); border-radius: 5px; cursor: pointer;
+}
+.version-tools-popover [role="group"] > button + button { margin-inline-start: 8px; }
+.version-tools-popover button:disabled { opacity: .45; cursor: not-allowed; }
 .version-tools-row:hover,
 .version-tools-row:focus-within {
   opacity: 1;

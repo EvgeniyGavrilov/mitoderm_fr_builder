@@ -2,6 +2,8 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { VersionControlOverlay } from '../src/app/versioning/VersionControlOverlay';
 import { TOKEN_KEY } from '../src/app/auth/api';
+import { ComponentNameEditor } from '../src/app/versioning/ComponentNameEditor';
+import { ComponentDelete } from '../src/app/versioning/ComponentDelete';
 
 const frame = () => new Promise<void>(resolve => setTimeout(resolve, 20));
 const settle = async () => { for (let i = 0; i < 4; i++) await frame(); };
@@ -81,6 +83,33 @@ async function run() {
     check(Math.abs(bounds.bottom - grip.bottom - grip.height) <= 2, 'reopened toolbar bottom gap differs from one icon height');
   }
   flushSync(() => root.unmount());
+  const actions = createRoot(host);
+  flushSync(() => actions.render(<div className="version-tools-row" style={{ position: 'fixed', left: 8, top: 40, margin: 0 }}>
+    <ComponentNameEditor componentId="Example" versions={{ Example: 'v1' }} onRenamed={() => {}} />
+    <ComponentDelete componentId="Example" onDeleted={() => {}} />
+  </div>));
+  const row = host.querySelector<HTMLElement>('.version-tools-row')!;
+  for (const [direction, right, bottom] of [['ltr', false, false], ['ltr', true, true], ['rtl', true, false], ['rtl', false, true]] as const) {
+    document.documentElement.dir = direction;
+    row.style.left = right ? 'auto' : '8px'; row.style.right = right ? '8px' : 'auto';
+    row.style.top = bottom ? 'auto' : '40px'; row.style.bottom = bottom ? '8px' : 'auto';
+    for (const button of Array.from(row.querySelectorAll<HTMLButtonElement>('button'))) {
+      const before = row.getBoundingClientRect();
+      flushSync(() => button.click());
+      await settle();
+      const popup = document.querySelector<HTMLElement>('.version-tools-popover')!;
+      check(popup && !row.contains(popup), 'action form is inside the measured toolbar');
+      const after = row.getBoundingClientRect(), box = popup.getBoundingClientRect();
+      check(Math.abs(before.width - after.width) < .5 && Math.abs(before.height - after.height) < .5, 'opening an action resized the toolbar');
+      check(Math.abs(before.left - after.left) < .5 && Math.abs(before.top - after.top) < .5, 'opening an action moved the toolbar');
+      check(box.left >= 7 && box.top >= 7 && box.right <= innerWidth - 7 && box.bottom <= innerHeight - 7, 'action form escaped viewport');
+      flushSync(() => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+      await frame();
+      check(!document.querySelector('.version-tools-popover'), 'Escape did not close the action');
+      check(document.activeElement === button, 'focus did not return to action trigger');
+    }
+  }
+  flushSync(() => actions.unmount());
 }
 
 run().then(() => report({ passed: true }), error => report({ error: String(error) }));

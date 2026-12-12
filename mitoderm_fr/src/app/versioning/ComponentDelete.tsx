@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { editorFetch } from "../auth/api";
+import { VersionToolsPopover } from './VersionToolsPopover';
 
 // Подтверждение относится ко всем версиям компонента и всем его вхождениям.
 export function ComponentDelete({componentId,onDeleted,disabled=false,onBusyChange}:{componentId:string;onDeleted:()=>void;disabled?:boolean;onBusyChange?:(busy:boolean)=>void}) {
@@ -20,13 +21,13 @@ export function ComponentDelete({componentId,onDeleted,disabled=false,onBusyChan
   }catch(cause){setError(cause instanceof Error?cause.message:"Не удалось удалить компонент");}
   finally{pending.current=false;setBusy(false);onBusyChange?.(false);}
  }
- return <div style={{cursor:"default",maxWidth:320}}>
-  {!confirm?<button type="button" className="focus-ring" aria-label="Удалить компонент везде" title="Удалить компонент везде" disabled={disabled} onClick={()=>setConfirm(true)}><Trash2 size={18} aria-hidden="true"/></button>:
+ return <VersionToolsPopover open={confirm} onOpenChange={open=>{setConfirm(open);setError("");}}
+  busy={busy || disabled} label="Подтверждение удаления" trigger={<button type="button" className="focus-ring" aria-label="Удалить компонент везде" title="Удалить компонент везде" disabled={disabled || busy}><Trash2 size={18} aria-hidden="true"/></button>}>
    <div role="group" aria-label="Подтверждение удаления">
     <p>Удалить {componentId}, все его версии и все вхождения на страницах?</p>
     <button type="button" className="focus-ring" aria-label={`Подтвердить удаление ${componentId}`} disabled={busy || disabled} onClick={()=>void remove()}>{busy?"Удаляем…":"Удалить"}</button>
-    <button type="button" className="focus-ring" disabled={busy || disabled} onClick={()=>{setConfirm(false);setError("");}}>Отмена</button>
-   </div>}
+    <button type="button" className="focus-ring" data-popover-autofocus disabled={busy || disabled} onClick={()=>{setConfirm(false);setError("");}}>Отмена</button>
+   </div>
   {error&&<p role="alert">{error}</p>}
- </div>;
+ </VersionToolsPopover>;
 }
