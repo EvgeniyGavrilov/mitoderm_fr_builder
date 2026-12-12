@@ -111,6 +111,7 @@ func main() {
 	mux.Handle("/api/figma-transfer/", localAgentOnly(authorization.RequireEditor(figmaTransfer)))
 	mux.Handle("/api/components/scene", localAgentOnly(authorization.RequireEditor(componentscene.NewHandler(workspace))))
 	registerComponentAreas(mux, workspace, authorization)
+	registerTranslationOverrides(mux, workspace, authorization)
 	mux.Handle("/api/components/scene/video", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(componentscene.NewHandler(workspace).UploadVideo))))
 	mux.Handle("/api/components/lighting", localAgentOnly(authorization.RequireEditor(componentlighting.NewHandler(workspace))))
 	mux.Handle("/api/components/text-lighting", localAgentOnly(authorization.RequireEditor(componenttextlighting.NewHandler(workspace))))

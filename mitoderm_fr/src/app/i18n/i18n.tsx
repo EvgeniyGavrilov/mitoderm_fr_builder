@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useVersionSnapshot } from "@app/versioning/versions";
 import { getDictionary } from "@i18n/dictionaries";
 import type { DictKey } from "@i18n/dictionary";
+import { translated, useReviewDocument } from './review/store';
 
 export type Lang = "en" | "ru" | "he";
 
@@ -25,6 +26,7 @@ type Ctx = {
   t: (key: DictKey) => string;
   /** Resolve a localized data field. */
   tr: (value: Localized) => string;
+  original: (key: DictKey) => Localized | undefined;
 };
 
 // i18n is also imported by dictionaries and version registries. During HMR,
@@ -40,6 +42,7 @@ if (import.meta.hot?.data) {
 const STORAGE_KEY = "mitoderm-lang";
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const { entries } = useReviewDocument();
   const versions = useVersionSnapshot();
   const dictionary = useMemo(getDictionary, [versions]);
   const [lang, setLangState] = useState<Lang>(() => {
@@ -63,31 +66,34 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const t = useCallback((key: DictKey) => dictionary[key]?.[lang] ?? dictionary[key]?.en ?? key, [dictionary, lang]);
+  const original = useCallback((key: DictKey) => dictionary[key], [dictionary]);
+  const t = useCallback((key: DictKey) => translated(key, dictionary[key], lang, entries), [dictionary, lang, entries]);
   const tr = useCallback((value: Localized) => {
     const key = value && "translationKey" in value ? value.translationKey : undefined;
     if (typeof key === "string" && Object.hasOwn(dictionary, key)) return t(key as DictKey);
-    return value?.[lang] ?? value?.en ?? "";
-  }, [dictionary, lang, t]);
+    return translated('', value, lang, entries);
+  }, [dictionary, lang, t, entries]);
 
-  const ctx = useMemo<Ctx>(() => ({ lang, dir, setLang, t, tr }), [lang, dir, setLang, t, tr]);
+  const ctx = useMemo<Ctx>(() => ({ lang, dir, setLang, t, tr, original }), [lang, dir, setLang, t, tr, original]);
 
   return <LanguageContext.Provider value={ctx}>{children}</LanguageContext.Provider>;
 }
 
 /** For reusable UI that may render plain text outside the application provider. */
 export function useOptionalLang() {
+  const { entries } = useReviewDocument();
   const language = useContext(LanguageContext);
   const local = useContext(ComponentDictionaryContext);
   return useMemo(() => {
     if (!language || !local) return language;
-    const t = (key: DictKey) => local[key]?.[language.lang] ?? local[key]?.en ?? language.t(key);
+    const original = (key: DictKey) => local[key] ?? language.original(key);
+    const t = (key: DictKey) => local[key] ? translated(key, local[key], language.lang, entries) : language.t(key);
     const tr = (value: Localized) => {
       const key = value && "translationKey" in value ? value.translationKey : undefined;
       return typeof key === "string" && key in local ? t(key) : language.tr(value);
     };
-    return { ...language, t, tr };
-  }, [language, local]);
+    return { ...language, t, tr, original };
+  }, [language, local, entries]);
 }
 
 export function useLang() {

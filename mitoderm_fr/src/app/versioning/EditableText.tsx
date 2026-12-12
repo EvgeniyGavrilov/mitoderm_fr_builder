@@ -1,10 +1,12 @@
 import { createElement, forwardRef, useCallback, useEffect, useRef, useState, type ForwardedRef, type Ref, type ReactElement, type ComponentPropsWithoutRef, type ElementType, type ReactNode } from "react";
 import { useOptionalLang, type Localized } from "@i18n/i18n";
 import type { DictKey } from "@i18n/dictionary";
+import { translationId } from '@i18n/review/store';
 import { useEditorAuthenticated } from "../auth/useEditorAuthenticated";
 import { EditingAvailabilityProvider, editingTextClass, useTextEditingEnabled, useVersionInspection } from "./EditingContext";
 
 import { ACTIVATE_TEXT_EVENT, releaseText, selectText, useTextSelection } from "./textSelection";
+import { TranslationEditor } from "./TranslationEditor";
 
 export type EditableTextProps<T extends ElementType = "span"> = {
   as?: T;
@@ -55,6 +57,9 @@ function EditableTextImpl<T extends ElementType = "span">({
     throw new Error("EditableText translations require LanguageProvider");
   }
   const content = translationKey !== undefined ? language!.t(translationKey) : localized !== undefined ? language!.tr(localized) : children;
+  const reviewKey = translationKey ?? (localized && 'translationKey' in localized ? String(localized.translationKey) : '');
+  const translationOriginal = reviewKey ? language?.original(reviewKey) : localized;
+  const closeEditor = useCallback(() => releaseText(identity), [identity]);
   useEffect(() => () => releaseText(identity), [identity, enabled, translationKey, localized]);
 
   // Preserve the live input/textarea value across inspection and inline editing.
@@ -106,7 +111,18 @@ function EditableTextImpl<T extends ElementType = "span">({
     : prefix === undefined && suffix === undefined ? content
     : <>{prefix}{content}{suffix}</>);
 
-  return <EditingAvailabilityProvider value={false}>{element}</EditingAvailabilityProvider>;
+  return <EditingAvailabilityProvider value={false}>
+    {element}
+    {selected && enabled && authenticated && translationOriginal && anchor.current &&
+      <TranslationEditor
+        key={translationId(reviewKey, translationOriginal)}
+        anchor={anchor.current}
+        id={translationId(reviewKey, translationOriginal)}
+        translationKey={reviewKey}
+        original={translationOriginal}
+        onClose={closeEditor}
+      />}
+  </EditingAvailabilityProvider>;
 }
 
 export const EditableText = forwardRef(EditableTextImpl) as <T extends ElementType = "span">(

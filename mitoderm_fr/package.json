@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:review": "vite build --mode review --outDir dist-review",
+    "review:deploy": "npm run build:review && python3 review-cloud/manage.py deploy",
+    "review:pull": "python3 review-cloud/manage.py pull",
     "dev": "vite",
     "dev:versions": "vite --mode versions",
     "make:help": "make -C ../mitoderm_fr_sr help",

@@ -62,7 +62,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
   const availableVersions = Object.keys(versions);
   // Each versioned component owns its editing policy. Disabling a page's
   // editor must not disable independently versioned blocks inside that page.
-  const editingEnabled = import.meta.env.DEV && import.meta.env.MODE === "versions" && showEditControl;
+  const editingEnabled = (import.meta.env.MODE === 'review' || (import.meta.env.DEV && import.meta.env.MODE === "versions")) && showEditControl;
   const saveTracking = useCallback((update: TrackingUpdate) => setTracking(current => {
     const source = isTrackingItems(sourceItems) ? sourceItems : NO_TRACKING_ITEMS;
     const matches = current?.owner === trackingOwner && current.source === sourceItems && current.sourceSceneSelector === sourceSceneSelector;
@@ -86,7 +86,7 @@ export function VersionedComponent<P extends object>({ id, versions, componentPr
       addAction: <SceneNavAddItem key={trackingOwner} placement={editorPlacement} items={trackedItems} onSaved={saveTracking} />,
     },
   } : effectiveProps;
-  const showControl = showVersionControl && import.meta.env.DEV && import.meta.env.MODE === "versions";
+  const showControl = showVersionControl && (import.meta.env.MODE === 'review' || (import.meta.env.DEV && import.meta.env.MODE === "versions"));
   const implementation = (
     <EditingAvailabilityProvider value={editingEnabled}>
       <ComponentDictionaryContext.Provider value={displayed.dictionary}>

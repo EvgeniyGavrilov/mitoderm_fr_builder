@@ -136,6 +136,35 @@ it("puts builder instructions and stable insertion anchors into the draft", asyn
   await act(async () => {});
 });
 
+it("opens translation help with the complete language context and sends it with the prepared draft", async () => {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ threadId: "", connected: true, busy: false, messages: [], activities: [], approvals: [] })));
+  vi.stubGlobal("fetch", fetchMock);
+  const translation = {
+    id: '["footer.company","Company","Компания","החברה"]',
+    key: "footer.company",
+    targetLanguage: "ru",
+    values: { en: "Company", ru: "Черновик", he: "החברה" },
+  };
+  const user = userEvent.setup();
+  render(<AgentChat />);
+  act(() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { translation } })));
+  expect(screen.getByRole("complementary", { name: "Чат Codex" })).toHaveAttribute("data-translation-context", "true");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveTextContent("Помоги с переводом на RU");
+  expect(screen.getByRole("textbox", { name: "Запрос Codex" })).toHaveTextContent("footer.company");
+  await user.click(screen.getByRole("button", { name: "Контекст запроса" }));
+  const summary = screen.getByRole("button", { name: "Контекст запроса" });
+  const details = document.getElementById(summary.getAttribute("aria-controls")!)!;
+  expect(JSON.parse(details.querySelector("pre")!.textContent!).translation).toEqual(translation);
+  await user.click(screen.getByRole("button", { name: "Чат", exact: true }));
+  const send = screen.getByRole("button", { name: "Отправить" });
+  await waitFor(() => expect(send).toBeEnabled());
+  await user.click(send);
+  const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/agent/message"))!;
+  const body = JSON.parse(String(call[1].body));
+  expect(body.text).toContain("Помоги с переводом на RU");
+  expect(body.context.translation).toEqual(translation);
+});
+
 it("shows a collapsible formatted context and replaces it when another version is selected", async () => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify({ threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] }))));
   const user = userEvent.setup();

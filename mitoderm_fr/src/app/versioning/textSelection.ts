@@ -8,6 +8,7 @@ const listeners = new Set<() => void>();
 
 function finishOnKey(event: KeyboardEvent) {
   if (event.isComposing) return;
+  if (event.target instanceof Element && event.target.closest("[data-translation-editor]")) return;
   const focused = document.activeElement;
   if (active !== null && (event.key === "Escape" || event.key === "Enter")) {
     event.preventDefault();

@@ -1,4 +1,4 @@
-import { checkEditPermission, TOKEN_KEY } from "./api";
+import { checkEditPermission, hasEditorToken } from "./api";
 
 export const LOGIN_EVENT = "mitoderm-editor-login";
 export type LoginRequest = { message: string; finish: (allowed: boolean) => void };
@@ -29,8 +29,8 @@ export function requestEditAccess(onAllowed: () => void, trace: AccessTrace = ()
   void (async () => {
     try {
       let allowed = false;
-      log("access-started", { hasToken: Boolean(localStorage.getItem(TOKEN_KEY)) });
-      if (localStorage.getItem(TOKEN_KEY)) {
+      log("access-started", { hasToken: hasEditorToken() });
+      if (hasEditorToken()) {
         try {
           log("permission-check-started");
           allowed = await checkEditPermission();

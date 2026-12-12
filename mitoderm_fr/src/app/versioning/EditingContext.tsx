@@ -5,7 +5,7 @@ export const EditingAvailabilityProvider = TextEditingAvailability.Provider;
 
 export function useTextEditingEnabled() {
   const allowed = useContext(TextEditingAvailability);
-  return allowed && import.meta.env.DEV && import.meta.env.MODE === "versions";
+  return allowed && (import.meta.env.MODE === 'review' || (import.meta.env.DEV && import.meta.env.MODE === "versions"));
 }
 
 /** Highlight one text element without changing its layout or Motion transform. */

@@ -22,3 +22,16 @@ func TestContextInput(t *testing.T) {
 		}
 	}
 }
+
+func TestTranslationContextInput(t *testing.T) {
+	raw := json.RawMessage(`{"translation":{"id":"[\"footer.company\",\"Company\",\"Компания\",\"החברה\"]","key":"footer.company","targetLanguage":"ru","values":{"en":"Company","ru":"Черновик","he":"החברה"}},"prompts":[]}`)
+	input, err := formatAgentInput("Предложи более короткий вариант", raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"Контекст перевода", "footer.company", "Черновик", "targetLanguage", "не изменяй файлы", "Запрос пользователя:\nПредложи более короткий вариант"} {
+		if !strings.Contains(input, expected) {
+			t.Fatalf("missing %q in %s", expected, input)
+		}
+	}
+}

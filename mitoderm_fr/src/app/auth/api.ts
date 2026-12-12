@@ -1,3 +1,5 @@
+import { checkReviewPermission, clearReviewSession, hasReviewToken, isReviewAuthenticated } from '@i18n/review/session';
+
 // JWT хранится отдельно от настроек компонентов; пароль никогда не сохраняется.
 export const TOKEN_KEY = "mitoderm-editor-token";
 export const AUTH_VALID_EVENT = "mitoderm-editor-auth-valid";
@@ -6,10 +8,16 @@ export const AUTH_LOST_EVENT = "mitoderm-editor-auth-lost";
 // Запоминаем только JWT, права которого уже подтвердил Go, а не любую строку из хранилища.
 let verifiedToken: string | null = null;
 export function isEditorAuthenticated() {
+  if (import.meta.env.MODE === 'review') return isReviewAuthenticated();
   return verifiedToken !== null && verifiedToken === localStorage.getItem(TOKEN_KEY);
 }
 
 export function clearToken() {
+  if (import.meta.env.MODE === 'review') {
+    clearReviewSession();
+    window.dispatchEvent(new Event(AUTH_LOST_EVENT));
+    return;
+  }
   verifiedToken = null;
   localStorage.removeItem(TOKEN_KEY);
   // Уже открытый редактор тоже должен закрыться после отказа сервера.
@@ -18,6 +26,7 @@ export function clearToken() {
 
 // Единая точка запросов к Go. На внешние адреса токен отправить нельзя.
 export async function editorFetch(path: string, options: RequestInit = {}) {
+  if (import.meta.env.MODE === 'review') throw new Error('На AWS доступно только сохранение переводов');
   if (!path.startsWith("/ui-builder/")) throw new Error("Ожидался адрес API редактора");
   const headers = new Headers(options.headers);
   const token = localStorage.getItem(TOKEN_KEY);
@@ -31,6 +40,16 @@ export async function editorFetch(path: string, options: RequestInit = {}) {
 
 // Проверяем права на сервере при каждом входе в редактирование.
 export async function checkEditPermission() {
+  if (import.meta.env.MODE === 'review') {
+    try {
+      const allowed = await checkReviewPermission();
+      window.dispatchEvent(new Event(allowed ? AUTH_VALID_EVENT : AUTH_LOST_EVENT));
+      return allowed;
+    } catch (error) {
+      window.dispatchEvent(new Event(AUTH_LOST_EVENT));
+      throw error;
+    }
+  }
   const token = localStorage.getItem(TOKEN_KEY);
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout>;
@@ -55,4 +74,8 @@ export async function checkEditPermission() {
       return true;
     })()]);
   } finally { clearTimeout(timer!); }
+}
+
+export function hasEditorToken() {
+  return import.meta.env.MODE === 'review' ? hasReviewToken() : Boolean(localStorage.getItem(TOKEN_KEY));
 }

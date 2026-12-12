@@ -276,3 +276,66 @@
 @media (prefers-reduced-motion: reduce) {
   .noTranslationKey { animation: none; }
 }
+
+.translation-editor {
+  position: fixed;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  width: min(680px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--mito-hairline-cream);
+  border-radius: 8px;
+  background: var(--mito-black);
+  color: var(--mito-cream);
+  box-shadow: 0 8px 28px #0009;
+  font: 14px/1.4 var(--font-body);
+  direction: ltr;
+}
+.translation-editor-header,
+.translation-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.translation-editor-header > div { display: grid; gap: 3px; min-width: 0; }
+.translation-editor-header code { overflow-wrap: anywhere; color: var(--mito-text-mid); font-size: 12px; }
+.translation-editor-fields { display: grid; gap: 8px; margin: 12px 0; }
+.translation-editor-field { display: grid; gap: 5px; }
+.translation-editor-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.translation-editor-label label { display: flex; align-items: center; gap: 8px; }
+.translation-editor button.translation-editor-ai { min-width: 28px; min-height: 26px; height: 26px; padding: 2px; }
+.translation-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  resize: vertical;
+  padding: 6px 9px;
+  border: 1px solid var(--mito-hairline-cream);
+  border-radius: 5px;
+  background: var(--mito-black);
+  color: var(--mito-cream);
+  font: inherit;
+}
+.translation-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--mito-hairline-cream);
+  border-radius: 5px;
+  background: var(--mito-black);
+  color: var(--mito-gold);
+  font: inherit;
+  cursor: pointer;
+}
+.translation-editor-header button { flex: 0 0 32px; padding: 5px; }
+.translation-editor button:disabled,
+.translation-editor textarea:disabled { opacity: .5; cursor: not-allowed; }
+.translation-editor [role="alert"] { margin: 10px 0; color: var(--mito-cream); }
+.translation-editor-actions { justify-content: flex-start; }
+.translation-editor-actions [role="status"] { color: var(--mito-gold); }

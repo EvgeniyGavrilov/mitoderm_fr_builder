@@ -25,6 +25,9 @@ func formatAgentInput(text string, raw json.RawMessage) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if _, ok := object["translation"]; ok {
+		return "Контекст перевода (JSON из редактора):\n" + string(formatted) + "\n\ntranslation.id и translation.key идентифицируют текст; targetLanguage задаёт язык результата; values содержит текущие EN/RU/HE-значения, включая несохранённые правки. Используй остальные языки как смысловой контекст. Предложи перевод пользователю, но не изменяй файлы и не сохраняй его автоматически.\n\nЗапрос пользователя:\n" + text, nil
+	}
 	var kind string
 	_ = json.Unmarshal(object["kind"], &kind)
 	if kind == "page" {

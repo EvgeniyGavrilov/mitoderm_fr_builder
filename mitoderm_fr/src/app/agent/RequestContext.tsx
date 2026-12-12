@@ -7,10 +7,12 @@ import { contextRepository, pageContextRepository, type ContextRepository, type 
 import type { BuilderContext } from "../versioning/ComponentBuilder/context";
 import type { SceneObjectReference } from '../scene-animation/objectSchema';
 import type { SceneGenerationRequest } from '../scene-animation/sceneDocument';
+import type { TranslationAgentContext } from "./translationContext";
 
 export type AgentOpenContext = {
   sceneObject?: SceneObjectReference;
   sceneGeneration?: SceneGenerationRequest;
+  translation?: TranslationAgentContext;
  kind?: "page" | "component";
  entityId?: string;
  routeOwner?: {routeId:string};
@@ -26,6 +28,7 @@ export type AgentOpenContext = {
 export type RequestContextData = {
   sceneObject?: SceneObjectReference;
   sceneGeneration?: SceneGenerationRequest;
+  translation?: TranslationAgentContext;
   preparedVersion?: {operationId:string;sourceVersion:string;status?:string};
  kind?: "page" | "component";
  entityId?: string;
@@ -62,6 +65,7 @@ export function createRequestContext(detail: AgentOpenContext): RequestContextDa
     ...(detail.owner ? { owner: detail.owner } : {}),
     ...(detail.sceneObject ? { sceneObject: detail.sceneObject } : {}),
     ...(detail.sceneGeneration ? { sceneGeneration: detail.sceneGeneration } : {}),
+    ...(detail.translation ? { translation: detail.translation } : {}),
   };
 }
 

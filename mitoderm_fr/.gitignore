@@ -5,6 +5,9 @@ node_modules/
 
 # Сборка и продакшен (Генерируются автоматически при build)
 dist/
+dist-review/
+.review-local/
+__pycache__/
 build/
 client/
 out/

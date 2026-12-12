@@ -16,6 +16,7 @@ import { RequestContext, createRequestContext, type AgentOpenContext, type Reque
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
 import { AccountControls, type CodexAccount, type CodexLogin, type SavedCodexAccount } from "./AccountControls";
 import { SCENE_3D_CHIP, SCENE_3D_INSTRUCTIONS, EMPTY_SCROLL_SCENE_CHIP, EMPTY_SCROLL_SCENE_INSTRUCTIONS } from "./sceneContext";
+import { translationPrompt } from "./translationContext";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -111,6 +112,8 @@ export function AgentChat() {
       // Базовые сведения отправляются в JSON. Черновик относится только к выбранному контексту.
       if (detail?.builder) {
         setDraft(buildComponentPrompt(detail.builder));
+      } else if (detail?.translation) {
+        setDraft(translationPrompt(detail.translation));
       } else if (detail?.sceneGeneration) {
         setDraft(`[${SCENE_3D_CHIP.id}] Требования к сцене: `);
       } else if (detail?.sceneObject) {
@@ -221,7 +224,7 @@ export function AgentChat() {
   const invalidSource = missingSourceKeys(draft,suggestions).size > 0;
   const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
-  return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr">
+  return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr" data-translation-context={context?.translation ? "true" : undefined}>
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
     {context?.preparedVersion && <p role="status" className="agent-note">Черновик {context.version}: следующие сообщения дополняют эту версию.</p>}
     {offline && <p role="alert">Go-сервисы недоступны. Запустите <code>make -C mitoderm_fr_sr dev</code> из корня проекта.</p>}

@@ -149,8 +149,8 @@ it("preserves asChild/table semantics and highlights text in another portal", ()
   highlight(cell);
   expect(cell).toHaveClass("editable-text--active");
   expect(cell.parentElement?.tagName).toBe("TR");
-  highlight(screen.getByText("Company"));
-  expect(screen.getByText("Company")).toHaveClass("editable-text--active");
+  highlight(screen.getByText("Company", { selector: '[data-editable-text="true"]' }));
+  expect(screen.getByText("Company", { selector: '[data-editable-text="true"]' })).toHaveClass("editable-text--active");
 });
 
 it("highlights compound text once and resolves localized data values", () => {
@@ -235,7 +235,7 @@ it.each(["v1", "v2", "v3"])("clears editor selection and lingering link focus in
   const [first, second] = links;
   await view.user.dblClick(first);
   expect(first).toHaveClass("editable-text--active");
-  expect(first).toHaveFocus();
+  expect(screen.getByLabelText("English")).toHaveFocus();
   await view.user.keyboard("{Escape}");
   expect(first).not.toHaveClass("editable-text--active");
   expect(first).not.toHaveAttribute("data-text-selected");
@@ -248,7 +248,10 @@ it.each(["v1", "v2", "v3"])("clears editor selection and lingering link focus in
   expect(view.target.querySelector(".editable-text--active")).toBeNull();
   await view.user.dblClick(second);
   expect(second).toHaveClass("editable-text--active");
+  expect(screen.getByLabelText("English")).toHaveFocus();
   await view.user.keyboard("{Enter}");
+  expect(second).toHaveClass("editable-text--active");
+  await view.user.keyboard("{Escape}");
   expect(second).not.toHaveFocus();
   expect(view.target.querySelector(".editable-text--active")).toBeNull();
 });
