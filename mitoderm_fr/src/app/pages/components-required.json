@@ -1,0 +1,1638 @@
+{
+  "BiospiculeSerumDefense1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense1",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense2",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense3",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense4",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense5",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense6",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense7",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "BiospiculeSerumDefense8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/BiospiculeSerumDefense8",
+    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "CTA": {
+    "versions": [
+      "v1",
+      "v2",
+      "v4"
+    ],
+    "prepareScript": "src/app/components/CTA/prepare.go",
+    "sourceDir": "src/app/components/CTA",
+    "targetDir": "build/components-test/src/app/components/CTA",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "prepare_test.go",
+      "v1",
+      "v2",
+      "v4"
+    ]
+  },
+  "DermaRecoveryCream1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream1",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream2",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream3",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream4",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream5",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream6",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream7",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "DermaRecoveryCream8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/DermaRecoveryCream8",
+    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask1",
+    "targetDir": "build/components-test/src/app/components/ExocellMask1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask2",
+    "targetDir": "build/components-test/src/app/components/ExocellMask2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask3",
+    "targetDir": "build/components-test/src/app/components/ExocellMask3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask4",
+    "targetDir": "build/components-test/src/app/components/ExocellMask4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask5",
+    "targetDir": "build/components-test/src/app/components/ExocellMask5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask6",
+    "targetDir": "build/components-test/src/app/components/ExocellMask6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask7",
+    "targetDir": "build/components-test/src/app/components/ExocellMask7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExocellMask8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExocellMask8",
+    "targetDir": "build/components-test/src/app/components/ExocellMask8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad1",
+    "targetDir": "build/components-test/src/app/components/Exonad1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad2",
+    "targetDir": "build/components-test/src/app/components/Exonad2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad3",
+    "targetDir": "build/components-test/src/app/components/Exonad3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad4",
+    "targetDir": "build/components-test/src/app/components/Exonad4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad5",
+    "targetDir": "build/components-test/src/app/components/Exonad5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad6",
+    "targetDir": "build/components-test/src/app/components/Exonad6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad7",
+    "targetDir": "build/components-test/src/app/components/Exonad7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Exonad8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Exonad8",
+    "targetDir": "build/components-test/src/app/components/Exonad8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray1",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray2",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray3",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray4",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray5",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray6",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray7",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExosignalSpray8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExosignalSpray8",
+    "targetDir": "build/components-test/src/app/components/ExosignalSpray8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel1",
+    "targetDir": "build/components-test/src/app/components/ExotechGel1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel2",
+    "targetDir": "build/components-test/src/app/components/ExotechGel2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel3",
+    "targetDir": "build/components-test/src/app/components/ExotechGel3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel4",
+    "targetDir": "build/components-test/src/app/components/ExotechGel4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel5",
+    "targetDir": "build/components-test/src/app/components/ExotechGel5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel6",
+    "targetDir": "build/components-test/src/app/components/ExotechGel6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel7",
+    "targetDir": "build/components-test/src/app/components/ExotechGel7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ExotechGel8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ExotechGel8",
+    "targetDir": "build/components-test/src/app/components/ExotechGel8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Intro": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Intro",
+    "targetDir": "build/components-test/src/app/components/Intro",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen1",
+    "targetDir": "build/components-test/src/app/components/Mitopen1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen2",
+    "targetDir": "build/components-test/src/app/components/Mitopen2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen3",
+    "targetDir": "build/components-test/src/app/components/Mitopen3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen4",
+    "targetDir": "build/components-test/src/app/components/Mitopen4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen5",
+    "targetDir": "build/components-test/src/app/components/Mitopen5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen6",
+    "targetDir": "build/components-test/src/app/components/Mitopen6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen7",
+    "targetDir": "build/components-test/src/app/components/Mitopen7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitopen8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitopen8",
+    "targetDir": "build/components-test/src/app/components/Mitopen8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan1",
+    "targetDir": "build/components-test/src/app/components/Mitoscan1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan2",
+    "targetDir": "build/components-test/src/app/components/Mitoscan2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan3",
+    "targetDir": "build/components-test/src/app/components/Mitoscan3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan4",
+    "targetDir": "build/components-test/src/app/components/Mitoscan4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan5",
+    "targetDir": "build/components-test/src/app/components/Mitoscan5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan6",
+    "targetDir": "build/components-test/src/app/components/Mitoscan6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan7",
+    "targetDir": "build/components-test/src/app/components/Mitoscan7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Mitoscan8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Mitoscan8",
+    "targetDir": "build/components-test/src/app/components/Mitoscan8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Philosophy": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Philosophy",
+    "targetDir": "build/components-test/src/app/components/Philosophy",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ProductCategories": {
+    "versions": [
+      "v2"
+    ],
+    "sourceDir": "src/app/components/ProductCategories",
+    "targetDir": "build/components-test/src/app/components/ProductCategories",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v2"
+    ]
+  },
+  "ProductHighlights": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ProductHighlights",
+    "targetDir": "build/components-test/src/app/components/ProductHighlights",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "ProductOverview": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/ProductOverview",
+    "targetDir": "build/components-test/src/app/components/ProductOverview",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "RelatedProducts": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/RelatedProducts",
+    "targetDir": "build/components-test/src/app/components/RelatedProducts",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "Science": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Science",
+    "targetDir": "build/components-test/src/app/components/Science",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum1": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum1",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum2",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum3": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum3",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum3",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum4",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum5",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum6",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum7": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum7",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum7",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpiculeSerum8": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/SpiculeSerum8",
+    "targetDir": "build/components-test/src/app/components/SpiculeSerum8",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "SpotlightImageMask": {
+    "versions": [
+      "v5"
+    ],
+    "sourceDir": "src/app/components/SpotlightImageMask",
+    "targetDir": "build/components-test/src/app/components/SpotlightImageMask",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "preview-fixtures.json",
+      "v5"
+    ]
+  },
+  "TechExplainer": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/TechExplainer",
+    "targetDir": "build/components-test/src/app/components/TechExplainer",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "TestAnimationComponent": {
+    "versions": [
+      "v3"
+    ],
+    "sourceDir": "src/app/components/TestAnimationComponent",
+    "targetDir": "build/components-test/src/app/components/TestAnimationComponent",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "Scene.test.tsx",
+      "Scene.tsx",
+      "identity.json",
+      "index.ts",
+      "v3"
+    ]
+  },
+  "Trust": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/Trust",
+    "targetDir": "build/components-test/src/app/components/Trust",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechSceneConsultation": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechSceneConsultation",
+    "targetDir": "build/components-test/src/app/components/VTechSceneConsultation",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechSceneKit": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechSceneKit",
+    "targetDir": "build/components-test/src/app/components/VTechSceneKit",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechSceneMain": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechSceneMain",
+    "targetDir": "build/components-test/src/app/components/VTechSceneMain",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechSceneMask": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechSceneMask",
+    "targetDir": "build/components-test/src/app/components/VTechSceneMask",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechScenePen": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechScenePen",
+    "targetDir": "build/components-test/src/app/components/VTechScenePen",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechSceneResults": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechSceneResults",
+    "targetDir": "build/components-test/src/app/components/VTechSceneResults",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "VTechSceneSerum": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/VTechSceneSerum",
+    "targetDir": "build/components-test/src/app/components/VTechSceneSerum",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "WhyMitoderm": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/WhyMitoderm",
+    "targetDir": "build/components-test/src/app/components/WhyMitoderm",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_0509b3fad9a4b684cf360e29b8141ca6": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_0509b3fad9a4b684cf360e29b8141ca6",
+    "targetDir": "build/components-test/src/app/components/component_0509b3fad9a4b684cf360e29b8141ca6",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_05e1cd9c8aa289a51ea86811c05410fa": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_05e1cd9c8aa289a51ea86811c05410fa",
+    "targetDir": "build/components-test/src/app/components/component_05e1cd9c8aa289a51ea86811c05410fa",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_09b3024a72c8e4008162ae8625a6fa63": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_09b3024a72c8e4008162ae8625a6fa63",
+    "targetDir": "build/components-test/src/app/components/component_09b3024a72c8e4008162ae8625a6fa63",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_0cf7638549fc2c53eae3188cc63f755f": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_0cf7638549fc2c53eae3188cc63f755f",
+    "targetDir": "build/components-test/src/app/components/component_0cf7638549fc2c53eae3188cc63f755f",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_1fd197f2a2c13a48c767f7bc1980c4af": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_1fd197f2a2c13a48c767f7bc1980c4af",
+    "targetDir": "build/components-test/src/app/components/component_1fd197f2a2c13a48c767f7bc1980c4af",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_21ba89173b4f2b893be612d42a571de0": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_21ba89173b4f2b893be612d42a571de0",
+    "targetDir": "build/components-test/src/app/components/component_21ba89173b4f2b893be612d42a571de0",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_2462b5d0328a951390016d3cf0bcafb5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_2462b5d0328a951390016d3cf0bcafb5",
+    "targetDir": "build/components-test/src/app/components/component_2462b5d0328a951390016d3cf0bcafb5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_372eebfca09a87f88fc7291551daee13": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_372eebfca09a87f88fc7291551daee13",
+    "targetDir": "build/components-test/src/app/components/component_372eebfca09a87f88fc7291551daee13",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_4bda3abcf959cdcb1f597cb065d733f2": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_4bda3abcf959cdcb1f597cb065d733f2",
+    "targetDir": "build/components-test/src/app/components/component_4bda3abcf959cdcb1f597cb065d733f2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_4e1fbfc66699679b209192b640592333": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_4e1fbfc66699679b209192b640592333",
+    "targetDir": "build/components-test/src/app/components/component_4e1fbfc66699679b209192b640592333",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_51227c767de101c762bd6f499ae0bd5c": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_51227c767de101c762bd6f499ae0bd5c",
+    "targetDir": "build/components-test/src/app/components/component_51227c767de101c762bd6f499ae0bd5c",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_56a9b8f8a9fba2bcf8c54fc95ca53cc4": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_56a9b8f8a9fba2bcf8c54fc95ca53cc4",
+    "targetDir": "build/components-test/src/app/components/component_56a9b8f8a9fba2bcf8c54fc95ca53cc4",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_5ded3f6867512fc3d83f6443d520e576": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_5ded3f6867512fc3d83f6443d520e576",
+    "targetDir": "build/components-test/src/app/components/component_5ded3f6867512fc3d83f6443d520e576",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_5e5f1d2af655faf625ae6dcf33e88a8c": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_5e5f1d2af655faf625ae6dcf33e88a8c",
+    "targetDir": "build/components-test/src/app/components/component_5e5f1d2af655faf625ae6dcf33e88a8c",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_69d5d4c1b4ff48a175a9e9e69ef45f87": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_69d5d4c1b4ff48a175a9e9e69ef45f87",
+    "targetDir": "build/components-test/src/app/components/component_69d5d4c1b4ff48a175a9e9e69ef45f87",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_6aa7af445694d901634f4cbfc5bc7189": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_6aa7af445694d901634f4cbfc5bc7189",
+    "targetDir": "build/components-test/src/app/components/component_6aa7af445694d901634f4cbfc5bc7189",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_6c38653ba7e7f0cd9ebca865b75259b9": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_6c38653ba7e7f0cd9ebca865b75259b9",
+    "targetDir": "build/components-test/src/app/components/component_6c38653ba7e7f0cd9ebca865b75259b9",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_6c3c5cda5fbd84bbd6061e3a23298099": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_6c3c5cda5fbd84bbd6061e3a23298099",
+    "targetDir": "build/components-test/src/app/components/component_6c3c5cda5fbd84bbd6061e3a23298099",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_717237f6b9832d6b94af07e05e32c906": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_717237f6b9832d6b94af07e05e32c906",
+    "targetDir": "build/components-test/src/app/components/component_717237f6b9832d6b94af07e05e32c906",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_7569f2a9903ffdb3e0d335ef80689f39": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_7569f2a9903ffdb3e0d335ef80689f39",
+    "targetDir": "build/components-test/src/app/components/component_7569f2a9903ffdb3e0d335ef80689f39",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_7a1c45651b8cf426359a6c277803ca7e": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_7a1c45651b8cf426359a6c277803ca7e",
+    "targetDir": "build/components-test/src/app/components/component_7a1c45651b8cf426359a6c277803ca7e",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_7da87ef80f82c47127cf4464aec7da93": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_7da87ef80f82c47127cf4464aec7da93",
+    "targetDir": "build/components-test/src/app/components/component_7da87ef80f82c47127cf4464aec7da93",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_7ed8b0c8763cd71c1732d936e14d0c12": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_7ed8b0c8763cd71c1732d936e14d0c12",
+    "targetDir": "build/components-test/src/app/components/component_7ed8b0c8763cd71c1732d936e14d0c12",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_8c6c0695e419420c282430d31ed3f9b5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_8c6c0695e419420c282430d31ed3f9b5",
+    "targetDir": "build/components-test/src/app/components/component_8c6c0695e419420c282430d31ed3f9b5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_9af330e7f78543943f747591542a3bc9": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_9af330e7f78543943f747591542a3bc9",
+    "targetDir": "build/components-test/src/app/components/component_9af330e7f78543943f747591542a3bc9",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_9e29e6784ed989ce932bbbb81b8ba6fb": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_9e29e6784ed989ce932bbbb81b8ba6fb",
+    "targetDir": "build/components-test/src/app/components/component_9e29e6784ed989ce932bbbb81b8ba6fb",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_b84477977e27481b60d89dac4fdbf46e": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_b84477977e27481b60d89dac4fdbf46e",
+    "targetDir": "build/components-test/src/app/components/component_b84477977e27481b60d89dac4fdbf46e",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_c435bcdbba8c436375fa68543061241c": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_c435bcdbba8c436375fa68543061241c",
+    "targetDir": "build/components-test/src/app/components/component_c435bcdbba8c436375fa68543061241c",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_d3456b59c3c25427b17f12f869967fca": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_d3456b59c3c25427b17f12f869967fca",
+    "targetDir": "build/components-test/src/app/components/component_d3456b59c3c25427b17f12f869967fca",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_e78c88f39586af327b67abeeb0720437": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_e78c88f39586af327b67abeeb0720437",
+    "targetDir": "build/components-test/src/app/components/component_e78c88f39586af327b67abeeb0720437",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_eedc9191876531f131f32a8df2f302a5": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_eedc9191876531f131f32a8df2f302a5",
+    "targetDir": "build/components-test/src/app/components/component_eedc9191876531f131f32a8df2f302a5",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_f52b6c748eccd05b5b4064afa7ac6a24": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_f52b6c748eccd05b5b4064afa7ac6a24",
+    "targetDir": "build/components-test/src/app/components/component_f52b6c748eccd05b5b4064afa7ac6a24",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  },
+  "component_fc2ddf189a8e1b353d1543ce43b4d714": {
+    "versions": [
+      "v1"
+    ],
+    "sourceDir": "src/app/components/component_fc2ddf189a8e1b353d1543ce43b4d714",
+    "targetDir": "build/components-test/src/app/components/component_fc2ddf189a8e1b353d1543ce43b4d714",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.ts",
+      "v1"
+    ]
+  }
+}

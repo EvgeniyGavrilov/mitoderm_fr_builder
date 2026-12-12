@@ -86,5 +86,15 @@ func copyConfiguredTemplate(frontendRoot, id string, config projectconfig.Config
 		return nil, err
 	}
 	files[destination+"identity.json"] = string(identity) + "\n"
+	if template, exists := files[destination+"index.template.ts"]; exists {
+		if _, exists := files[destination+"v1/useVersion.ts"]; !exists {
+			return nil, fmt.Errorf("шаблон версии не содержит v1/useVersion.ts")
+		}
+		index, err := renderComponentIndex(template, []string{"v1"})
+		if err != nil {
+			return nil, err
+		}
+		files[destination+"index.ts"] = index
+	}
 	return files, nil
 }

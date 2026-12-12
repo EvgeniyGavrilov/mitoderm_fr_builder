@@ -11,7 +11,10 @@
 Для независимых якорей элементов списка использовать `ComponentScrollZones`
 со стабильным key и отдельным id корня. Подробности — components/GUIDELINES.md.
 
-В версии сохранять Component.tsx, Component.css, Component.dict.ts и Component.test.tsx.
+В версии сохранять useVersion.ts, Component.tsx, Component.css, Component.dict.ts
+и Component.test.tsx. useVersion.ts реэкспортирует локальные Component/dictionary;
+его локальные пути не зависят от номера версии. Корневой index.ts генерируется из
+index.template.ts, а не редактируется для регистрации новой версии вручную.
 agent-context.json содержит дополнительные prompts этой версии. Go обновляет его
 componentId, version и componentPath при копировании; prompts сохраняет.
 Пустой dictionary не создаёт дубликаты; после наполнения использовать namespace ID,

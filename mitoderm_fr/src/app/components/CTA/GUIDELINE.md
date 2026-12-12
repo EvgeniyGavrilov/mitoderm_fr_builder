@@ -10,7 +10,66 @@
 
 Смена версии сбрасывает email/sent. Добавляя backend, определить loading/error/success, повторную отправку и controlled контракт; не считать текущий sent подтверждением сервера. Проверить пустой/ошибочный email, благодарность на EN/RU/HE и кнопку при длинной подписи.
 
-## Источники
+## Генерация фасада и подготовка выбранных версий
+
+Источник данных каждой версии — обычный TypeScript-модуль
+[v1/useVersion.ts](v1/useVersion.ts) или [v2/useVersion.ts](v2/useVersion.ts):
+
+```ts
+export { Component } from "./Component";
+export { dictionary } from "./Component.dict";
+```
+
+Модуль ссылается только на файлы своей папки. Поэтому PrepareVersion копирует его
+в новую версию без изменений, а агенту не нужно вручную переносить импорты из index.ts.
+
+[index.template.ts](index.template.ts) — единственный шаблон корневого фасада. Между
+@imports_start/@imports_end и @versions_start/@versions_end генератор вставляет
+namespace-импорт и запись `vN: { Component: VN.Component, dictionary: VN.dictionary }`
+для каждой выбранной версии. Публичные экспорты и типы остаются в шаблоне. Маркер
+`{{firstVersion}}` выбирает самую раннюю включённую версию для совместимого экспорта
+cTADictionary. CTAKey объединяет ключи выбранных словарей, а getCTADictionary возвращает
+словарь активной версии.
+
+[index.ts](index.ts) — генерируемый файл, не источник импортов и не место для ручной
+регистрации версий. Для пересборки полного development-фасада из всех опубликованных
+версий из корня репозитория:
+
+```sh
+go run mitoderm_fr/src/app/components/CTA/prepare.go -development
+```
+
+При обычной публикации новой версии это делает Go RegisterVersion по тому же шаблону
+и списку identity.json. Старый index.ts используется только для проверки конкурентного
+изменения и отката записи; его TypeScript не разбирается. Legacy-компоненты без
+index.template.ts пока используют прежний publisher.
+
+Для подготовки копии только используемых версий:
+
+```sh
+go run mitoderm_fr/src/app/pages/collect-components.go
+go run mitoderm_fr/src/app/components/CTA/prepare.go
+# Например, только v2:
+go run mitoderm_fr/src/app/components/CTA/prepare.go -versions v2
+```
+
+Первый скрипт обновляет versions/sourceDir/targetDir/copyPaths в
+components-required.json. Второй тем же генератором, что и development-режим,
+создаёт сокращённый index.ts. Если выбраны все опубликованные версии, оба index.ts
+совпадают. Каталоги невыбранных версий не копируются; identity.json получает только
+выбранные версии и допустимую recommendedVersion. Прочие поля паспорта сохраняются.
+
+Результат — `mitoderm_fr/build/components-test/src/app/components/CTA/`. Скрипт,
+его Go-тест и шаблон в результат не копируются. Исходный CTA не меняется в режиме
+копии. Повторный запуск заменяет только собственный результат; при ошибках входных
+данных предыдущий результат сохраняется. Тесты из каталога CTA:
+`go test prepare.go prepare_test.go`.
+
+Это подготовка исходников, не автономная production-сборка. Общие импорты @app/@i18n
+и существующий runtime версий остаются зависимостями; удаление редакторских
+инструментов — отдельный этап.
+
+## Исходные файлы
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).
 

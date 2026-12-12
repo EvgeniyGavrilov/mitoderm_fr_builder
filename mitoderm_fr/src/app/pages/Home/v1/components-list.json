@@ -85,5 +85,19 @@
     "label": "CTA",
     "props": {},
     "version": "v1"
+  },
+  {
+    "componentId": "CTA",
+    "key": "component_6febddb021a817267065530edf2504b7",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v2"
+  },
+  {
+    "componentId": "CTA",
+    "key": "component_e29d52448aa97e67630e25105d420064",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v4"
   }
 ]

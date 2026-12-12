@@ -207,6 +207,7 @@ func TestProcessLifecycle(t *testing.T) {
 	}
 	// Настраивает сервис запускать fake-скрипт вместо настоящего Codex.
 	s := New(t.TempDir(), script)
+	s.home = t.TempDir()
 	// Гарантирует остановку fake-процесса при выходе из теста.
 	defer s.Close()
 	// Ограничивает тестовое подключение пятью секундами, чтобы тест не завис навсегда.
@@ -237,7 +238,7 @@ func TestProcessLifecycle(t *testing.T) {
 		t.Fatal(w.Body.String())
 	}
 	// Verify the actual context sent to the coding agent, not just documentation on disk.
-	threadData, err := os.ReadFile(filepath.Join(s.codexHome, "test-last-thread.json"))
+	threadData, err := os.ReadFile(filepath.Join(s.home, "test-last-thread.json"))
 	if err != nil { t.Fatal(err) }
 	var thread struct { DeveloperInstructions string `json:"developerInstructions"` }
 	if err := json.Unmarshal(threadData, &thread); err != nil { t.Fatal(err) }

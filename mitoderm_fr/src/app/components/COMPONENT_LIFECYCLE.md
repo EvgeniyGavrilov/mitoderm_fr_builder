@@ -9,9 +9,12 @@
 ```text
 <ID>/
   identity.json
+  index.template.ts
   index.ts
+  prepare.go
   GUIDELINE.md
   v1/
+    useVersion.ts
     Component.tsx
     Component.css
     Component.dict.ts
@@ -19,7 +22,11 @@
     agent-context.json
 ```
 
-index.ts экспортирует Component, COMPONENT_ID, getDictionary, getVersions.
+index.ts генерируется из index.template.ts и useVersion.ts каждой опубликованной версии;
+он экспортирует Component, COMPONENT_ID, getDictionary, getVersions. Модуль версии
+реэкспортирует локальные Component/dictionary и копируется в следующую версию без
+изменений. `prepare.go -development` пересобирает полный фасад, а обычный запуск
+после collect-components.go готовит копию только с используемыми версиями.
 Старые семейства могут сохранять исторические имена экспортов и файлов.
 ID, ключ экземпляра в списке и label — разные сущности; не приравнивать их автоматически.
 Рекомендация, опубликованные версии и счётчик находятся в identity.json; каждая версия содержит version.json.
@@ -43,12 +50,14 @@ ID, ключ экземпляра в списке и label — разные су
   копию следующей свободной версии. Контекст копируется с prompts, а componentId,
   version, componentPath и guidelinePath обновляются Go. Отсутствующий контекст
   исходной версии заменяется пустым. Повреждённый контекст блокирует подготовку.
+  useVersion.ts копируется без изменений; его локальные экспорты остаются корректными.
   Ответ status=prepared: index.ts, словари реестра и default не переключаются.
   Сам endpoint только готовит копию. Chip копирования в чате дополнительно
-  добавляет ID операции для повторов. Go регистрирует стандартный нейтральный index.ts
-  только после успешного завершения агента. При наличии owner сохраняет version
-  конкретного блока списка; без owner включает preview. Ошибка/отмена не публикуют копию.
-  Общая рекомендуемая версия не меняется.
+  добавляет ID операции для повторов. После успешного завершения агента Go публикует
+  версию и генерирует index.ts из index.template.ts и модулей всех опубликованных
+  версий; прежний index.ts не является источником новых импортов. При наличии owner
+  сохраняет version конкретного блока списка; без owner включает preview.
+  Ошибка/отмена не публикуют копию. Общая рекомендуемая версия не меняется.
 - PATCH /ui-builder/components/placements/version: Confirm версии конкретного блока
   по sourceFile/blockKey с проверкой expectedVersion. Для замены компонентa запрос
   содержит sourceComponentId и новый componentId/version. Не меняет другие вхождения.

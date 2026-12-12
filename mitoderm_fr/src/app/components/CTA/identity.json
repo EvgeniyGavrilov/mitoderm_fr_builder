@@ -1,11 +1,12 @@
 {
   "id": "CTA",
   "kind": "component",
-  "nextVersionNumber": 3,
+  "nextVersionNumber": 5,
   "recommendedVersion": "v2",
   "schemaVersion": 1,
   "versions": [
     "v1",
-    "v2"
+    "v2",
+    "v4"
   ]
 }

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"mitoderm.local/service/internal/projectconfig"
@@ -16,8 +17,7 @@ import (
 var versionMap = regexp.MustCompile(`(?s)(const versions\s*=\s*\(\)\s*=>\s*\(\{)(.*?)(\}\);)`)
 var neutralEntry = regexp.MustCompile(`v[1-9][0-9]*\s*:\s*\{\s*Component\s*:\s*[A-Za-z_$][A-Za-z0-9_$]*\s*,\s*dictionary(?:\s*:\s*[A-Za-z_$][A-Za-z0-9_$]*)?\s*\}`)
 
-// RegisterVersion расширяет только известный нейтральный фасад, сохраняя его props и экспорты.
-// Неизвестная структура отклоняется без записи; произвольный TypeScript не переписывается.
+// RegisterVersion генерирует шаблонный фасад из модулей версий либо расширяет legacy-фасад.
 func RegisterVersion(frontend, id, version string) error {
 	renameMu.Lock()
 	defer renameMu.Unlock()
@@ -39,6 +39,31 @@ func RegisterVersion(frontend, id, version string) error {
 	if err != nil {
 		return err
 	}
+	template, templateErr := readList(frontend, path.Join(folder, "index.template.ts"))
+	if templateErr == nil {
+		passport, err := entityversion.New(frontend).Read(projectconfig.ComponentKind, id)
+		if err != nil {
+			return err
+		}
+		versions := append([]string{}, passport.Versions...)
+		if !slices.Contains(versions, version) {
+			versions = append(versions, version)
+		}
+		for _, published := range versions {
+			if _, err := readList(frontend, path.Join(folder, published, "useVersion.ts")); err != nil {
+				return err
+			}
+		}
+		next, err := renderComponentIndex(string(template), versions)
+		if err != nil {
+			return err
+		}
+		return commitVersionFacade(frontend, id, version, indexPath, before, next)
+	}
+	if !os.IsNotExist(templateErr) {
+		return templateErr
+	}
+
 	source := string(before)
 	location := versionMap.FindStringSubmatchIndex(source)
 	if location == nil {
@@ -62,6 +87,10 @@ func RegisterVersion(frontend, id, version string) error {
 	}
 	body += " " + version + ": { Component: " + alias + "Component, dictionary: " + alias + "Dictionary } "
 	next := "import { Component as " + alias + "Component } from \"./" + version + "/Component\";\nimport { dictionary as " + alias + "Dictionary } from \"./" + version + "/Component.dict\";\n" + source[:location[4]] + body + source[location[5]:]
+	return commitVersionFacade(frontend, id, version, indexPath, before, next)
+}
+
+func commitVersionFacade(frontend, id, version, indexPath string, before []byte, next string) error {
 	root, err := os.OpenRoot(frontend)
 	if err != nil {
 		return err
@@ -74,12 +103,17 @@ func RegisterVersion(frontend, id, version string) error {
 	if !bytes.Equal(current, before) {
 		return fmt.Errorf("component index changed during registration")
 	}
-	if err := replace(root, indexPath, []byte(next)); err != nil {
-		return err
+	changed := !bytes.Equal(before, []byte(next))
+	if changed {
+		if err := replace(root, indexPath, []byte(next)); err != nil {
+			return err
+		}
 	}
 	if err := publishPassport(frontend, id, version); err != nil {
-		if rollbackErr := replace(root, indexPath, before); rollbackErr != nil {
-			return fmt.Errorf("%w; rollback: %v", err, rollbackErr)
+		if changed {
+			if rollbackErr := replace(root, indexPath, before); rollbackErr != nil {
+				return fmt.Errorf("%w; rollback: %v", err, rollbackErr)
+			}
 		}
 		return err
 	}

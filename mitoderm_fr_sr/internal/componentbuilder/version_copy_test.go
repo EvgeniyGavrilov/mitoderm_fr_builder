@@ -16,6 +16,8 @@ func TestPrepareVersionCopiesContextWithoutChangingSource(t *testing.T) {
 	source := "workspace/blocks/component_old/v1"
 	context := `{"componentId":"component_old","version":"v1","componentPath":"component_old/v1","prompts":["Three.js"]}`
 	writeBuilderFile(t, root, source+"/agent-context.json", context)
+	versionModule := "export { Component } from \"./Component\";\nexport { dictionary } from \"./Component.dict\";\n"
+	writeBuilderFile(t, root, source+"/useVersion.ts", versionModule)
 	version, err := PrepareVersion(root, "component_old", "v1")
 	if err != nil || version != "v2" {
 		t.Fatal(version, err)
@@ -27,6 +29,10 @@ func TestPrepareVersionCopiesContextWithoutChangingSource(t *testing.T) {
 	data, err = os.ReadFile(filepath.Join(root, "workspace/blocks/component_old/v2/agent-context.json"))
 	if err != nil || !strings.Contains(string(data), `"version": "v2"`) || !strings.Contains(string(data), "component_old/v2") || !strings.Contains(string(data), "Three.js") {
 		t.Fatal(string(data), err)
+	}
+	data, err = os.ReadFile(filepath.Join(root, "workspace/blocks/component_old/v2/useVersion.ts"))
+	if err != nil || string(data) != versionModule {
+		t.Fatal("version module was not copied unchanged", err)
 	}
 	third, err := PrepareVersion(root, "component_old", "v1")
 	if err != nil || third != "v3" {

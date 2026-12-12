@@ -35,6 +35,22 @@ func TestApplicationComponentsUsePublishableStandard(t *testing.T) {
 			if err := passport.Validate(); err != nil {
 				t.Fatal(err)
 			}
+			template, templateErr := os.ReadFile(filepath.Join(dir, "index.template.ts"))
+			if templateErr == nil {
+				development, err := os.ReadFile(filepath.Join(dir, "index.ts"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				expected, err := renderComponentIndex(string(template), passport.Versions)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if string(development) != expected {
+					t.Fatal("development facade differs from the template generator")
+				}
+			} else if !os.IsNotExist(templateErr) {
+				t.Fatal(templateErr)
+			}
 			manifests, err := filepath.Glob(filepath.Join(dir, "v*", "version.json"))
 			if err != nil || len(manifests) == 0 {
 				t.Fatal("missing version manifests", err)
@@ -61,12 +77,27 @@ func TestApplicationComponentsUsePublishableStandard(t *testing.T) {
 			base := "workspace/blocks/" + id
 			writeBuilderFile(t, root, base+"/identity.json", string(data))
 			source := passport.RecommendedVersion
-			for _, name := range []string{"index.ts", source + "/version.json", source + "/Component.tsx", source + "/Component.dict.ts"} {
+			for _, name := range []string{"index.ts", "index.template.ts"} {
 				content, err := os.ReadFile(filepath.Join(dir, name))
+				if os.IsNotExist(err) && name == "index.template.ts" {
+					continue
+				}
 				if err != nil {
 					t.Fatal(err)
 				}
 				writeBuilderFile(t, root, base+"/"+name, string(content))
+			}
+			for _, published := range passport.Versions {
+				for _, name := range []string{"version.json", "Component.tsx", "Component.dict.ts", "useVersion.ts"} {
+					content, err := os.ReadFile(filepath.Join(dir, published, name))
+					if os.IsNotExist(err) && name == "useVersion.ts" {
+						continue
+					}
+					if err != nil {
+						t.Fatal(err)
+					}
+					writeBuilderFile(t, root, base+"/"+published+"/"+name, string(content))
+				}
 			}
 			target, err := PrepareVersion(root, id, source)
 			if err != nil {

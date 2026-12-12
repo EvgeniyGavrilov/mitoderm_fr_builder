@@ -44,13 +44,21 @@ func TestGenerate(t *testing.T) {
 	if err := json.Unmarshal([]byte(plan.Files["src/app/components/"+plan.ComponentID+"/v1/agent-context.json"]), &context); err != nil || context.ComponentID != plan.ComponentID || context.Version != "v1" || context.ComponentPath != plan.ComponentID+"/v1" || context.Prompts == nil {
 		t.Fatal("invalid copied context", context, err)
 	}
-	if len(plan.Files) != 9 || !strings.Contains(plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
+	if len(plan.Files) != 12 || !strings.Contains(plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"], "createVersionedComponent") {
 		t.Fatal("missing scaffold")
 	}
-	for _, name := range []string{"Component.tsx", "Component.css", "Component.dict.ts", "Component.test.tsx"} {
+	for _, name := range []string{"index.template.ts", "prepare.go"} {
+		if _, exists := plan.Files["src/app/components/"+plan.ComponentID+"/"+name]; !exists {
+			t.Fatalf("missing facade generator file: %s", name)
+		}
+	}
+	for _, name := range []string{"Component.tsx", "Component.css", "Component.dict.ts", "Component.test.tsx", "useVersion.ts"} {
 		if _, exists := plan.Files["src/app/components/"+plan.ComponentID+"/v1/"+name]; !exists {
 			t.Fatalf("missing neutral template file: %s", name)
 		}
+	}
+	if !strings.Contains(plan.Files["src/app/components/"+plan.ComponentID+"/index.ts"], `import * as V1 from "./v1/useVersion";`) {
+		t.Fatal("development facade was not generated from the version module")
 	}
 	// Вторая вставка того же шаблона получает новый ID, не изменяя первую.
 	request.ExpectedRevision = Revision(plan.List)
