@@ -40,8 +40,9 @@ ID, ключ экземпляра в списке и label — разные су
   регистрирует v1 и вставляет запись в конкретный список. Контракт — у ComponentBuilder.
 - PATCH /ui-builder/components/rename: меняет технический ID/папку, ссылки и namespace.
   Это не простое переименование UI-подписи. Старые имена файлов/экспортов сохраняются.
-- DELETE /ui-builder/components/delete: удаляет всю сущность, её регистрацию и ссылки
-  в списках. Прямые ссылки из другого кода блокируют удаление; их нельзя вырезать молча.
+- DELETE /ui-builder/components/delete: удаляет всю сущность, её регистрацию, ссылки
+  в списках и запись в сгенерированном components-required.json. Прямые ссылки из другого
+  кода блокируют удаление; их нельзя вырезать молча.
 - PATCH /ui-builder/components/placements: сохраняет hidden только конкретной записи
   списка страницы; DELETE по этому адресу удаляет только эту запись. Оба запроса
   содержат componentId, placement (sourceFile/blockKey/expectedVersion), expectedHidden;

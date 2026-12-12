@@ -16,6 +16,8 @@ func deleteFixture(t *testing.T) string {
 	other := filepath.Join(root, "src/app/pages/Other/components-list.json")
 	os.MkdirAll(filepath.Dir(other), 0755)
 	os.WriteFile(other, []byte(`[{"key":"first","componentId":"Footer"},{"key":"second-instance","componentId":"component_old"},{"key":"last","componentId":"Footer"}]`), 0644)
+	required := filepath.Join(root, "src/app/pages/components-required.json")
+	os.WriteFile(required, []byte(`{"component_old":{"versions":["v2"],"prepareScript":"src/app/components/component_old/prepare.go"},"Footer":{"versions":["v1"]}}`), 0644)
 	return root
 }
 
@@ -34,7 +36,7 @@ func TestDeleteRemovesEveryVersionAndPageReference(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "src/app/components/component_old")); !os.IsNotExist(err) {
 		t.Fatal("component retained")
 	}
-	for _, path := range []string{versionsPath, listPath, "src/app/pages/Other/components-list.json", nested} {
+	for _, path := range []string{versionsPath, listPath, "src/app/pages/Other/components-list.json", "src/app/pages/components-required.json", nested} {
 		data, err := os.ReadFile(filepath.Join(root, path))
 		if err != nil || strings.Contains(string(data), "component_old") {
 			t.Fatal(path, string(data), err)
@@ -47,6 +49,10 @@ func TestDeleteRemovesEveryVersionAndPageReference(t *testing.T) {
 	data, _ = os.ReadFile(filepath.Join(root, versionsPath))
 	if !strings.Contains(string(data), "Footer") {
 		t.Fatal("unrelated version removed")
+	}
+	data, _ = os.ReadFile(filepath.Join(root, "src/app/pages/components-required.json"))
+	if !strings.Contains(string(data), "Footer") {
+		t.Fatal("unrelated requirement removed")
 	}
 }
 

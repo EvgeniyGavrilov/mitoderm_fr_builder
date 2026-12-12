@@ -104,13 +104,6 @@
     "key": "Empty2",
     "label": "Новая секция",
     "props": {},
-    "version": "v2"
-  },
-  {
-    "componentId": "CTA",
-    "key": "component_e29d52448aa97e67630e25105d420064",
-    "label": "Новая секция",
-    "props": {},
-    "version": "v4"
+    "version": "v1"
   }
 ]

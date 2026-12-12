@@ -101,6 +101,16 @@ func DeleteComponent(frontendRoot, id string) (result error) {
 			}
 			delete(versions, id)
 			next, err = json.MarshalIndent(versions, "", "  ")
+		case path == project.Paths.PagesRoot+"/components-required.json":
+			var requirements map[string]json.RawMessage
+			if err = json.Unmarshal(data, &requirements); err != nil {
+				return err
+			}
+			if _, ok := requirements[id]; !ok {
+				return nil
+			}
+			delete(requirements, id)
+			next, err = json.MarshalIndent(requirements, "", "  ")
 		case (strings.HasPrefix(path, project.Paths.PagesRoot+"/") || strings.HasPrefix(path, project.Paths.ComponentsRoot+"/")) && filepath.Base(path) == project.EntityFiles.Composition:
 			var blocks []map[string]json.RawMessage
 			if err = json.Unmarshal(data, &blocks); err != nil {
