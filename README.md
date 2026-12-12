@@ -29,10 +29,12 @@ Figma Transfer отдельно запускает `figma-transfer-run`; ему 
 
 `make -C mitoderm_fr_sr collect-components` обновляет список используемых версий в
 `components-required.json` и запускает prepare.go каждого компонента из списка. Только эти
-версии копируются в `mitoderm_fr/build/components-test` с сохранением структуры каталогов.
+версии копируются в `mitoderm_fr/client` с сохранением структуры каталогов.
 `make -C mitoderm_fr_sr prepare-app` сначала заново копирует приложение без зависимостей
 и каталогов управляемых компонентов, сохраняя общие registry/moduleStore/ui, а затем
 выполняет то же копирование актуальных компонентов и их прямых зависимостей.
+Каталог `mitoderm_fr/client` можно использовать как контекст Docker: `package-lock.json`
+находится внутри, а `npm --prefix client run build` создаёт production-файлы в `client/dist`.
 
 В авторизованном редакторе откройте чат Codex → вкладку **Figma Make**. Она принимает
 ZIP или папку и показывает файлы, исходники и замечания. Импорт хранится отдельно

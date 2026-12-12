@@ -192,9 +192,12 @@ func prepareDevelopment(frontend, sourceDir, identityFile string) error {
 	return root.Rename(temporary, destination)
 }
 
-func prepare(frontend string, plan copyPlan, identityFile string) error {
-	if plan.TargetDir != path.Join("build/components-test", plan.SourceDir) {
-		return fmt.Errorf("target must be the test copy of sourceDir")
+func prepare(frontend string, plan copyPlan, identityFile, clientRoot string) error {
+	if clientRoot == "" || !fs.ValidPath(clientRoot) || path.Clean(clientRoot) != clientRoot {
+		return fmt.Errorf("invalid client root")
+	}
+	if plan.TargetDir != path.Join(clientRoot, plan.SourceDir) {
+		return fmt.Errorf("target must be the application copy of sourceDir")
 	}
 	root, err := os.OpenRoot(frontend)
 	if err != nil {
@@ -362,7 +365,7 @@ func run() error {
 	}
 	defer root.Close()
 	var config struct {
-		Paths       struct{ PagesRoot, ComponentsRoot string }
+		Paths       struct{ PagesRoot, ComponentsRoot, ClientRoot string }
 		EntityFiles struct{ Identity string }
 	}
 	data, err := root.ReadFile("src/app/config/project.json")
@@ -406,7 +409,7 @@ func run() error {
 		}
 		plan.Versions = subset
 	}
-	if err = prepare(frontend, plan, config.EntityFiles.Identity); err != nil {
+	if err = prepare(frontend, plan, config.EntityFiles.Identity, config.Paths.ClientRoot); err != nil {
 		return err
 	}
 	fmt.Println("Prepared "+componentID+":", filepath.Join(frontend, plan.TargetDir))

@@ -24,9 +24,14 @@ npm run build
 - `make:help` — показать все команды Go-сервиса и их описание.
 - `make:prepare-app` — заново скопировать приложение без node_modules, build, dist и
   каталогов управляемых компонентов, сохранить registry/moduleStore/ui, затем скопировать
-  актуальные версии компонентов и их прямые зависимости в build/components-test.
+  актуальные версии компонентов и их прямые зависимости в client.
 - `make:collect-components` — обновить components-required.json и только копии компонентов,
   не пересоздавая остальное приложение.
+
+Каталог client предназначен для Docker и последующего развёртывания. Он содержит package.json
+и package-lock.json; `npm --prefix client run build` создаёт production-файлы в client/dist.
+Его имя и расположение задаются одним полем `paths.clientRoot` в src/app/config/project.json;
+все Go-скрипты копирования читают это поле.
 
 ## Карта разделов
 

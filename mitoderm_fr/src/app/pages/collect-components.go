@@ -19,7 +19,7 @@ import (
 
 type project struct {
 	SchemaVersion int
-	Paths         struct{ PagesRoot, ComponentsRoot, Routes string }
+	Paths         struct{ PagesRoot, ComponentsRoot, Routes, ClientRoot string }
 	EntityFiles   struct{ Identity, VersionManifest string }
 }
 type route struct {
@@ -34,8 +34,6 @@ type block struct {
 	ComponentID, Version string
 	Hidden               bool
 }
-
-const testCopyRoot = "build/components-test"
 
 // Both directories are relative to the current frontend root.
 // CopyPaths are relative to these directories; directories are copied recursively.
@@ -164,7 +162,7 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 	if config.SchemaVersion != 1 {
 		return nil, "", nil, fmt.Errorf("unsupported project schema")
 	}
-	for _, name := range []string{config.Paths.PagesRoot, config.Paths.ComponentsRoot, config.Paths.Routes, config.EntityFiles.Identity, config.EntityFiles.VersionManifest} {
+	for _, name := range []string{config.Paths.PagesRoot, config.Paths.ComponentsRoot, config.Paths.Routes, config.Paths.ClientRoot, config.EntityFiles.Identity, config.EntityFiles.VersionManifest} {
 		if name == "." || !fs.ValidPath(name) || strings.Contains(name, `\`) {
 			return nil, "", nil, fmt.Errorf("invalid configured path %q", name)
 		}
@@ -305,7 +303,7 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 	slices.Sort(skipped)
 	result := map[string]componentRequirement{}
 	for id, versions := range requirements {
-		entry, err := describeCopy(root, path.Join(config.Paths.ComponentsRoot, id), versions)
+		entry, err := describeCopy(root, path.Join(config.Paths.ComponentsRoot, id), versions, config.Paths.ClientRoot)
 		if err != nil {
 			return nil, "", nil, err
 		}
@@ -316,8 +314,8 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 
 // Keep all shared files/directories and the selected version directories as-is.
 // This only describes files to copy; prepare.go rewrites the prepared facade.
-func describeCopy(root *os.Root, directory string, versions []string) (componentRequirement, error) {
-	entry := componentRequirement{Versions: versions, SourceDir: directory, TargetDir: path.Join(testCopyRoot, directory), CopyPaths: []string{}}
+func describeCopy(root *os.Root, directory string, versions []string, clientRoot string) (componentRequirement, error) {
+	entry := componentRequirement{Versions: versions, SourceDir: directory, TargetDir: path.Join(clientRoot, directory), CopyPaths: []string{}}
 	for _, version := range versions {
 		name := path.Join(directory, version)
 		info, err := root.Lstat(name)

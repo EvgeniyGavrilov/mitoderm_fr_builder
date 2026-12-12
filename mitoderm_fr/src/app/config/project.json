@@ -3,6 +3,7 @@
   "paths": {
     "componentsRoot": "src/app/components",
     "pagesRoot": "src/app/pages",
+    "clientRoot": "client",
     "routes": "src/app/routing/routes.json",
     "componentTemplate": "templates/component",
     "pageTemplate": "templates/page",

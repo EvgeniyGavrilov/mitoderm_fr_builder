@@ -13,6 +13,7 @@ import (
 
 // ConfigPath — единственный фиксированный путь: остальные задаёт сам JSON.
 const ConfigPath = "src/app/config/project.json"
+const DefaultClientRoot = "client"
 
 // Config содержит только публичную структуру проекта, без секретов и токенов.
 type Config struct {
@@ -29,6 +30,7 @@ type Paths struct {
 	ComponentTemplate string `json:"componentTemplate"`
 	PageTemplate      string `json:"pageTemplate"`
 	LegacyVersions    string `json:"legacyVersions"` // Переходный файл рекомендаций до миграции entity.json.
+	ClientRoot        string `json:"clientRoot"`     // Корень собранного клиентского приложения.
 }
 
 // EntityFiles описывает соглашения для будущих операций с паспортами.
@@ -53,6 +55,9 @@ func Decode(reader io.Reader) (Config, error) {
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF {
 		return Config{}, fmt.Errorf("project config: expected exactly one JSON object")
+	}
+	if config.Paths.ClientRoot == "" {
+		config.Paths.ClientRoot = DefaultClientRoot
 	}
 	if err := config.Validate(); err != nil {
 		return Config{}, err
@@ -113,6 +118,14 @@ func (c Config) Validate() error {
 			if directory == other || strings.HasPrefix(directory, other+"/") || strings.HasPrefix(other, directory+"/") {
 				return fmt.Errorf("project directories must not overlap: %q, %q", directory, other)
 			}
+		}
+	}
+	if !relativePath(c.Paths.ClientRoot) {
+		return fmt.Errorf("invalid client root: %q", c.Paths.ClientRoot)
+	}
+	for _, source := range directories {
+		if c.Paths.ClientRoot == source || strings.HasPrefix(c.Paths.ClientRoot, source+"/") || strings.HasPrefix(source, c.Paths.ClientRoot+"/") {
+			return fmt.Errorf("client root must not overlap source directories: %q", c.Paths.ClientRoot)
 		}
 	}
 	if !relativePath(c.Paths.Routes) || path.Ext(c.Paths.Routes) != ".json" {

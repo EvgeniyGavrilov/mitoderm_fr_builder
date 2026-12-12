@@ -5,7 +5,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense1/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense1",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense1",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -21,7 +21,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense2/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense2",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense2",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -37,7 +37,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense3/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense3",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense3",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -53,7 +53,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense4/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense4",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense4",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -69,7 +69,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense5/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense5",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense5",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -85,7 +85,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense6/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense6",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense6",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -101,7 +101,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense7/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense7",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense7",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -117,7 +117,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefense8/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefense8",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefense8",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefense8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -133,7 +133,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumDefenseScene/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumDefenseScene",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumDefenseScene",
+    "targetDir": "client/src/app/components/BiospiculeSerumDefenseScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -149,7 +149,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew1/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew1",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew1",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -165,7 +165,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew2/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew2",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew2",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -181,7 +181,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew3/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew3",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew3",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -197,7 +197,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew4/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew4",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew4",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -213,7 +213,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew5/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew5",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew5",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -229,7 +229,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew6/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew6",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew6",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -245,7 +245,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew7/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew7",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew7",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -261,7 +261,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenew8/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenew8",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenew8",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenew8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -277,7 +277,7 @@
     ],
     "prepareScript": "src/app/components/BiospiculeSerumRenewScene/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenewScene",
-    "targetDir": "build/components-test/src/app/components/BiospiculeSerumRenewScene",
+    "targetDir": "client/src/app/components/BiospiculeSerumRenewScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -289,13 +289,11 @@
   },
   "CTA": {
     "versions": [
-      "v1",
-      "v2",
-      "v4"
+      "v1"
     ],
     "prepareScript": "src/app/components/CTA/prepare.go",
     "sourceDir": "src/app/components/CTA",
-    "targetDir": "build/components-test/src/app/components/CTA",
+    "targetDir": "client/src/app/components/CTA",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -303,9 +301,7 @@
       "index.ts",
       "prepare.go",
       "prepare_test.go",
-      "v1",
-      "v2",
-      "v4"
+      "v1"
     ]
   },
   "CookieBanner": {
@@ -314,7 +310,7 @@
     ],
     "prepareScript": "src/app/components/CookieBanner/prepare.go",
     "sourceDir": "src/app/components/CookieBanner",
-    "targetDir": "build/components-test/src/app/components/CookieBanner",
+    "targetDir": "client/src/app/components/CookieBanner",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -330,7 +326,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream1/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream1",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream1",
+    "targetDir": "client/src/app/components/DermaRecoveryCream1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -346,7 +342,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream2/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream2",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream2",
+    "targetDir": "client/src/app/components/DermaRecoveryCream2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -362,7 +358,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream3/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream3",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream3",
+    "targetDir": "client/src/app/components/DermaRecoveryCream3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -378,7 +374,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream4/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream4",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream4",
+    "targetDir": "client/src/app/components/DermaRecoveryCream4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -394,7 +390,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream5/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream5",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream5",
+    "targetDir": "client/src/app/components/DermaRecoveryCream5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -410,7 +406,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream6/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream6",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream6",
+    "targetDir": "client/src/app/components/DermaRecoveryCream6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -426,7 +422,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream7/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream7",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream7",
+    "targetDir": "client/src/app/components/DermaRecoveryCream7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -442,7 +438,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCream8/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCream8",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCream8",
+    "targetDir": "client/src/app/components/DermaRecoveryCream8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -458,7 +454,7 @@
     ],
     "prepareScript": "src/app/components/DermaRecoveryCreamScene/prepare.go",
     "sourceDir": "src/app/components/DermaRecoveryCreamScene",
-    "targetDir": "build/components-test/src/app/components/DermaRecoveryCreamScene",
+    "targetDir": "client/src/app/components/DermaRecoveryCreamScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -474,7 +470,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask1/prepare.go",
     "sourceDir": "src/app/components/ExocellMask1",
-    "targetDir": "build/components-test/src/app/components/ExocellMask1",
+    "targetDir": "client/src/app/components/ExocellMask1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -490,7 +486,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask2/prepare.go",
     "sourceDir": "src/app/components/ExocellMask2",
-    "targetDir": "build/components-test/src/app/components/ExocellMask2",
+    "targetDir": "client/src/app/components/ExocellMask2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -506,7 +502,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask3/prepare.go",
     "sourceDir": "src/app/components/ExocellMask3",
-    "targetDir": "build/components-test/src/app/components/ExocellMask3",
+    "targetDir": "client/src/app/components/ExocellMask3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -522,7 +518,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask4/prepare.go",
     "sourceDir": "src/app/components/ExocellMask4",
-    "targetDir": "build/components-test/src/app/components/ExocellMask4",
+    "targetDir": "client/src/app/components/ExocellMask4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -538,7 +534,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask5/prepare.go",
     "sourceDir": "src/app/components/ExocellMask5",
-    "targetDir": "build/components-test/src/app/components/ExocellMask5",
+    "targetDir": "client/src/app/components/ExocellMask5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -554,7 +550,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask6/prepare.go",
     "sourceDir": "src/app/components/ExocellMask6",
-    "targetDir": "build/components-test/src/app/components/ExocellMask6",
+    "targetDir": "client/src/app/components/ExocellMask6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -570,7 +566,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask7/prepare.go",
     "sourceDir": "src/app/components/ExocellMask7",
-    "targetDir": "build/components-test/src/app/components/ExocellMask7",
+    "targetDir": "client/src/app/components/ExocellMask7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -586,7 +582,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMask8/prepare.go",
     "sourceDir": "src/app/components/ExocellMask8",
-    "targetDir": "build/components-test/src/app/components/ExocellMask8",
+    "targetDir": "client/src/app/components/ExocellMask8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -602,7 +598,7 @@
     ],
     "prepareScript": "src/app/components/ExocellMaskScene/prepare.go",
     "sourceDir": "src/app/components/ExocellMaskScene",
-    "targetDir": "build/components-test/src/app/components/ExocellMaskScene",
+    "targetDir": "client/src/app/components/ExocellMaskScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -618,7 +614,7 @@
     ],
     "prepareScript": "src/app/components/Exonad1/prepare.go",
     "sourceDir": "src/app/components/Exonad1",
-    "targetDir": "build/components-test/src/app/components/Exonad1",
+    "targetDir": "client/src/app/components/Exonad1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -634,7 +630,7 @@
     ],
     "prepareScript": "src/app/components/Exonad2/prepare.go",
     "sourceDir": "src/app/components/Exonad2",
-    "targetDir": "build/components-test/src/app/components/Exonad2",
+    "targetDir": "client/src/app/components/Exonad2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -650,7 +646,7 @@
     ],
     "prepareScript": "src/app/components/Exonad3/prepare.go",
     "sourceDir": "src/app/components/Exonad3",
-    "targetDir": "build/components-test/src/app/components/Exonad3",
+    "targetDir": "client/src/app/components/Exonad3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -666,7 +662,7 @@
     ],
     "prepareScript": "src/app/components/Exonad4/prepare.go",
     "sourceDir": "src/app/components/Exonad4",
-    "targetDir": "build/components-test/src/app/components/Exonad4",
+    "targetDir": "client/src/app/components/Exonad4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -682,7 +678,7 @@
     ],
     "prepareScript": "src/app/components/Exonad5/prepare.go",
     "sourceDir": "src/app/components/Exonad5",
-    "targetDir": "build/components-test/src/app/components/Exonad5",
+    "targetDir": "client/src/app/components/Exonad5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -698,7 +694,7 @@
     ],
     "prepareScript": "src/app/components/Exonad6/prepare.go",
     "sourceDir": "src/app/components/Exonad6",
-    "targetDir": "build/components-test/src/app/components/Exonad6",
+    "targetDir": "client/src/app/components/Exonad6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -714,7 +710,7 @@
     ],
     "prepareScript": "src/app/components/Exonad7/prepare.go",
     "sourceDir": "src/app/components/Exonad7",
-    "targetDir": "build/components-test/src/app/components/Exonad7",
+    "targetDir": "client/src/app/components/Exonad7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -730,7 +726,7 @@
     ],
     "prepareScript": "src/app/components/Exonad8/prepare.go",
     "sourceDir": "src/app/components/Exonad8",
-    "targetDir": "build/components-test/src/app/components/Exonad8",
+    "targetDir": "client/src/app/components/Exonad8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -746,7 +742,7 @@
     ],
     "prepareScript": "src/app/components/ExonadScene/prepare.go",
     "sourceDir": "src/app/components/ExonadScene",
-    "targetDir": "build/components-test/src/app/components/ExonadScene",
+    "targetDir": "client/src/app/components/ExonadScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -762,7 +758,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair1/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair1",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair1",
+    "targetDir": "client/src/app/components/ExosignalHair1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -778,7 +774,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair10/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair10",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair10",
+    "targetDir": "client/src/app/components/ExosignalHair10",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -794,7 +790,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair11/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair11",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair11",
+    "targetDir": "client/src/app/components/ExosignalHair11",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -810,7 +806,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair12/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair12",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair12",
+    "targetDir": "client/src/app/components/ExosignalHair12",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -826,7 +822,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair2/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair2",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair2",
+    "targetDir": "client/src/app/components/ExosignalHair2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -842,7 +838,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair3/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair3",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair3",
+    "targetDir": "client/src/app/components/ExosignalHair3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -858,7 +854,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair4/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair4",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair4",
+    "targetDir": "client/src/app/components/ExosignalHair4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -874,7 +870,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair5/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair5",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair5",
+    "targetDir": "client/src/app/components/ExosignalHair5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -890,7 +886,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair6/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair6",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair6",
+    "targetDir": "client/src/app/components/ExosignalHair6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -906,7 +902,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair7/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair7",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair7",
+    "targetDir": "client/src/app/components/ExosignalHair7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -922,7 +918,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair8/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair8",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair8",
+    "targetDir": "client/src/app/components/ExosignalHair8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -938,7 +934,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHair9/prepare.go",
     "sourceDir": "src/app/components/ExosignalHair9",
-    "targetDir": "build/components-test/src/app/components/ExosignalHair9",
+    "targetDir": "client/src/app/components/ExosignalHair9",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -954,7 +950,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalHairScene/prepare.go",
     "sourceDir": "src/app/components/ExosignalHairScene",
-    "targetDir": "build/components-test/src/app/components/ExosignalHairScene",
+    "targetDir": "client/src/app/components/ExosignalHairScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -970,7 +966,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray1/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray1",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray1",
+    "targetDir": "client/src/app/components/ExosignalSpray1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -986,7 +982,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray2/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray2",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray2",
+    "targetDir": "client/src/app/components/ExosignalSpray2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1002,7 +998,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray3/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray3",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray3",
+    "targetDir": "client/src/app/components/ExosignalSpray3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1018,7 +1014,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray4/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray4",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray4",
+    "targetDir": "client/src/app/components/ExosignalSpray4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1034,7 +1030,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray5/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray5",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray5",
+    "targetDir": "client/src/app/components/ExosignalSpray5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1050,7 +1046,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray6/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray6",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray6",
+    "targetDir": "client/src/app/components/ExosignalSpray6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1066,7 +1062,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray7/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray7",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray7",
+    "targetDir": "client/src/app/components/ExosignalSpray7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1082,7 +1078,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSpray8/prepare.go",
     "sourceDir": "src/app/components/ExosignalSpray8",
-    "targetDir": "build/components-test/src/app/components/ExosignalSpray8",
+    "targetDir": "client/src/app/components/ExosignalSpray8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1098,7 +1094,7 @@
     ],
     "prepareScript": "src/app/components/ExosignalSprayScene/prepare.go",
     "sourceDir": "src/app/components/ExosignalSprayScene",
-    "targetDir": "build/components-test/src/app/components/ExosignalSprayScene",
+    "targetDir": "client/src/app/components/ExosignalSprayScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1114,7 +1110,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel1/prepare.go",
     "sourceDir": "src/app/components/ExotechGel1",
-    "targetDir": "build/components-test/src/app/components/ExotechGel1",
+    "targetDir": "client/src/app/components/ExotechGel1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1130,7 +1126,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel2/prepare.go",
     "sourceDir": "src/app/components/ExotechGel2",
-    "targetDir": "build/components-test/src/app/components/ExotechGel2",
+    "targetDir": "client/src/app/components/ExotechGel2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1146,7 +1142,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel3/prepare.go",
     "sourceDir": "src/app/components/ExotechGel3",
-    "targetDir": "build/components-test/src/app/components/ExotechGel3",
+    "targetDir": "client/src/app/components/ExotechGel3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1162,7 +1158,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel4/prepare.go",
     "sourceDir": "src/app/components/ExotechGel4",
-    "targetDir": "build/components-test/src/app/components/ExotechGel4",
+    "targetDir": "client/src/app/components/ExotechGel4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1178,7 +1174,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel5/prepare.go",
     "sourceDir": "src/app/components/ExotechGel5",
-    "targetDir": "build/components-test/src/app/components/ExotechGel5",
+    "targetDir": "client/src/app/components/ExotechGel5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1194,7 +1190,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel6/prepare.go",
     "sourceDir": "src/app/components/ExotechGel6",
-    "targetDir": "build/components-test/src/app/components/ExotechGel6",
+    "targetDir": "client/src/app/components/ExotechGel6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1210,7 +1206,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel7/prepare.go",
     "sourceDir": "src/app/components/ExotechGel7",
-    "targetDir": "build/components-test/src/app/components/ExotechGel7",
+    "targetDir": "client/src/app/components/ExotechGel7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1226,7 +1222,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGel8/prepare.go",
     "sourceDir": "src/app/components/ExotechGel8",
-    "targetDir": "build/components-test/src/app/components/ExotechGel8",
+    "targetDir": "client/src/app/components/ExotechGel8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1242,7 +1238,7 @@
     ],
     "prepareScript": "src/app/components/ExotechGelScene/prepare.go",
     "sourceDir": "src/app/components/ExotechGelScene",
-    "targetDir": "build/components-test/src/app/components/ExotechGelScene",
+    "targetDir": "client/src/app/components/ExotechGelScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1258,7 +1254,7 @@
     ],
     "prepareScript": "src/app/components/Footer/prepare.go",
     "sourceDir": "src/app/components/Footer",
-    "targetDir": "build/components-test/src/app/components/Footer",
+    "targetDir": "client/src/app/components/Footer",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1274,7 +1270,7 @@
     ],
     "prepareScript": "src/app/components/HyphenText/prepare.go",
     "sourceDir": "src/app/components/HyphenText",
-    "targetDir": "build/components-test/src/app/components/HyphenText",
+    "targetDir": "client/src/app/components/HyphenText",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1290,7 +1286,7 @@
     ],
     "prepareScript": "src/app/components/ImageWithFallback/prepare.go",
     "sourceDir": "src/app/components/ImageWithFallback",
-    "targetDir": "build/components-test/src/app/components/ImageWithFallback",
+    "targetDir": "client/src/app/components/ImageWithFallback",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1306,7 +1302,7 @@
     ],
     "prepareScript": "src/app/components/Intro/prepare.go",
     "sourceDir": "src/app/components/Intro",
-    "targetDir": "build/components-test/src/app/components/Intro",
+    "targetDir": "client/src/app/components/Intro",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1322,7 +1318,7 @@
     ],
     "prepareScript": "src/app/components/IsUsed/prepare.go",
     "sourceDir": "src/app/components/IsUsed",
-    "targetDir": "build/components-test/src/app/components/IsUsed",
+    "targetDir": "client/src/app/components/IsUsed",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1338,7 +1334,7 @@
     ],
     "prepareScript": "src/app/components/LanguageSwitcher/prepare.go",
     "sourceDir": "src/app/components/LanguageSwitcher",
-    "targetDir": "build/components-test/src/app/components/LanguageSwitcher",
+    "targetDir": "client/src/app/components/LanguageSwitcher",
     "copyPaths": [
       "GUIDELINE.md",
       "LanguageSwitcher.test.tsx",
@@ -1355,7 +1351,7 @@
     ],
     "prepareScript": "src/app/components/Logo/prepare.go",
     "sourceDir": "src/app/components/Logo",
-    "targetDir": "build/components-test/src/app/components/Logo",
+    "targetDir": "client/src/app/components/Logo",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1371,7 +1367,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen1/prepare.go",
     "sourceDir": "src/app/components/Mitopen1",
-    "targetDir": "build/components-test/src/app/components/Mitopen1",
+    "targetDir": "client/src/app/components/Mitopen1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1387,7 +1383,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen2/prepare.go",
     "sourceDir": "src/app/components/Mitopen2",
-    "targetDir": "build/components-test/src/app/components/Mitopen2",
+    "targetDir": "client/src/app/components/Mitopen2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1403,7 +1399,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen3/prepare.go",
     "sourceDir": "src/app/components/Mitopen3",
-    "targetDir": "build/components-test/src/app/components/Mitopen3",
+    "targetDir": "client/src/app/components/Mitopen3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1419,7 +1415,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen4/prepare.go",
     "sourceDir": "src/app/components/Mitopen4",
-    "targetDir": "build/components-test/src/app/components/Mitopen4",
+    "targetDir": "client/src/app/components/Mitopen4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1435,7 +1431,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen5/prepare.go",
     "sourceDir": "src/app/components/Mitopen5",
-    "targetDir": "build/components-test/src/app/components/Mitopen5",
+    "targetDir": "client/src/app/components/Mitopen5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1451,7 +1447,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen6/prepare.go",
     "sourceDir": "src/app/components/Mitopen6",
-    "targetDir": "build/components-test/src/app/components/Mitopen6",
+    "targetDir": "client/src/app/components/Mitopen6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1467,7 +1463,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen7/prepare.go",
     "sourceDir": "src/app/components/Mitopen7",
-    "targetDir": "build/components-test/src/app/components/Mitopen7",
+    "targetDir": "client/src/app/components/Mitopen7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1483,7 +1479,7 @@
     ],
     "prepareScript": "src/app/components/Mitopen8/prepare.go",
     "sourceDir": "src/app/components/Mitopen8",
-    "targetDir": "build/components-test/src/app/components/Mitopen8",
+    "targetDir": "client/src/app/components/Mitopen8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1499,7 +1495,7 @@
     ],
     "prepareScript": "src/app/components/MitopenScene/prepare.go",
     "sourceDir": "src/app/components/MitopenScene",
-    "targetDir": "build/components-test/src/app/components/MitopenScene",
+    "targetDir": "client/src/app/components/MitopenScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1515,7 +1511,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan1/prepare.go",
     "sourceDir": "src/app/components/Mitoscan1",
-    "targetDir": "build/components-test/src/app/components/Mitoscan1",
+    "targetDir": "client/src/app/components/Mitoscan1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1531,7 +1527,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan2/prepare.go",
     "sourceDir": "src/app/components/Mitoscan2",
-    "targetDir": "build/components-test/src/app/components/Mitoscan2",
+    "targetDir": "client/src/app/components/Mitoscan2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1547,7 +1543,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan3/prepare.go",
     "sourceDir": "src/app/components/Mitoscan3",
-    "targetDir": "build/components-test/src/app/components/Mitoscan3",
+    "targetDir": "client/src/app/components/Mitoscan3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1563,7 +1559,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan4/prepare.go",
     "sourceDir": "src/app/components/Mitoscan4",
-    "targetDir": "build/components-test/src/app/components/Mitoscan4",
+    "targetDir": "client/src/app/components/Mitoscan4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1579,7 +1575,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan5/prepare.go",
     "sourceDir": "src/app/components/Mitoscan5",
-    "targetDir": "build/components-test/src/app/components/Mitoscan5",
+    "targetDir": "client/src/app/components/Mitoscan5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1595,7 +1591,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan6/prepare.go",
     "sourceDir": "src/app/components/Mitoscan6",
-    "targetDir": "build/components-test/src/app/components/Mitoscan6",
+    "targetDir": "client/src/app/components/Mitoscan6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1611,7 +1607,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan7/prepare.go",
     "sourceDir": "src/app/components/Mitoscan7",
-    "targetDir": "build/components-test/src/app/components/Mitoscan7",
+    "targetDir": "client/src/app/components/Mitoscan7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1627,7 +1623,7 @@
     ],
     "prepareScript": "src/app/components/Mitoscan8/prepare.go",
     "sourceDir": "src/app/components/Mitoscan8",
-    "targetDir": "build/components-test/src/app/components/Mitoscan8",
+    "targetDir": "client/src/app/components/Mitoscan8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1643,7 +1639,7 @@
     ],
     "prepareScript": "src/app/components/MitoscanScene/prepare.go",
     "sourceDir": "src/app/components/MitoscanScene",
-    "targetDir": "build/components-test/src/app/components/MitoscanScene",
+    "targetDir": "client/src/app/components/MitoscanScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1659,7 +1655,7 @@
     ],
     "prepareScript": "src/app/components/MitotechCellBoosterScene/prepare.go",
     "sourceDir": "src/app/components/MitotechCellBoosterScene",
-    "targetDir": "build/components-test/src/app/components/MitotechCellBoosterScene",
+    "targetDir": "client/src/app/components/MitotechCellBoosterScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1675,7 +1671,7 @@
     ],
     "prepareScript": "src/app/components/Navbar/prepare.go",
     "sourceDir": "src/app/components/Navbar",
-    "targetDir": "build/components-test/src/app/components/Navbar",
+    "targetDir": "client/src/app/components/Navbar",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1691,7 +1687,7 @@
     ],
     "prepareScript": "src/app/components/PageHeader/prepare.go",
     "sourceDir": "src/app/components/PageHeader",
-    "targetDir": "build/components-test/src/app/components/PageHeader",
+    "targetDir": "client/src/app/components/PageHeader",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1707,7 +1703,7 @@
     ],
     "prepareScript": "src/app/components/Philosophy/prepare.go",
     "sourceDir": "src/app/components/Philosophy",
-    "targetDir": "build/components-test/src/app/components/Philosophy",
+    "targetDir": "client/src/app/components/Philosophy",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1723,7 +1719,7 @@
     ],
     "prepareScript": "src/app/components/ProductCategories/prepare.go",
     "sourceDir": "src/app/components/ProductCategories",
-    "targetDir": "build/components-test/src/app/components/ProductCategories",
+    "targetDir": "client/src/app/components/ProductCategories",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1739,7 +1735,7 @@
     ],
     "prepareScript": "src/app/components/ProductHighlights/prepare.go",
     "sourceDir": "src/app/components/ProductHighlights",
-    "targetDir": "build/components-test/src/app/components/ProductHighlights",
+    "targetDir": "client/src/app/components/ProductHighlights",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1755,7 +1751,7 @@
     ],
     "prepareScript": "src/app/components/ProductOverview/prepare.go",
     "sourceDir": "src/app/components/ProductOverview",
-    "targetDir": "build/components-test/src/app/components/ProductOverview",
+    "targetDir": "client/src/app/components/ProductOverview",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1771,7 +1767,7 @@
     ],
     "prepareScript": "src/app/components/RelatedProducts/prepare.go",
     "sourceDir": "src/app/components/RelatedProducts",
-    "targetDir": "build/components-test/src/app/components/RelatedProducts",
+    "targetDir": "client/src/app/components/RelatedProducts",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1787,7 +1783,7 @@
     ],
     "prepareScript": "src/app/components/SceneNavMenu/prepare.go",
     "sourceDir": "src/app/components/SceneNavMenu",
-    "targetDir": "build/components-test/src/app/components/SceneNavMenu",
+    "targetDir": "client/src/app/components/SceneNavMenu",
     "copyPaths": [
       "GUIDELINE.md",
       "activation.test.tsx",
@@ -1804,7 +1800,7 @@
     ],
     "prepareScript": "src/app/components/Science/prepare.go",
     "sourceDir": "src/app/components/Science",
-    "targetDir": "build/components-test/src/app/components/Science",
+    "targetDir": "client/src/app/components/Science",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1820,7 +1816,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum1/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum1",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum1",
+    "targetDir": "client/src/app/components/SpiculeSerum1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1836,7 +1832,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum2/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum2",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum2",
+    "targetDir": "client/src/app/components/SpiculeSerum2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1852,7 +1848,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum3/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum3",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum3",
+    "targetDir": "client/src/app/components/SpiculeSerum3",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1868,7 +1864,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum4/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum4",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum4",
+    "targetDir": "client/src/app/components/SpiculeSerum4",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1884,7 +1880,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum5/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum5",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum5",
+    "targetDir": "client/src/app/components/SpiculeSerum5",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1900,7 +1896,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum6/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum6",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum6",
+    "targetDir": "client/src/app/components/SpiculeSerum6",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1916,7 +1912,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum7/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum7",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum7",
+    "targetDir": "client/src/app/components/SpiculeSerum7",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1932,7 +1928,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerum8/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerum8",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerum8",
+    "targetDir": "client/src/app/components/SpiculeSerum8",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1948,7 +1944,7 @@
     ],
     "prepareScript": "src/app/components/SpiculeSerumScene/prepare.go",
     "sourceDir": "src/app/components/SpiculeSerumScene",
-    "targetDir": "build/components-test/src/app/components/SpiculeSerumScene",
+    "targetDir": "client/src/app/components/SpiculeSerumScene",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1964,7 +1960,7 @@
     ],
     "prepareScript": "src/app/components/SpotlightImageMask/prepare.go",
     "sourceDir": "src/app/components/SpotlightImageMask",
-    "targetDir": "build/components-test/src/app/components/SpotlightImageMask",
+    "targetDir": "client/src/app/components/SpotlightImageMask",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1981,7 +1977,7 @@
     ],
     "prepareScript": "src/app/components/TechExplainer/prepare.go",
     "sourceDir": "src/app/components/TechExplainer",
-    "targetDir": "build/components-test/src/app/components/TechExplainer",
+    "targetDir": "client/src/app/components/TechExplainer",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1997,7 +1993,7 @@
     ],
     "prepareScript": "src/app/components/Trust/prepare.go",
     "sourceDir": "src/app/components/Trust",
-    "targetDir": "build/components-test/src/app/components/Trust",
+    "targetDir": "client/src/app/components/Trust",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2013,7 +2009,7 @@
     ],
     "prepareScript": "src/app/components/VTechSceneConsultation/prepare.go",
     "sourceDir": "src/app/components/VTechSceneConsultation",
-    "targetDir": "build/components-test/src/app/components/VTechSceneConsultation",
+    "targetDir": "client/src/app/components/VTechSceneConsultation",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2029,7 +2025,7 @@
     ],
     "prepareScript": "src/app/components/VTechSceneKit/prepare.go",
     "sourceDir": "src/app/components/VTechSceneKit",
-    "targetDir": "build/components-test/src/app/components/VTechSceneKit",
+    "targetDir": "client/src/app/components/VTechSceneKit",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2045,7 +2041,7 @@
     ],
     "prepareScript": "src/app/components/VTechSceneMain/prepare.go",
     "sourceDir": "src/app/components/VTechSceneMain",
-    "targetDir": "build/components-test/src/app/components/VTechSceneMain",
+    "targetDir": "client/src/app/components/VTechSceneMain",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2061,7 +2057,7 @@
     ],
     "prepareScript": "src/app/components/VTechSceneMask/prepare.go",
     "sourceDir": "src/app/components/VTechSceneMask",
-    "targetDir": "build/components-test/src/app/components/VTechSceneMask",
+    "targetDir": "client/src/app/components/VTechSceneMask",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2077,7 +2073,7 @@
     ],
     "prepareScript": "src/app/components/VTechScenePen/prepare.go",
     "sourceDir": "src/app/components/VTechScenePen",
-    "targetDir": "build/components-test/src/app/components/VTechScenePen",
+    "targetDir": "client/src/app/components/VTechScenePen",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2093,7 +2089,7 @@
     ],
     "prepareScript": "src/app/components/VTechSceneResults/prepare.go",
     "sourceDir": "src/app/components/VTechSceneResults",
-    "targetDir": "build/components-test/src/app/components/VTechSceneResults",
+    "targetDir": "client/src/app/components/VTechSceneResults",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2109,7 +2105,7 @@
     ],
     "prepareScript": "src/app/components/VTechSceneSerum/prepare.go",
     "sourceDir": "src/app/components/VTechSceneSerum",
-    "targetDir": "build/components-test/src/app/components/VTechSceneSerum",
+    "targetDir": "client/src/app/components/VTechSceneSerum",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -2125,7 +2121,7 @@
     ],
     "prepareScript": "src/app/components/VTechSystemScene/prepare.go",
     "sourceDir": "src/app/components/VTechSystemScene",
-    "targetDir": "build/components-test/src/app/components/VTechSystemScene",
+    "targetDir": "client/src/app/components/VTechSystemScene",
     "copyPaths": [
       "GUIDELINE.md",
       "Scene.test.tsx",
@@ -2143,7 +2139,7 @@
     ],
     "prepareScript": "src/app/components/WhyMitoderm/prepare.go",
     "sourceDir": "src/app/components/WhyMitoderm",
-    "targetDir": "build/components-test/src/app/components/WhyMitoderm",
+    "targetDir": "client/src/app/components/WhyMitoderm",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",

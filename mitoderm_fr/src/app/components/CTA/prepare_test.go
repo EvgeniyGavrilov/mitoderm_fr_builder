@@ -44,14 +44,14 @@ func prepareFixture(t *testing.T) (string, copyPlan) {
 			t.Fatal(err)
 		}
 	}
-	return root, copyPlan{Versions: []string{"v1", "v2"}, SourceDir: source, TargetDir: "build/components-test/" + source, CopyPaths: []string{"GUIDELINE.md", "identity.json", "index.ts", "index.template.ts", "v1", "v2"}}
+	return root, copyPlan{Versions: []string{"v1", "v2"}, SourceDir: source, TargetDir: "client/" + source, CopyPaths: []string{"GUIDELINE.md", "identity.json", "index.ts", "index.template.ts", "v1", "v2"}}
 }
 
 func TestPrepareSelectedVersionsAndPreserveSources(t *testing.T) {
 	root, plan := prepareFixture(t)
 	for _, selected := range [][]string{{"v2", "v1", "v2"}, {"v2"}, {"v1"}} {
 		plan.Versions = selected
-		if err := prepare(root, plan, "identity.json"); err != nil {
+		if err := prepare(root, plan, "identity.json", "client"); err != nil {
 			t.Fatal(err)
 		}
 		index, err := os.ReadFile(filepath.Join(root, plan.TargetDir, "index.ts"))
@@ -88,7 +88,7 @@ func TestPrepareSelectedVersionsAndPreserveSources(t *testing.T) {
 			t.Fatal("recommendation points outside prepared versions")
 		}
 		before := string(index)
-		if err := prepare(root, plan, "identity.json"); err != nil {
+		if err := prepare(root, plan, "identity.json", "client"); err != nil {
 			t.Fatal(err)
 		}
 		again, _ := os.ReadFile(filepath.Join(root, plan.TargetDir, "index.ts"))
@@ -128,7 +128,7 @@ func TestInvalidPreparationDoesNotReplacePreviousOutput(t *testing.T) {
 	for _, problem := range []string{"missing-marker", "duplicate-marker", "filled-template", "missing-template", "missing-entry", "unpublished", "source-target"} {
 		t.Run(problem, func(t *testing.T) {
 			root, plan := prepareFixture(t)
-			if err := prepare(root, plan, "identity.json"); err != nil {
+			if err := prepare(root, plan, "identity.json", "client"); err != nil {
 				t.Fatal(err)
 			}
 			output := filepath.Join(root, plan.TargetDir, "index.ts")
@@ -154,7 +154,7 @@ func TestInvalidPreparationDoesNotReplacePreviousOutput(t *testing.T) {
 			case "source-target":
 				plan.TargetDir = plan.SourceDir
 			}
-			if err := prepare(root, plan, "identity.json"); err == nil {
+			if err := prepare(root, plan, "identity.json", "client"); err == nil {
 				t.Fatal("accepted invalid input")
 			}
 			after, _ := os.ReadFile(output)
@@ -177,7 +177,7 @@ func TestDevelopmentAndPreparedIndexesMatch(t *testing.T) {
 	if strings.Contains(string(development), "DO NOT READ") {
 		t.Fatal("development index was not regenerated")
 	}
-	if err := prepare(root, plan, "identity.json"); err != nil {
+	if err := prepare(root, plan, "identity.json", "client"); err != nil {
 		t.Fatal(err)
 	}
 	prepared, err := os.ReadFile(filepath.Join(root, plan.TargetDir, "index.ts"))

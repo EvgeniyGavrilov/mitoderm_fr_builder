@@ -13,7 +13,7 @@ import (
 func fixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	put(t, root, "src/app/config/project.json", `{"schemaVersion":1,"paths":{"pagesRoot":"pages","componentsRoot":"components","routes":"routes.json"},"entityFiles":{"identity":"identity.json","versionManifest":"version.json"}}`)
+	put(t, root, "src/app/config/project.json", `{"schemaVersion":1,"paths":{"pagesRoot":"pages","componentsRoot":"components","routes":"routes.json","clientRoot":"client"},"entityFiles":{"identity":"identity.json","versionManifest":"version.json"}}`)
 	put(t, root, "routes.json", `[{"children":[{"pageId":"Home"},{"pageId":"Home","version":"v2"},{"pageId":"Home"},{"pageId":"Legacy"}]}]`)
 	put(t, root, "pages/Home/identity.json", `{"id":"Home","kind":"page","recommendedVersion":"v1","versions":["v1","v2"]}`)
 	for _, v := range []string{"v1", "v2"} {
@@ -50,7 +50,7 @@ func TestCollectRequirements(t *testing.T) {
 	}
 	expected := map[string]componentRequirement{"CTA": {
 		Versions:  []string{"v1", "v2", "v10"},
-		SourceDir: "components/CTA", TargetDir: "build/components-test/components/CTA",
+		SourceDir: "components/CTA", TargetDir: "client/components/CTA",
 		CopyPaths: []string{"identity.json", "index.ts", "shared", "v1", "v10", "v2"},
 	}}
 	if !reflect.DeepEqual(result, expected) {
@@ -67,6 +67,18 @@ func TestCollectRequirements(t *testing.T) {
 	second, _ := json.Marshal(again)
 	if string(first) != string(second) {
 		t.Fatal("non-deterministic result")
+	}
+}
+
+func TestCollectUsesConfiguredClientRoot(t *testing.T) {
+	root := fixture(t)
+	put(t, root, "src/app/config/project.json", `{"schemaVersion":1,"paths":{"pagesRoot":"pages","componentsRoot":"components","routes":"routes.json","clientRoot":"deployment/client"},"entityFiles":{"identity":"identity.json","versionManifest":"version.json"}}`)
+	result, _, _, err := collect(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target := result["CTA"].TargetDir; target != "deployment/client/components/CTA" {
+		t.Fatalf("configured target: %s", target)
 	}
 }
 

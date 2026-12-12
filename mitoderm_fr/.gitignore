@@ -6,6 +6,7 @@ node_modules/
 # Сборка и продакшен (Генерируются автоматически при build)
 dist/
 build/
+client/
 out/
 .next/
 

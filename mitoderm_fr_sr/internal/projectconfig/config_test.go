@@ -11,7 +11,7 @@ import (
 func validConfig() Config {
 	return Config{SchemaVersion: 1, Paths: Paths{
 		ComponentsRoot: "src/app/components", PagesRoot: "src/app/pages", Routes: "src/app/routing/routes.json",
-		ComponentTemplate: "templates/component", PageTemplate: "templates/page", LegacyVersions: "src/app/versioning/component-versions.json",
+		ComponentTemplate: "templates/component", PageTemplate: "templates/page", LegacyVersions: "src/app/versioning/component-versions.json", ClientRoot: DefaultClientRoot,
 	}, EntityFiles: EntityFiles{Identity: "identity.json", Guidelines: "GUIDELINES.md", Manifest: "entity.json", VersionManifest: "version.json", Composition: "components-list.json", AgentContext: "agent-context.json", PreviewFixtures: "preview-fixtures.json"}}
 }
 
@@ -36,6 +36,16 @@ func TestLoadProjectConfig(t *testing.T) {
 	}
 }
 
+func TestClientRootDefault(t *testing.T) {
+	config := validConfig()
+	config.Paths.ClientRoot = ""
+	data, _ := json.Marshal(config)
+	got, err := Decode(strings.NewReader(string(data)))
+	if err != nil || got.Paths.ClientRoot != DefaultClientRoot {
+		t.Fatalf("default client root: %+v, %v", got.Paths.ClientRoot, err)
+	}
+}
+
 func TestConfigRejectsInvalidPathsAndFormats(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -50,6 +60,9 @@ func TestConfigRejectsInvalidPathsAndFormats(t *testing.T) {
 		{"missing", func(c *Config) { c.Paths.PageTemplate = "" }},
 		{"same roots", func(c *Config) { c.Paths.PagesRoot = c.Paths.ComponentsRoot }},
 		{"nested roots", func(c *Config) { c.Paths.PagesRoot = c.Paths.ComponentsRoot + "/pages" }},
+		{"client root traversal", func(c *Config) { c.Paths.ClientRoot = "../client" }},
+		{"client root overlap", func(c *Config) { c.Paths.ClientRoot = c.Paths.ComponentsRoot + "/client" }},
+		{"missing client root", func(c *Config) { c.Paths.ClientRoot = "" }},
 		{"filename path", func(c *Config) { c.EntityFiles.Manifest = "nested/entity.json" }},
 		{"same filenames", func(c *Config) { c.EntityFiles.VersionManifest = c.EntityFiles.Manifest }},
 		{"non json", func(c *Config) { c.Paths.Routes = "src/routes.ts" }},

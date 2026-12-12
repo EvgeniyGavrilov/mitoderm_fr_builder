@@ -1,4 +1,4 @@
-// Copy the application without dependencies or managed component directories into build/components-test.
+// Copy the application without dependencies or managed component directories into the configured clientRoot.
 package main
 
 import (
@@ -13,7 +13,6 @@ import (
 	"strings"
 )
 
-const applicationTarget = "build/components-test"
 const applicationOwnershipFile = ".app-prepared"
 const applicationOwnership = "mitoderm prepare-app.go\n"
 
@@ -21,18 +20,18 @@ var applicationSkips = map[string]bool{
 	".git": true, "node_modules": true, "build": true, "dist": true,
 }
 
-func legacyComponentOutput(root *os.Root) bool {
+func legacyComponentOutput(root *os.Root, target string) bool {
 	for _, step := range []struct{ directory, child string }{
-		{applicationTarget, "src"},
-		{applicationTarget + "/src", "app"},
-		{applicationTarget + "/src/app", "components"},
+		{target, "src"},
+		{target + "/src", "app"},
+		{target + "/src/app", "components"},
 	} {
 		entries, err := fs.ReadDir(root.FS(), step.directory)
 		if err != nil || len(entries) != 1 || entries[0].Name() != step.child || !entries[0].IsDir() {
 			return false
 		}
 	}
-	entries, err := fs.ReadDir(root.FS(), applicationTarget+"/src/app/components")
+	entries, err := fs.ReadDir(root.FS(), target+"/src/app/components")
 	if err != nil {
 		return false
 	}
@@ -40,7 +39,7 @@ func legacyComponentOutput(root *os.Root) bool {
 		if !entry.IsDir() {
 			return false
 		}
-		marker, err := root.ReadFile(path.Join(applicationTarget, "src/app/components", entry.Name(), ".component-prepared"))
+		marker, err := root.ReadFile(path.Join(target, "src/app/components", entry.Name(), ".component-prepared"))
 		if err != nil || string(marker) != "component prepare.go\n" {
 			return false
 		}
@@ -48,18 +47,18 @@ func legacyComponentOutput(root *os.Root) bool {
 	return true
 }
 
-func applicationTargetOwned(root *os.Root) (bool, error) {
-	marker, err := root.ReadFile(path.Join(applicationTarget, applicationOwnershipFile))
+func applicationTargetOwned(root *os.Root, target string) (bool, error) {
+	marker, err := root.ReadFile(path.Join(target, applicationOwnershipFile))
 	if err == nil && string(marker) == applicationOwnership {
 		return true, nil
 	}
 	if !os.IsNotExist(err) {
 		return false, nil
 	}
-	if _, err := root.Lstat(applicationTarget); os.IsNotExist(err) {
+	if _, err := root.Lstat(target); os.IsNotExist(err) {
 		return false, nil
 	}
-	return legacyComponentOutput(root), nil
+	return legacyComponentOutput(root, target), nil
 }
 
 func prepareApplication(frontend string) error {
@@ -68,17 +67,8 @@ func prepareApplication(frontend string) error {
 		return err
 	}
 	defer root.Close()
-	owned, err := applicationTargetOwned(root)
-	if err != nil {
-		return err
-	}
-	if _, err := root.Lstat(applicationTarget); err == nil && !owned {
-		return fmt.Errorf("application target is not owned by prepare-app.go: %s", applicationTarget)
-	} else if err != nil && !os.IsNotExist(err) {
-		return err
-	}
 	var config struct {
-		Paths struct{ ComponentsRoot string }
+		Paths struct{ ComponentsRoot, ClientRoot string }
 	}
 	data, err := root.ReadFile("src/app/config/project.json")
 	if err != nil {
@@ -90,6 +80,22 @@ func prepareApplication(frontend string) error {
 	componentsRoot := config.Paths.ComponentsRoot
 	if componentsRoot == "" || !fs.ValidPath(componentsRoot) {
 		return fmt.Errorf("invalid components root")
+	}
+	target := config.Paths.ClientRoot
+	if target == "" || target == "." || !fs.ValidPath(target) || path.Clean(target) != target || strings.Contains(target, `\`) {
+		return fmt.Errorf("invalid client root")
+	}
+	if target == componentsRoot || strings.HasPrefix(target, componentsRoot+"/") || strings.HasPrefix(componentsRoot, target+"/") {
+		return fmt.Errorf("client root must not overlap components root")
+	}
+	owned, err := applicationTargetOwned(root, target)
+	if err != nil {
+		return err
+	}
+	if _, err := root.Lstat(target); err == nil && !owned {
+		return fmt.Errorf("application target is not owned by prepare-app.go: %s", target)
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
 	}
 	managed := map[string]bool{}
 	entries, err := fs.ReadDir(root.FS(), componentsRoot)
@@ -124,6 +130,12 @@ func prepareApplication(frontend string) error {
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
 			return fmt.Errorf("symbolic link in application copy: %s", name)
+		}
+		if name == target {
+			if entry.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
 		}
 		parts := strings.Split(name, "/")
 		if parts[0] == "build" || (len(parts) == 1 && applicationSkips[name]) {
@@ -174,25 +186,33 @@ func prepareApplication(frontend string) error {
 	}
 	previous := "build/.app-previous-" + rand.Text()
 	exists := false
-	if _, err := root.Lstat(applicationTarget); err == nil {
+	if _, err := root.Lstat(target); err == nil {
 		exists = true
-		if err := root.Rename(applicationTarget, previous); err != nil {
+		if err := root.Rename(target, previous); err != nil {
 			return err
 		}
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	if err := root.Rename(staging, applicationTarget); err != nil {
+	if parent := path.Dir(target); parent != "." {
+		if err := root.MkdirAll(parent, 0755); err != nil {
+			return err
+		}
+	}
+	if err := root.Rename(staging, target); err != nil {
 		if exists {
-			if rollback := root.Rename(previous, applicationTarget); rollback != nil {
+			if rollback := root.Rename(previous, target); rollback != nil {
 				return fmt.Errorf("%w; restore: %v", err, rollback)
 			}
 		}
 		return err
 	}
 	if exists {
-		return root.RemoveAll(previous)
+		if err := root.RemoveAll(previous); err != nil {
+			return err
+		}
 	}
+	fmt.Println("Prepared application:", filepath.Join(frontend, target))
 	return nil
 }
 
@@ -207,5 +227,4 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	fmt.Println("Prepared application:", filepath.Join(frontend, applicationTarget))
 }
