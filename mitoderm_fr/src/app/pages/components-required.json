@@ -308,6 +308,22 @@
       "v4"
     ]
   },
+  "CookieBanner": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/CookieBanner/prepare.go",
+    "sourceDir": "src/app/components/CookieBanner",
+    "targetDir": "build/components-test/src/app/components/CookieBanner",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
   "DermaRecoveryCream1": {
     "versions": [
       "v1"
@@ -1236,6 +1252,54 @@
       "v1"
     ]
   },
+  "Footer": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/Footer/prepare.go",
+    "sourceDir": "src/app/components/Footer",
+    "targetDir": "build/components-test/src/app/components/Footer",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "HyphenText": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/HyphenText/prepare.go",
+    "sourceDir": "src/app/components/HyphenText",
+    "targetDir": "build/components-test/src/app/components/HyphenText",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "ImageWithFallback": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/ImageWithFallback/prepare.go",
+    "sourceDir": "src/app/components/ImageWithFallback",
+    "targetDir": "build/components-test/src/app/components/ImageWithFallback",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
   "Intro": {
     "versions": [
       "v1"
@@ -1259,6 +1323,39 @@
     "prepareScript": "src/app/components/IsUsed/prepare.go",
     "sourceDir": "src/app/components/IsUsed",
     "targetDir": "build/components-test/src/app/components/IsUsed",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "LanguageSwitcher": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/LanguageSwitcher/prepare.go",
+    "sourceDir": "src/app/components/LanguageSwitcher",
+    "targetDir": "build/components-test/src/app/components/LanguageSwitcher",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "LanguageSwitcher.test.tsx",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "Logo": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/Logo/prepare.go",
+    "sourceDir": "src/app/components/Logo",
+    "targetDir": "build/components-test/src/app/components/Logo",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1572,6 +1669,38 @@
       "v1"
     ]
   },
+  "Navbar": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/Navbar/prepare.go",
+    "sourceDir": "src/app/components/Navbar",
+    "targetDir": "build/components-test/src/app/components/Navbar",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "PageHeader": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/PageHeader/prepare.go",
+    "sourceDir": "src/app/components/PageHeader",
+    "targetDir": "build/components-test/src/app/components/PageHeader",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
   "Philosophy": {
     "versions": [
       "v1"
@@ -1650,6 +1779,23 @@
       "index.ts",
       "prepare.go",
       "v1"
+    ]
+  },
+  "SceneNavMenu": {
+    "versions": [
+      "v2"
+    ],
+    "prepareScript": "src/app/components/SceneNavMenu/prepare.go",
+    "sourceDir": "src/app/components/SceneNavMenu",
+    "targetDir": "build/components-test/src/app/components/SceneNavMenu",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "activation.test.tsx",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v2"
     ]
   },
   "Science": {

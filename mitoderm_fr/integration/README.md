@@ -63,6 +63,7 @@ jsdom AbortSignal не передаётся Node fetch; отмена прове�
 в Chrome: content/scroll-зоны, grid-поток, desktop/mobile, клавиатуру и прокрутку.
 Детали и ограничения — в [описании слоя](../src/app/versioning/link-areas/README.md).
 
+
 <!-- docs-nav:start -->
 [Родительский раздел](../README.md)
 

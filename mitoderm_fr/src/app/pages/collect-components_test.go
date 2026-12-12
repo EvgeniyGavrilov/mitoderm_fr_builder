@@ -70,6 +70,36 @@ func TestCollectRequirements(t *testing.T) {
 	}
 }
 
+func TestCollectIncludesDirectApplicationDependencies(t *testing.T) {
+	root := fixture(t)
+	put(t, root, "src/App.tsx", `import { Navbar } from "@components/Navbar"; import { SceneNavMenu } from "@components/SceneNavMenu";`)
+	put(t, root, "src/SceneMetadata.ts", `import { useSceneMetadataState } from "@components/SceneNavMenu/v2/sceneMetadata";`)
+	put(t, root, "src/Ignored.test.tsx", `import { Missing } from "@components/Missing";`)
+	put(t, root, "components/Navbar/identity.json", `{"id":"Navbar","kind":"component","recommendedVersion":"v2","versions":["v1","v2"]}`)
+	put(t, root, "components/Navbar/v2/Component.tsx", `import { Logo } from "@components/Logo";`)
+	put(t, root, "components/Logo/identity.json", `{"id":"Logo","kind":"component","recommendedVersion":"v1","versions":["v1"]}`)
+	put(t, root, "components/Logo/v1/Component.tsx", "export const Component = () => null;")
+	put(t, root, "components/SceneNavMenu/identity.json", `{"id":"SceneNavMenu","kind":"component","recommendedVersion":"v1","versions":["v1","v2"]}`)
+	put(t, root, "components/SceneNavMenu/v1/Component.tsx", `import metadata from "../v2/sceneMetadata";`)
+	put(t, root, "components/SceneNavMenu/v2/sceneMetadata.ts", "export const metadata = {};")
+	result, _, _, err := collect(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(result["Navbar"].Versions, []string{"v2"}) {
+		t.Fatalf("direct application dependency: %#v", result["Navbar"].Versions)
+	}
+	if !reflect.DeepEqual(result["Logo"].Versions, []string{"v1"}) {
+		t.Fatalf("nested component dependency: %#v", result["Logo"].Versions)
+	}
+	if !reflect.DeepEqual(result["SceneNavMenu"].Versions, []string{"v1", "v2"}) {
+		t.Fatalf("versioned component dependency: %#v", result["SceneNavMenu"].Versions)
+	}
+	if _, exists := result["Missing"]; exists {
+		t.Fatal("included an import from a test file")
+	}
+}
+
 func TestCopyPathsPreserveSharedFilesAndWholeSelectedVersion(t *testing.T) {
 	root := fixture(t)
 	put(t, root, "routes.json", `[{"pageId":"Home"}]`)

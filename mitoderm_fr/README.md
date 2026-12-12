@@ -9,12 +9,24 @@ React + TypeScript + Vite. Точные версии и команды — в [p
 npm ci
 npm run dev
 npm run dev:versions
+npm run make:help
+npm run make:prepare-app
+npm run make:collect-components
 npm test
 npm run build
 ```
 
 `dev` — сайт, `dev:versions` — инструменты редактора после JWT-входа.
 Сборка находится в dist, dev-прокси не включается в неё.
+
+Обёртки над Makefile:
+
+- `make:help` — показать все команды Go-сервиса и их описание.
+- `make:prepare-app` — заново скопировать приложение без node_modules, build, dist и
+  каталогов управляемых компонентов, сохранить registry/moduleStore/ui, затем скопировать
+  актуальные версии компонентов и их прямые зависимости в build/components-test.
+- `make:collect-components` — обновить components-required.json и только копии компонентов,
+  не пересоздавая остальное приложение.
 
 ## Карта разделов
 

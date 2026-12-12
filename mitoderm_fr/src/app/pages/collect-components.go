@@ -1,6 +1,6 @@
 // Run from the repository root:
 // go run mitoderm_fr/src/app/pages/collect-components.go
-// Reads saved JSON, writes pages/components-required.json, then runs every required prepare.go.
+// Reads saved JSON and component imports, writes components-required.json, then runs every required prepare.go.
 package main
 
 import (
@@ -83,6 +83,74 @@ func resolve(root *os.Root, directory, identityFile, id, version, kind string) (
 	return version, nil
 }
 
+var componentImport = regexp.MustCompile(`["']@components/([A-Za-z_][A-Za-z0-9_-]*)(?:/([^"']*))?["']`)
+var parentVersionImport = regexp.MustCompile(`["']\.\./(v[1-9][0-9]*)/[^"']*["']`)
+
+type componentReference struct {
+	ID, Version string
+}
+
+func componentImports(root *os.Root, directory, skipDirectory string) ([]componentReference, error) {
+	references := map[string]componentReference{}
+	err := fs.WalkDir(root.FS(), directory, func(name string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if name == skipDirectory && entry.IsDir() {
+			return fs.SkipDir
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			return fmt.Errorf("symbolic link in import scan: %s", name)
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		extension := path.Ext(name)
+		if extension != ".ts" && extension != ".tsx" && extension != ".js" && extension != ".jsx" {
+			return nil
+		}
+		base := path.Base(name)
+		if strings.Contains(base, ".test.") || strings.Contains(base, ".spec.") {
+			return nil
+		}
+		data, err := root.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		for _, match := range componentImport.FindAllStringSubmatch(string(data), -1) {
+			if match[1] == "ui" {
+				continue
+			}
+			version := ""
+			candidate := strings.Split(match[2], "/")[0]
+			if validVersion.MatchString(candidate) {
+				version = candidate
+			}
+			reference := componentReference{ID: match[1], Version: version}
+			references[reference.ID+"\x00"+reference.Version] = reference
+		}
+		for _, match := range parentVersionImport.FindAllStringSubmatch(string(data), -1) {
+			reference := componentReference{Version: match[1]}
+			references[reference.ID+"\x00"+reference.Version] = reference
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	result := make([]componentReference, 0, len(references))
+	for _, reference := range references {
+		result = append(result, reference)
+	}
+	slices.SortFunc(result, func(a, b componentReference) int {
+		if a.ID != b.ID {
+			return strings.Compare(a.ID, b.ID)
+		}
+		return strings.Compare(a.Version, b.Version)
+	})
+	return result, nil
+}
+
 func collect(frontend string) (map[string]componentRequirement, string, []string, error) {
 	root, err := os.OpenRoot(frontend)
 	if err != nil {
@@ -106,6 +174,16 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 		return nil, "", nil, err
 	}
 	requirements := map[string][]string{}
+	add := func(id, version string) error {
+		selected, err := resolve(root, config.Paths.ComponentsRoot, config.EntityFiles.Identity, id, version, "component")
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(requirements[id], selected) {
+			requirements[id] = append(requirements[id], selected)
+		}
+		return nil
+	}
 	visited := map[string]bool{}
 	skipped := []string{}
 	var visit func([]route) error
@@ -143,12 +221,8 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 							if item.Hidden {
 								continue
 							}
-							selected, err := resolve(root, config.Paths.ComponentsRoot, config.EntityFiles.Identity, item.ComponentID, item.Version, "component")
-							if err != nil {
+							if err := add(item.ComponentID, item.Version); err != nil {
 								return fmt.Errorf("%s: %w", file, err)
-							}
-							if !slices.Contains(requirements[item.ComponentID], selected) {
-								requirements[item.ComponentID] = append(requirements[item.ComponentID], selected)
 							}
 						}
 					}
@@ -162,6 +236,62 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 	}
 	if err = visit(routes); err != nil {
 		return nil, "", nil, err
+	}
+	direct, err := componentImports(root, "src", config.Paths.ComponentsRoot)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	for _, reference := range direct {
+		if reference.Version == "" {
+			if _, exists := requirements[reference.ID]; exists {
+				continue
+			}
+		}
+		if err := add(reference.ID, reference.Version); err != nil {
+			return nil, "", nil, err
+		}
+	}
+	scanned := map[string]bool{}
+	for {
+		ids := make([]string, 0, len(requirements))
+		for id := range requirements {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		changed := false
+		for _, id := range ids {
+			for _, version := range slices.Clone(requirements[id]) {
+				key := id + "/" + version
+				if scanned[key] {
+					continue
+				}
+				scanned[key] = true
+				dependencies, err := componentImports(root, path.Join(config.Paths.ComponentsRoot, id, version), "")
+				if err != nil {
+					return nil, "", nil, err
+				}
+				for _, dependency := range dependencies {
+					if dependency.ID == "" {
+						dependency.ID = id
+					}
+					if dependency.Version == "" {
+						if _, exists := requirements[dependency.ID]; exists {
+							continue
+						}
+					}
+					before := len(requirements[dependency.ID])
+					if err := add(dependency.ID, dependency.Version); err != nil {
+						return nil, "", nil, err
+					}
+					if len(requirements[dependency.ID]) > before {
+						changed = true
+					}
+				}
+			}
+		}
+		if !changed {
+			break
+		}
 	}
 	for _, versions := range requirements {
 		// Numeric order without conversion or integer limits: v2 precedes v10.
@@ -185,7 +315,7 @@ func collect(frontend string) (map[string]componentRequirement, string, []string
 }
 
 // Keep all shared files/directories and the selected version directories as-is.
-// This describes a copy only: it neither rewrites facades nor resolves TS imports.
+// This only describes files to copy; prepare.go rewrites the prepared facade.
 func describeCopy(root *os.Root, directory string, versions []string) (componentRequirement, error) {
 	entry := componentRequirement{Versions: versions, SourceDir: directory, TargetDir: path.Join(testCopyRoot, directory), CopyPaths: []string{}}
 	for _, version := range versions {

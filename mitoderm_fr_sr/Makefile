@@ -9,7 +9,7 @@ export CODEX_BIN PORT CONTEXT_PORT FIGMA_TRANSFER_PORT
 .PHONY: agents-install help dev frontend install run test vet build manager-build context-build context-run fmt docs-install docs kill-port
 .PHONY: check docs-check docs-nav figma-transfer-build figma-transfer-run
 .PHONY: figma-preview-test
-.PHONY: figma-capture-test collect-components
+.PHONY: figma-capture-test collect-components prepare-app
 
 # Stage 0 browser experiment. Uses installed Chrome (or CHROME_BIN); no npm install.
 figma-capture-test:
@@ -33,8 +33,13 @@ help:
 	@printf '%s\n' 'Параллельный запуск: make dev PORT=18080 CONTEXT_PORT=18092 FIGMA_TRANSFER_PORT=18093' 'dev не останавливает чужие процессы; kill-port вызывается отдельно и использует выбранные порты.'
 	@printf '%s\n' 'make dev          — Gateway + Context Workspace + Figma Transfer + frontend, Ctrl+C останавливает связку' 'make frontend     — только frontend (dev:versions)' 'make install      — npm ci для frontend' 'make run          — только Go Gateway на localhost:8080' 'make context-run  — только Context Workspace (нужен CONTEXT_WORKSPACE_TOKEN)' 'make figma-transfer-run — только Figma Transfer (нужны FIGMA_TRANSFER_DATA_DIR и FIGMA_TRANSFER_TOKEN)' 'make test         — тесты с проверкой гонок (без модели)' 'make vet          — статический анализ' 'make build        — собрать bin/manager, bin/contextworkspace и bin/figmatransfer' 'make fmt          — форматировать Go' 'make docs-install — установить/обновить pkgsite@latest в .tools/bin' 'make docs         — HTML-документация на http://localhost:6060' 'Путь к Codex: CODEX_BIN=/absolute/path/codex make run' 'make kill-port    — остановить процессы на портах 8080, 8092 и 8093'
 	@printf '%s\n' 'make collect-components — обновить components-required.json и скопировать актуальные версии в build/components-test'
+	@printf '%s\n' 'make prepare-app — заново скопировать приложение без зависимостей и добавить актуальные компоненты'
 
 collect-components:
+	go run ../mitoderm_fr/src/app/pages/collect-components.go
+
+prepare-app:
+	go run ../mitoderm_fr/src/app/prepare-app.go
 	go run ../mitoderm_fr/src/app/pages/collect-components.go
 
 kill-port:
