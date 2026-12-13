@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	_ "golang.org/x/image/webp"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -69,7 +70,7 @@ func (s *Store) load(root *os.Root) ([]Record, error) {
 	}
 	seen := map[string]bool{}
 	for _, r := range records {
-		if !identifier.MatchString(r.ID) || seen[r.ID] || (r.Mime != "image/png" && r.Mime != "image/jpeg") || r.File != fileName(r.ID, r.Mime) {
+		if !identifier.MatchString(r.ID) || seen[r.ID] || (r.Mime != "image/png" && r.Mime != "image/jpeg" && r.Mime != "image/webp") || r.File != fileName(r.ID, r.Mime) {
 			return nil, errors.New("invalid image record")
 		}
 		seen[r.ID] = true
@@ -80,10 +81,14 @@ func (s *Store) load(root *os.Root) ([]Record, error) {
 	return records, nil
 }
 func fileName(id, mime string) string {
-	if mime == "image/png" {
+	switch mime {
+	case "image/png":
 		return id + ".png"
+	case "image/webp":
+		return id + ".webp"
+	default:
+		return id + ".jpg"
 	}
-	return id + ".jpg"
 }
 func (s *Store) restore(records []Record) {
 	s.functions = map[string]func(context.Context) (string, error){}
@@ -204,11 +209,11 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 		}
 	}
 	if len(data) == 0 || len(data) > MaxBytes {
-		return Record{}, errors.New("Нужен файл PNG или JPEG до 50 МБ")
+		return Record{}, errors.New("Нужен файл PNG, JPEG или WebP до 50 МБ")
 	}
 	config, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || (format != "png" && format != "jpeg") || config.Width < 1 || config.Height < 1 || int64(config.Width)*int64(config.Height) > 40_000_000 {
-		return Record{}, errors.New("Неверное изображение PNG/JPEG или слишком большое разрешение")
+	if err != nil || (format != "png" && format != "jpeg" && format != "webp") || config.Width < 1 || config.Height < 1 || int64(config.Width)*int64(config.Height) > 40_000_000 {
+		return Record{}, errors.New("Неверное изображение PNG/JPEG/WebP или слишком большое разрешение")
 	}
 	if _, _, err = image.Decode(bytes.NewReader(data)); err != nil {
 		return Record{}, errors.New("Изображение повреждено")

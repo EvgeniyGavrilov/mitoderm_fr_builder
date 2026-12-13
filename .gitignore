@@ -30,3 +30,4 @@ Desktop.ini
 /application-template
 # Optional independent local media-service data (never part of frontend builds).
 /media-data/
+/.cloud-local/

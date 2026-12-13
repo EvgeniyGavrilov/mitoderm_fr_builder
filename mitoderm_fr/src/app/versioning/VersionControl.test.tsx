@@ -1,6 +1,6 @@
 // Здесь проверяем механику редактора; реальный вход проверяется в auth/LoginOverlay.test.tsx.
 vi.mock("../auth/access", () => ({ requestEditAccess: (allow: () => void) => allow() }));
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Footer, FOOTER_COMPONENT_ID } from "@components/Footer";
 import { renderWithLanguage } from "@test/renderWithLanguage";
@@ -54,7 +54,9 @@ it("switches Footer through its UI, retains the preview within the page and retu
   await restored.user.selectOptions(screen.getByRole("combobox", { name: "Component version: Footer" }), "");
   expect(screen.getByRole("combobox", { name: "Component version: Footer" })).toHaveValue(configuredVersions.Footer);
   expect(getVersionOverrides()).toEqual({});
-  await restored.user.click(screen.getByRole("button", { name: "Close version selection: Footer" }));
+  const close = screen.getByRole("button", { name: "Close version selection: Footer" });
+  await waitFor(() => expect(close.closest('.version-tools-anchor')).not.toHaveStyle({ pointerEvents: 'none' }));
+  await restored.user.click(close);
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(document.querySelector(".version-control-highlight")).toBeNull();
 });

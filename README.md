@@ -109,6 +109,7 @@ Docker/Compose-конфигурации сейчас в корне нет. Сб�
 Дочерние документы:
 
 - [agents/README.md](agents/README.md)
+- [cloud/workspace/README.md](cloud/workspace/README.md)
 - [mitoderm_fr/README.md](mitoderm_fr/README.md)
 - [mitoderm_fr_sr/README.md](mitoderm_fr_sr/README.md)
 <!-- docs-nav:end -->

@@ -56,7 +56,23 @@ func (s *Store) Register(mux *http.ServeMux) {
 		}
 		record, err := s.Add(r.Context(), input.Input, data)
 		if err != nil {
-			http.Error(w, "Не удалось сохранить изображение. Проверьте файл PNG/JPEG до 50 МБ или публичную HTTPS-ссылку.", 400)
+			http.Error(w, "Не удалось сохранить изображение. Проверьте файл PNG/JPEG/WebP до 50 МБ или публичную HTTPS-ссылку.", 400)
+			return
+		}
+		reply(w, map[string]any{"source": record})
+	})
+	mux.HandleFunc("POST /api/agent/images/rename", func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		}
+		if err := decode(w, r, &input); err != nil {
+			http.Error(w, "Неверные данные изображения", 400)
+			return
+		}
+		record, err := s.Rename(input.ID, input.Name)
+		if err != nil {
+			http.Error(w, "Не удалось переименовать изображение", 400)
 			return
 		}
 		reply(w, map[string]any{"source": record})

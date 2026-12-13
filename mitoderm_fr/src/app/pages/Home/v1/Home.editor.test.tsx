@@ -32,13 +32,13 @@ it('selects the hidden Hero page slot when Ctrl+E is pressed over its nested Pro
   fireEvent.pointerMove(image, { ctrlKey: true });
   fireEvent.keyDown(window, { key: 'e', code: 'KeyE', ctrlKey: true });
   expect(screen.getByRole('combobox', { name: 'Component' })).toHaveValue('Hero');
-  const checkbox = screen.getByRole('checkbox', { name: 'Hide on page' });
-  expect(checkbox).toBeChecked();
+  const checkbox = screen.getByRole('button', { name: 'Hide on page' });
+  expect(checkbox).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Remove from page' })).toBeInTheDocument();
   act(() => setHiddenPageBlocksVisible(false));
   expect(checkbox).toBeInTheDocument();
   fireEvent.click(checkbox);
-  await waitFor(() => expect(checkbox).not.toBeChecked());
+  await waitFor(() => expect(checkbox).toHaveAttribute('aria-pressed', 'false'));
   expect(fetch).toHaveBeenCalledWith('/ui-builder/components/placements', expect.objectContaining({ method: 'PATCH',
     body: JSON.stringify({ componentId: 'Hero', placement: { sourceFile: 'src/app/pages/Home/v1/components-list.json', blockKey: 'hero', expectedVersion: '' }, expectedHidden: true, hidden: false }),
   }));

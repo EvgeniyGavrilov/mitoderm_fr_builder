@@ -3,11 +3,12 @@
 `Store` принадлежит персональному Service после JWT middleware. `home` определяется
 сервером по пользователю и активному профилю, не передаётся из браузера.
 
-- `Add`: принимает bytes или скачивает HTTPS URL, проверяет PNG/JPEG, 50 МБ и 40 Мп,
+- `Add`: принимает bytes или скачивает HTTPS URL, проверяет PNG/JPEG/WebP, 50 МБ и 40 Мп,
   создаёт UID и файл с правами 0600, атомарно обновляет `images.json`.
 - `List`: читает каталог и восстанавливает функции по ID.
 - `Resolve`: вызывает функцию, возвращающую JSON с метаданными локального изображения.
 - `Content`: читает только файл известного ID через `os.Root`.
+- `Rename`: меняет название и восстанавливаемую функцию, сохраняя ID и управляемый файл.
 - `Delete`: удаляет запись, функцию и единственный оригинал одной серверной операцией.
 
 `downloadClient` запрещает приватные, loopback, link-local и служебные адреса при
@@ -15,9 +16,10 @@
 идёт к проверенному IP, с обычной TLS-проверкой имени. Proxy из окружения не применяется.
 Для тестов `New` принимает заменяемый HTTP client.
 
-API за JWT: GET/POST `/api/agent/images`; POST `/images/delete` с `{id}`;
-GET `/images/content?id=...`. Загрузка JSON: `{name,description,url}` либо
-`{name,description,data}` (base64). Account/email/пути не принимаются.
+API за JWT: GET/POST `/api/agent/images`; POST `/images/rename` с `{id,name}`;
+POST `/images/delete` с `{id}`; GET `/images/content?id=...`. Загрузка JSON:
+`{name,description,url}` либо `{name,description,data}` (base64). Account/email/пути
+не принимаются.
 
 В `internal/agent/images_prompt.go` проверяются пути единственных оригиналов.
 Они передаются как `localImage` без файлов-копий, а данные

@@ -314,7 +314,7 @@ export function VersionControl({ componentId, versions, onClose, onPreview }: { 
         {tr(L("Could not save the version. Try again.", "Не удалось сохранить версию. Повторите попытку.", "לא ניתן לשמור את הגרסה. נסו שוב."))}
       </VersionControlError>}
       </>}
-      {placement && <PagePlacementActions placement={placement} />}
+      {placement && <PagePlacementActions placement={placement} disabled={replacementPending} />}
       <LinkAreasPanel disabled={replacementPending} />
       <SceneGenerationButton key={`${componentId}/${agentVersion}`} componentId={componentId} version={agentVersion} disabled={replacementPending} owner={placement ? { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? '' } : undefined} />
       <button type="button" aria-label={`${tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))}: ${componentId}`} disabled={replacementPending} title={replacementPending ? tr(L("Confirm the component replacement first", "Сначала подтвердите замену компонента", "יש לאשר קודם את החלפת הרכיב")) : tr(L("Ask Codex", "Спросить Codex", "שאל את Codex"))} onClick={() => window.dispatchEvent(new CustomEvent("mitoderm-agent-open", { detail: { componentId, version: agentVersion, ...(placement ? { owner: { sourceFile: placement.sourceFile, blockKey: placement.blockKey, expectedVersion: placement.version ?? "" } } : {}) } }))}><Bot size={18} /></button>

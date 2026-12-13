@@ -83,10 +83,10 @@ it('opens the real version picker for a hidden slot and restores its visibility 
   const selector = screen.getByRole('combobox', { name: 'Версия компонента' });
   fireEvent.change(selector, { target: { value: 'v2' } });
   expect(screen.getByText('Second version')).toHaveAttribute('data-page-hidden-preview', 'true');
-  const checkbox = screen.getByRole('checkbox', { name: 'Скрыть на странице' });
-  expect(checkbox).toBeChecked();
+  const checkbox = screen.getByRole('button', { name: 'Скрыть на странице' });
+  expect(checkbox).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(checkbox);
-  await waitFor(() => expect(checkbox).not.toBeChecked());
+  await waitFor(() => expect(checkbox).toHaveAttribute('aria-pressed', 'false'));
   expect(screen.getByText('Second version')).not.toHaveAttribute('data-page-hidden-preview');
   fireEvent.click(screen.getByRole('button', { name: 'Закрыть выбор версии: Example' }));
   expect(screen.getByText('First version')).toBeInTheDocument();

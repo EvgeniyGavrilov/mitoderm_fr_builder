@@ -3,6 +3,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AccountControls } from "./AccountControls";
 
 const login = {loginId:"one", authUrl:"https://auth.openai.com/test"};
+
+it('shows the one-time code for a remote Codex login', () => {
+  render(<AccountControls disabled={false} run={async () => true} login={{...login,userCode:'ABCD-EFGH'}} />);
+  expect(screen.getByText('ABCD-EFGH')).toBeInTheDocument();
+  expect(screen.getByRole('link', {name:'Открыть вход в OpenAI'})).toHaveAttribute('href', login.authUrl);
+});
 afterEach(() => vi.useRealTimers());
 
 it("opens immediately, navigates after the response and reveals fallback after five seconds", async () => {

@@ -1,3 +1,4 @@
+import { usePageOrder } from "@app/versioning/pageOrder";
 import { PageBlock } from "@app/versioning/PageBlock";
 import project from "@app/config/project.json";
 import versionInfo from "./version.json";
@@ -20,10 +21,11 @@ type Block = {
   dataSource?: string;
   hidden?: boolean;
 };
-const pageBlocks: readonly Block[] = blocks;
+const initialPageBlocks: readonly Block[] = blocks;
 const sourceFile = compositionPath(project, identity, versionInfo);
 
 export function ProductDetail() {
+  const [pageBlocks, pageOrder] = usePageOrder(initialPageBlocks);
   const { id } = useParams();
   const { tr } = useLang();
   const product = products.find(product => product.id === id);
@@ -44,7 +46,7 @@ export function ProductDetail() {
   return (
     <div style={{ backgroundColor: "var(--mito-ink)" }}>
       {pageBlocks.map((block, index) => (
-        <PageBlock key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
+        <PageBlock order={pageOrder} key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
           {(() => {
             const Component = componentRegistry[block.componentId];
             // Во время HMR JSON может обновиться раньше нового модуля.

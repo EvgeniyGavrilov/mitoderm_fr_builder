@@ -129,6 +129,14 @@ func TestImageHTTPUploadReadDeleteAndValidation(t *testing.T) {
 	if w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
 		t.Fatal(w.Code, w.Header())
 	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/agent/images/rename", strings.NewReader(`{"id":"`+response.Source.ID+`","name":"Renamed"}`)))
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || response.Source.Name != "Renamed" {
+		t.Fatal(response.Source.Name, err)
+	}
 	for _, body := range []string{`{"name":"forged","email":"foreign@example.com"}`, `{"name":"bad","data":"%%"}`, `{"name":"bad","url":"file:///etc/passwd"}`} {
 		w = httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/agent/images", strings.NewReader(body)))
@@ -194,6 +202,46 @@ func TestDuplicateContentReusesExistingIDAfterRestart(t *testing.T) {
 	legacy, err := New(home, nil).Add(context.Background(), Input{Name: "Legacy"}, data)
 	if err != nil || legacy.ID != first.ID {
 		t.Fatal(legacy, err)
+	}
+}
+
+func TestWebPAndRenamePersistWithoutReplacingFile(t *testing.T) {
+	home := t.TempDir()
+	s := New(home, nil)
+	data, err := base64.StdEncoding.DecodeString("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := s.Add(context.Background(), Input{Name: "WebP"}, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.Mime != "image/webp" || filepath.Ext(record.File) != ".webp" {
+		t.Fatal(record)
+	}
+	if contentType := http.DetectContentType(data); contentType != "image/webp" {
+		t.Fatal("WebP content type", contentType)
+	}
+	renamed, err := New(home, nil).Rename(record.ID, "  New name  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if renamed.Name != "New name" || renamed.ID != record.ID || renamed.File != record.File {
+		t.Fatal(renamed, record)
+	}
+	content, err := s.Content(record.ID)
+	if err != nil || !bytes.Equal(content, data) {
+		t.Fatal("rename changed image content", err)
+	}
+	resolved, err := New(home, nil).Resolve(context.Background(), record.ID)
+	if err != nil || !strings.Contains(resolved, "New name") {
+		t.Fatal(resolved, err)
+	}
+	if _, err = s.Rename(record.ID, " "); err == nil {
+		t.Fatal("empty name accepted")
+	}
+	if _, err = s.Rename("image_00000000000000000000000000000000", "Missing"); err == nil {
+		t.Fatal("unknown image renamed")
 	}
 }
 

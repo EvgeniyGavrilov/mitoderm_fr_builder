@@ -273,6 +273,28 @@ it("hides the entire chat while settings are open and preserves history and the 
  await user.click(chat);expect(screen.queryByRole("textbox",{name:"Запрос Codex"})).not.toBeInTheDocument();
 });
 
+it("saves dropped WebP files in Images, inserts their chips and renames them",async()=>{
+ const source={id:"image_webp",name:"reference",description:"",mime:"image/webp",size:4};
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.endsWith("/images/rename"))return Response.json({source:{...source,name:"Renamed reference"}});
+  if(url.endsWith("/images")&&init?.method==="POST")return Response.json({source});
+  if(url.endsWith("/images")||url.endsWith("/figma/sources"))return Response.json({sources:[]});
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ const composer=screen.getByRole("textbox",{name:"Запрос Codex"}).closest("form")!;
+ fireEvent.drop(composer,{dataTransfer:{types:["Files"],files:[new File(["webp"],"reference.webp",{type:"image/webp"})]}});
+ await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_webp"]')).toHaveTextContent("reference"));
+ const call=mock.mock.calls.find(([url,init])=>url.endsWith("/images")&&init?.method==="POST") as unknown as [string,RequestInit];
+ expect(JSON.parse(String(call[1].body))).toMatchObject({name:"reference",description:"",data:expect.any(String)});
+ await user.click(screen.getByRole("button",{name:"Изображения"}));await user.click(screen.getByRole("button",{name:"Изображение: reference"}));
+ await user.clear(screen.getByLabelText("Название изображения"));await user.type(screen.getByLabelText("Название изображения"),"Renamed reference");await user.click(screen.getByRole("button",{name:"Сохранить название"}));
+ await user.click(screen.getByRole("button",{name:"Чат"}));
+ await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_webp"]')).toHaveTextContent("Renamed reference"));
+ expect(JSON.parse(String((mock.mock.calls.find(([url])=>url.endsWith("/images/rename")) as unknown as [string,RequestInit])[1].body))).toEqual({id:source.id,name:"Renamed reference"});
+});
+
 it("restores image chips, sends their keys and marks a deleted image invalid",async()=>{
  const source={id:"image_saved",name:"Photo reference",description:"Colors",mime:"image/png",size:100};
  const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};

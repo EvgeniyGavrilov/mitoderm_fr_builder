@@ -6,7 +6,7 @@ import { ExternalLink, Plus, Check } from "lucide-react";
 // Только публичные данные: access/refresh tokens не передаются браузеру.
 export type CodexAccount = { type: string; email?: string; planType?: string };
 export type SavedCodexAccount = {id: string; account: CodexAccount};
-export type CodexLogin = { loginId: string; authUrl: string };
+export type CodexLogin = { loginId: string; authUrl: string; userCode?: string };
 
 // Не позволяем превратить ссылку входа в исполняемый URL.
 function loginURL(value?: string) {
@@ -107,6 +107,7 @@ export function AccountControls({ account, login, disabled, run, accounts, activ
       {currentLogin ? <>
         {!url ? <p role="alert">Некорректный адрес входа</p> : <>
           <p role="status">{fallback ? "Если окно входа не открылось, воспользуйтесь ссылкой ниже." : "Завершите вход в окне OpenAI. Аккаунт появится здесь автоматически."}</p>
+          {currentLogin.userCode && <p>Код входа: <strong>{currentLogin.userCode}</strong></p>}
           {fallback && <a className="agent-login-link" href={url} target="_blank" rel="noopener noreferrer">Открыть вход в OpenAI <ExternalLink size={16} aria-hidden="true"/></a>}
         </>}
         <button type="button" disabled={disabled} onClick={()=>void (addingAccount ? run("accounts/cancel") : logout())}>Отменить вход</button>

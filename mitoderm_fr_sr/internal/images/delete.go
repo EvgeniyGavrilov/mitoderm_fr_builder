@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var deletingFile = regexp.MustCompile(`^image_[a-f0-9]{32}\.(png|jpg)$`)
+var deletingFile = regexp.MustCompile(`^image_[a-f0-9]{32}\.(png|jpg|webp)$`)
 
 // Смена имени — журнал удаления без копирования данных. Пока каталог содержит запись,
 // незавершённая операция откатывается; после фиксации каталога удаление завершается.

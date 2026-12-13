@@ -61,7 +61,7 @@ func TestImagePromptUsesOnlyManagedOriginal(t *testing.T) {
 		}
 	}
 	text, err := os.ReadFile(prepared.Files[0].Path)
-	if err != nil || !strings.Contains(string(text), attachment.Path) || !strings.Contains(string(text), "Use spacing") {
+	if err != nil || !strings.Contains(string(text), attachment.Path) || !strings.Contains(string(text), "Use spacing") || !strings.Contains(string(text), "скопируй его в ресурсы проекта") {
 		t.Fatal(string(text), err)
 	}
 }

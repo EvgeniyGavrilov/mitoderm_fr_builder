@@ -106,6 +106,8 @@
 /* Форма занимает собственное место под историей и не прокручивается целиком. */
 .agent-chat .agent-composer { flex: 0 0 auto; max-height: none; overflow: visible; padding: var(--editor-space-2) var(--editor-space-3); }
 .agent-chat .agent-composer footer { margin-top: var(--editor-space-2); gap: var(--editor-space-2); }
+.agent-chat .agent-image-drop-hint { margin: var(--editor-space-2) 0 0; color: #b6ad9f; font-size: 11px; }
+.agent-chat .agent-composer[data-image-drop] .key-editor__surface { outline: 2px dashed #d4b781; outline-offset: 3px; background: #302b23; }
 .agent-chat .agent-composer footer button { min-height: 32px; padding: 4px 10px; }
 @media (prefers-reduced-motion: reduce) { .agent-section-chevron { transition: none; } }
 

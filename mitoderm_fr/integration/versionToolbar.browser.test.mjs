@@ -16,7 +16,13 @@ test('toolbar stays stable when its width changes and action popovers open at vi
   assert.ok(chrome, 'Set CHROME_BIN to a Chrome/Chromium executable');
   const directory = await mkdtemp(path.join(tmpdir(), 'mito-version-toolbar-'));
   try {
-    const bundle = await build({ entryPoints: [path.join(root, 'integration/versionToolbar.fixture.tsx')], bundle: true, write: false, outdir: directory, format: 'iife', jsx: 'automatic', alias: { '@app': path.join(root, 'src/app') }, define: { 'process.env.NODE_ENV': '"test"', 'import.meta.env.DEV': 'true', 'import.meta.env.MODE': '"versions"' } });
+    const bundle = await build({ entryPoints: [path.join(root, 'integration/versionToolbar.fixture.tsx')], bundle: true, write: false, outdir: directory, format: 'iife', jsx: 'automatic', alias: { '@app': path.join(root, 'src/app') },
+      // Geometry fixture: avoid loading the site's Vite dictionary/component registry.
+      plugins: [{ name: 'fixture-language', setup(build) {
+        build.onResolve({ filter: /^@i18n\/i18n$/ }, () => ({ path: 'language', namespace: 'fixture' }));
+        build.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'export const L = (en, ru, he) => ({en, ru, he}); export const useLang = () => ({tr: value => value.en});', loader: 'js' }));
+      } }],
+      define: { 'process.env.NODE_ENV': '"test"', 'import.meta.env.DEV': 'true', 'import.meta.env.MODE': '"versions"' } });
     const script = bundle.outputFiles.find(file => file.path.endsWith('.js')).text;
     const editing = await readFile(path.join(root, 'src/styles/editing.css'), 'utf8');
     const file = path.join(directory, 'test.html');

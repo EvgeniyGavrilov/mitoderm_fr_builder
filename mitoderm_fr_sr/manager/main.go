@@ -124,6 +124,7 @@ func main() {
 	mux.Handle("/api/components/placements/version", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.ActivatePlacementHTTP))))
 	mux.Handle("/api/components/placements", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.PlacementHTTP))))
 	registerSceneNavTarget(mux, builder, authorization)
+	registerMovePlacement(mux, builder, authorization)
 	mux.Handle("/api/pages/agent-context", localAgentOnly(authorization.RequireEditor(pageContextHandler)))
 	mux.Handle("/api/pages/versions/prepare", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.NextPageVersionHTTP))))
 	mux.Handle("/api/routes/page", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(routingHandler.AssignPageHTTP))))

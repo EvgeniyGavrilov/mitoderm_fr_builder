@@ -11,6 +11,7 @@ import type { FigmaSource } from "./figmaSources";
 import { MessageEditor, expandMessageKeys, missingSourceKeys, type Suggestion } from "./MessageEditor";
 import {openImage} from "./openImage";
 import {ImagesPanel,type ImageSource} from "./ImagesPanel";
+import {saveImageFile} from "./imageUpload";
 import { FigmaPanel } from "./FigmaPanel";
 import { RequestContext, createRequestContext, type AgentOpenContext, type RequestContextData, type ContextDraft } from "./RequestContext";
 import { buildComponentPrompt } from "../versioning/ComponentBuilder/context";
@@ -59,6 +60,9 @@ export function AgentChat() {
   latestPrepared.current = state.preparedVersion?.context ?? null;
   const imageCatalogRevision=useRef(0);
   const [imageSources,setImageSources]=useState<ImageSource[]>([]);
+  const [uploadingImages,setUploadingImages]=useState(false);
+  const [imageDropActive,setImageDropActive]=useState(false);
+  const imageDragDepth=useRef(0);
   const [figmaSources,setFigmaSources]=useState<FigmaSource[]>([]);
   const [draft, setDraft] = useState("");
   const [contextDraft, setContextDraft] = useState<ContextDraft | null>(null);
@@ -94,7 +98,7 @@ export function AgentChat() {
   }, [context, state.preparedVersion]);
 
   useEffect(() => {
-    const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setImageSources([]); setDraft(""); setContext(null); setOpen(false); };
+    const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setImageSources([]); setUploadingImages(false); setImageDropActive(false); imageDragDepth.current=0; setDraft(""); setContext(null); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
     return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
   }, []);
@@ -208,6 +212,33 @@ export function AgentChat() {
     setFigmaSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);
     setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);
   }
+  async function addImageFiles(files:File[]){
+    if(!files.length || uploadingImages)return;
+    if(pending||offline||state.busy||state.addingAccount||!state.connected){setError("Сейчас нельзя добавить изображение. Проверьте подключение и дождитесь завершения текущей операции.");return;}
+    const operation=revision.current;
+    imageCatalogRevision.current++;
+    setUploadingImages(true);setError("");
+    const added=new Map<string,ImageSource>(),failures:string[]=[];
+    try{
+      for(const file of files){
+        try{
+          const source=await saveImageFile(file,agentRequest);
+          if(operation!==revision.current)return;
+          added.set(source.id,source);
+        }catch(cause){
+          if(operation!==revision.current)return;
+          failures.push(`${file.name}: ${cause instanceof Error?cause.message:String(cause)}`);
+        }
+      }
+      const sources=[...added.values()];
+      if(sources.length){
+        const ids=new Set(sources.map(source=>source.id));
+        setImageSources(previous=>[...previous.filter(source=>!ids.has(source.id)),...sources]);
+        setDraft(previous=>sources.reduce((value,source)=>`${value}${value && !/\s$/.test(value)?" ":""}[${source.id}]`,previous));
+      }
+      if(failures.length)setError(failures.join(" "));
+    }finally{if(operation===revision.current)setUploadingImages(false);}
+  }
   function submitDraft() {
     try {
       const sceneSuggestions = context?.sceneGeneration ? [{ id: SCENE_3D_CHIP.id, label: SCENE_3D_INSTRUCTIONS }] : [];
@@ -223,6 +254,7 @@ export function AgentChat() {
   }
   const invalidSource = missingSourceKeys(draft,suggestions).size > 0;
   const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
+  const imageControlsDisabled=pending||uploadingImages||offline||state.busy||!!state.addingAccount||!state.connected;
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
   return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr" data-translation-context={context?.translation ? "true" : undefined}>
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
@@ -231,9 +263,9 @@ export function AgentChat() {
     {nextVersionError && !nextVersion && <p role="status">Не удалось загрузить chip новой версии: {nextVersionError}</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
     <div className="agent-chat-sections" role="region" aria-label="Разделы чата">
-      <FigmaPanel key={state.activeAccountId ?? "default"} sources={figmaSources} onUpdate={source=>setFigmaSources(previous=>previous.map(item=>item.id===source.id?source:item))} onDelete={id=>setFigmaSources(previous=>previous.filter(item=>item.id!==id))} onSource={addFigmaSource} request={agentRequest} disabled={pending || offline || state.busy || state.addingAccount || !state.connected} />
-      <ImagesPanel key={`images-${state.activeAccountId??"default"}`} sources={imageSources} request={agentRequest} disabled={pending||offline||state.busy||!!state.addingAccount||!state.connected} onSource={source=>{imageCatalogRevision.current++;setImageSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);}} onDelete={id=>{imageCatalogRevision.current++;setImageSources(previous=>previous.filter(item=>item.id!==id));}}/>
-      <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || offline || state.busy} run={run} />
+      <FigmaPanel key={state.activeAccountId ?? "default"} sources={figmaSources} onUpdate={source=>setFigmaSources(previous=>previous.map(item=>item.id===source.id?source:item))} onDelete={id=>setFigmaSources(previous=>previous.filter(item=>item.id!==id))} onSource={addFigmaSource} request={agentRequest} disabled={pending || uploadingImages || offline || state.busy || state.addingAccount || !state.connected} />
+      <ImagesPanel key={`images-${state.activeAccountId??"default"}`} sources={imageSources} request={agentRequest} disabled={imageControlsDisabled} onSource={source=>{imageCatalogRevision.current++;setImageSources(previous=>[...previous.filter(item=>item.id!==source.id),source]);setDraft(previous=>`${previous}${previous && !/\s$/.test(previous)?" ":""}[${source.id}]`);}} onUpdate={source=>{imageCatalogRevision.current++;setImageSources(previous=>previous.map(item=>item.id===source.id?source:item));}} onDelete={id=>{imageCatalogRevision.current++;setImageSources(previous=>previous.filter(item=>item.id!==id));}}/>
+      <AccountControls accounts={state.accounts} activeAccountId={state.activeAccountId} pendingLogin={state.pendingLogin} addingAccount={state.addingAccount} account={state.account} login={state.login} disabled={pending || uploadingImages || offline || state.busy} run={run} />
       {context && <RequestContext context={context} onChange={setContextDraft} />}
       {context && <AgentContextWorkspace context={context} />}
       <FigmaMakeTransferHost />
@@ -246,11 +278,18 @@ export function AgentChat() {
           {state.busy && <p role="status">Codex работает…</p>}
         </div>
         {state.approvals.map(approval => <section className="agent-approval" key={approval.id} aria-label="Запрос разрешения"><strong>Codex запрашивает разрешение</strong><pre>{JSON.stringify(approval.details, null, 2)}</pre><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "accept" })}>Разрешить один раз</button><button disabled={pending} onClick={() => void run("approval", { id: approval.id, decision: "decline" })}>Отклонить</button></section>)}
-        <form className="agent-composer" onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !offline) submitDraft(); }}>
-          <MessageEditor onOpenImage={id=>void openImage(id)} value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending} />
+        <form className="agent-composer" aria-busy={uploadingImages} data-image-drop={imageDropActive||undefined}
+          onDragEnter={event=>{if(!event.dataTransfer.types.includes("Files"))return;event.preventDefault();imageDragDepth.current++;setImageDropActive(!imageControlsDisabled);}}
+          onDragOver={event=>{if(!event.dataTransfer.types.includes("Files"))return;event.preventDefault();event.dataTransfer.dropEffect=imageControlsDisabled?"none":"copy";}}
+          onDragLeave={event=>{if(!event.dataTransfer.types.includes("Files"))return;imageDragDepth.current=Math.max(0,imageDragDepth.current-1);if(!imageDragDepth.current)setImageDropActive(false);}}
+          onDrop={event=>{if(!event.dataTransfer.types.includes("Files"))return;event.preventDefault();imageDragDepth.current=0;setImageDropActive(false);if(imageControlsDisabled){setError("Сейчас нельзя добавить изображение. Проверьте подключение и дождитесь завершения текущей операции.");return;}void addImageFiles(Array.from(event.dataTransfer.files));}}
+          onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !uploadingImages && !offline) submitDraft(); }}>
+          <MessageEditor onOpenImage={id=>void openImage(id)} value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending||uploadingImages} />
+          <p className="agent-image-drop-hint">{imageDropActive?"Отпустите изображения, чтобы сохранить их и добавить в сообщение.":"Перетащите PNG, JPEG или WebP в поле сообщения — файлы сохранятся в «Изображениях»."}</p>
+          {uploadingImages && <p role="status">Сохраняем изображения в «Изображениях»…</p>}
           {invalidSource && <p role="alert">Источник контекста удалён или недоступен. Удалите красный chip или замените его.</p>}
           {preparingMessage && <p role="status">Подготавливаем контекст и отправляем запрос агенту…</p>}
-          <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || !contextReady || invalidSource}><Send size={15} />Отправить</button>}</footer>
+          <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || uploadingImages || !contextReady || invalidSource}><Send size={15} />Отправить</button>}</footer>
         </form>
       </ChatSection>
     </div>

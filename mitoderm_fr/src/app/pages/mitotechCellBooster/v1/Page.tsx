@@ -1,3 +1,4 @@
+import { usePageOrder } from "@app/versioning/pageOrder";
 import { PageBlock } from "@app/versioning/PageBlock";
 import { createElement } from "react";
 import identity from "../identity.json";
@@ -14,11 +15,12 @@ type Block = {
   hidden?: boolean;
   version?: string;
 };
-const pageBlocks: readonly Block[] = blocks;
+const initialPageBlocks: readonly Block[] = blocks;
 // При создании v2 изменить версию в этом пути вместе с регистрацией index.ts.
 const sourceFile = `src/app/pages/${identity.id}/v1/components-list.json`;
 
 export function Page() {
+  const [pageBlocks, pageOrder] = usePageOrder(initialPageBlocks);
   // До наполнения страницы используется общий title; собственные метаданные добавляет AI.
   useDocumentMeta("");
 
@@ -32,7 +34,7 @@ export function Page() {
         rules={COMPONENT_BUILDER_RULES}
       />
       {pageBlocks.map((block, index) => (
-        <PageBlock key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
+        <PageBlock order={pageOrder} key={block.key} sourceFile={sourceFile} blockKey={block.key} hidden={block.hidden}>
           {(() => {
             const Component = componentRegistry[block.componentId];
             // JSON может обновиться на один HMR-цикл раньше нового модуля.

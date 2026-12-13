@@ -4,6 +4,23 @@ import { VersionControlOverlay } from '../src/app/versioning/VersionControlOverl
 import { TOKEN_KEY } from '../src/app/auth/api';
 import { ComponentNameEditor } from '../src/app/versioning/ComponentNameEditor';
 import { ComponentDelete } from '../src/app/versioning/ComponentDelete';
+import { PageBlock } from '../src/app/versioning/PageBlock';
+import { PagePlacementActions } from '../src/app/versioning/PagePlacementActions';
+import { usePageOrder } from '../src/app/versioning/pageOrder';
+
+const moveBlocks = [{ key: 'first', componentId: 'Example' }, { key: 'second', componentId: 'Example' }];
+const moveSource = 'src/app/pages/Example/v1/components-list.json';
+function MoveFixture() {
+  const [blocks, order] = usePageOrder(moveBlocks);
+  return <>{blocks.map(block => <PageBlock key={block.key} sourceFile={moveSource} blockKey={block.key} order={order}>
+    <section data-move-block={block.key}>
+      <input defaultValue={block.key} />
+      <div className="version-tools-row" style={{ position: 'relative', margin: 0, width: 180 }}>
+        <PagePlacementActions placement={{ sourceFile: moveSource, blockKey: block.key, componentId: block.componentId }} />
+      </div>
+    </section>
+  </PageBlock>)}</>;
+}
 
 const frame = () => new Promise<void>(resolve => setTimeout(resolve, 20));
 const settle = async () => { for (let i = 0; i < 4; i++) await frame(); };
@@ -110,6 +127,45 @@ async function run() {
     }
   }
   flushSync(() => actions.unmount());
+  const moves = createRoot(host);
+  flushSync(() => moves.render(<MoveFixture />));
+  // VersionControl transfers native titles to the styled help-title attribute.
+  host.querySelectorAll<HTMLButtonElement>('button[title]').forEach(button => { button.dataset.helpTitle = button.title; button.removeAttribute('title'); });
+  for (const direction of ['ltr', 'rtl']) {
+    document.documentElement.dir = direction;
+    for (const width of [180, 90, 50, 180]) {
+      for (const row of host.querySelectorAll<HTMLElement>('.version-tools-row')) {
+        row.style.width = `${width}px`;
+        await frame();
+        const box = row.getBoundingClientRect();
+        const arrows = row.querySelectorAll<HTMLButtonElement>('button[aria-label="Move up"], button[aria-label="Move down"]');
+        check(arrows.length === 2, 'move arrows are missing');
+        for (const arrow of arrows) {
+          const rect = arrow.getBoundingClientRect();
+          check(Math.abs(rect.width - 32) < .5 && Math.abs(rect.height - 32) < .5, 'move arrow is not a toolbar cell');
+          check(rect.left >= box.left && rect.right <= box.right && rect.top >= box.top && rect.bottom <= box.bottom, 'move arrow escapes wrapped toolbar');
+        }
+      }
+    }
+  }
+  const first = host.querySelector<HTMLElement>('[data-move-block="first"]')!;
+  const input = first.querySelector('input')!; input.value = 'keep input';
+  check(first.querySelector<HTMLButtonElement>('[aria-label="Move up"]')!.disabled, 'first block can move above the boundary');
+  let calls = 0;
+  window.fetch = async (url, init) => {
+    calls++;
+    check(String(url) === '/ui-builder/components/placements/move', 'wrong move endpoint');
+    const request = JSON.parse(String(init?.body));
+    check(request.direction === 'down' && request.expectedOrder.join(',') === 'first,second', 'wrong move request');
+    return Response.json({ sourceFile: moveSource, blockKey: 'first', componentId: 'Example', direction: 'down', order: ['second', 'first'] });
+  };
+  flushSync(() => first.querySelector<HTMLButtonElement>('[aria-label="Move down"]')!.click());
+  await settle();
+  check(calls === 1, 'move was not submitted once');
+  check(host.querySelector('[data-move-block]')?.getAttribute('data-move-block') === 'second', 'successful move did not reorder React sections');
+  check(first.querySelector('input') === input && input.value === 'keep input', 'move remounted the block');
+  check(first.querySelector<HTMLButtonElement>('[aria-label="Move down"]')!.disabled, 'last block can move beyond boundary');
+  flushSync(() => moves.unmount());
 }
 
 run().then(() => report({ passed: true }), error => report({ error: String(error) }));

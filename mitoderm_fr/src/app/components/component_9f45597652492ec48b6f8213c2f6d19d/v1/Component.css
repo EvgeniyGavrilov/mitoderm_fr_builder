@@ -117,10 +117,10 @@
 .mitocard__card-wrap { width: min(440px, 85%); container-type: inline-size; }
 .mitocard__card { display: block; position: relative; width: 100%; aspect-ratio: 440 / 277; padding: 0; border: 1px solid #9e8050; border-radius: 4.6cqw; overflow: hidden; background: linear-gradient(127deg, transparent 41.7%, #fff0d20f 47.5%, #fff0d221 50%, #fff0d20f 52.5%, transparent 58.3%), linear-gradient(#111014cc, #111014cc), url('./assets/card-texture.png') left top / 41.2% auto no-repeat, radial-gradient(at 15% 0%, #25232b, #111014 46%, #07070a); box-shadow: 0 34px 70px #000e; }
 .mitocard__card-helix { position: absolute; left: 64.5%; top: -19.3%; width: 27.5%; height: 149.9%; transform: rotate(-24deg); background: url('./assets/card-helix.svg') center / 100% 100% no-repeat; pointer-events: none; }
-.mitocard__card-face { position: absolute; inset: 0; padding: 6.55%; display: flex; flex-direction: column; text-align: left; }
+.mitocard__card-face { position: absolute; inset: 0; padding: 6.55%; display: flex; flex-direction: column; text-align: left; background: url("./assets/mitocard-background.webp") center / cover no-repeat #09090c; }
 .mitocard__card-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; color: #f6dfa4cc; }
-.mitocard__card-top > span:first-child { font: 600 2.52cqw/1.5 'Manrope', 'Jost', sans-serif; letter-spacing: .5em; }
-.mitocard__contactless { width: 5.43cqw; height: 5.43cqw; background: url('./assets/card-contactless.svg') center / contain no-repeat; }
+.mitocard__card-logo { display: block; width: 31%; height: auto; }
+.mitocard__contactless { position: relative; z-index: 10; width: 5.43cqw; height: 5.43cqw; background: url('./assets/card-contactless.svg') center / contain no-repeat; }
 .mitocard__card-title { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-top: 3%; }
 .mitocard__card-title strong { margin: 0; font: 500 14.6cqw/.9 'Cormorant Garamond', Georgia, serif; background: linear-gradient(127deg,#b88732 6%,#f6dfa4 24%,#d9ae5f 41%,#fff4d6 50%,#c99a48 61%,#f1d28e 76%,#b88732 94%); background-clip: text; color: transparent; }
 .mitocard__card-rule { display: block; width: 16cqw; height: 1px; margin: 2.6cqw 0; background: linear-gradient(90deg, #d9ae5fcc, transparent); }

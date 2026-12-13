@@ -40,6 +40,10 @@ export default defineConfig(({ mode }) => ({
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
   server: {
+    ...(process.env.MITODERM_WORKSPACE_CLOUD === '1' ? {
+      host: '127.0.0.1', port: 5173, strictPort: true,
+      hmr: { protocol: 'wss' as const, clientPort: 443 },
+    } : {}),
     proxy: mode === "versions" ? {
       "/ui-builder": {
         target: process.env.MITODERM_GATEWAY_URL || "http://localhost:8080",

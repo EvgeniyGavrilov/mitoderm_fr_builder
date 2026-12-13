@@ -18,6 +18,18 @@
     "version": "v5"
   },
   {
+    "componentId": "component_3579894468dc7e3d58d271ea877285c9",
+    "key": "component_3579894468dc7e3d58d271ea877285c9",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_60e456c346f08f0535913300926be0a5",
+    "key": "component_60e456c346f08f0535913300926be0a5",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "MyNewComponent1",
     "hidden": true,
     "key": "MyNewComponent1",

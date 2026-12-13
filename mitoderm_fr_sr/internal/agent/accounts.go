@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 )
 
 // Account — только публичные данные аккаунта. Токены остаются внутри Codex.
@@ -15,8 +16,23 @@ type Account struct {
 
 // Login — адрес входа для браузера; пароль OpenAI наше приложение не принимает.
 type Login struct {
-	ID  string `json:"loginId"`
-	URL string `json:"authUrl"`
+	ID              string `json:"loginId"`
+	URL             string `json:"authUrl"`
+	UserCode        string `json:"userCode,omitempty"`
+	VerificationURL string `json:"verificationUrl,omitempty"`
+}
+
+func loginType() string {
+	if os.Getenv("MITODERM_CODEX_DEVICE_LOGIN") == "1" {
+		return "chatgptDeviceCode"
+	}
+	return "chatgpt"
+}
+
+func (login *Login) normalize() {
+	if login.URL == "" {
+		login.URL = login.VerificationURL
+	}
 }
 
 // accountClient позволяет выполнить вход до создания thread.
@@ -73,9 +89,10 @@ func (s *Service) login(ctx context.Context) error {
 		return nil
 	}
 	var login Login
-	if err := c.call(ctx, "account/login/start", map[string]string{"type": "chatgpt"}, &login); err != nil {
+	if err := c.call(ctx, "account/login/start", map[string]string{"type": loginType()}, &login); err != nil {
 		return err
 	}
+	login.normalize()
 	s.mu.Lock()
 	if s.loginCompletedID != login.ID {
 		s.state.Login = &login

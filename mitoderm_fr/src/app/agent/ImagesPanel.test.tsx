@@ -30,6 +30,23 @@ it("accepts files above the old limit and rejects files larger than 50 MiB",asyn
  await user.upload(screen.getByLabelText("Файл изображения"),allowed);await user.click(screen.getByRole("button",{name:"Сохранить и добавить"}));
  expect(request).toHaveBeenCalledWith("images",expect.objectContaining({name:"Large",data:expect.any(String)}));
 });
+it("accepts WebP files",async()=>{
+ const source={id:"image_webp",name:"WebP reference",description:"",mime:"image/webp"};const request=vi.fn(async()=>({source}));const onSource=vi.fn();const user=userEvent.setup();
+ render(<ImagesPanel sources={[]} request={request} onSource={onSource} onDelete={vi.fn()} disabled={false}/>);
+ await user.click(screen.getByRole("button",{name:"Изображения"}));await user.click(screen.getByRole("button",{name:"Новое изображение"}));
+ await user.type(screen.getByLabelText("Название изображения"),source.name);
+ const input=screen.getByLabelText("Файл изображения");expect(input).toHaveAttribute("accept",expect.stringContaining("image/webp"));
+ await user.upload(input,new File(["webp"],"photo.webp",{type:"image/webp"}));await user.click(screen.getByRole("button",{name:"Сохранить и добавить"}));
+ expect(request).toHaveBeenCalledWith("images",expect.objectContaining({name:source.name,data:expect.any(String)}));expect(onSource).toHaveBeenCalledWith(source);
+});
+it("renames a saved image without adding another chip",async()=>{
+ const source={id:"image_saved",name:"Before",description:"Reference"};const renamed={...source,name:"After"};const onSource=vi.fn(),onUpdate=vi.fn();
+ const request=vi.fn(async()=>({source:renamed}));const user=userEvent.setup();
+ render(<ImagesPanel sources={[source]} request={request} onSource={onSource} onUpdate={onUpdate} onDelete={vi.fn()} disabled={false}/>);
+ await user.click(screen.getByRole("button",{name:"Изображения"}));await user.click(screen.getByRole("button",{name:"Изображение: Before"}));
+ await user.clear(screen.getByLabelText("Название изображения"));await user.type(screen.getByLabelText("Название изображения"),"After");await user.click(screen.getByRole("button",{name:"Сохранить название"}));
+ expect(request).toHaveBeenCalledWith("images/rename",{id:source.id,name:"After"});expect(onUpdate).toHaveBeenCalledWith(renamed);expect(onSource).not.toHaveBeenCalled();expect(screen.getByDisplayValue("After")).toBeInTheDocument();
+});
 it("keeps the saved chip selected if deletion fails and removes it only after confirmation",async()=>{
  const source={id:"image_saved",name:"Keep",description:"Reference"};const onDelete=vi.fn();let fail=true;
  const request=vi.fn(async()=>{if(fail)throw new Error("Не удалось удалить файл");return {ok:true};});const user=userEvent.setup();
