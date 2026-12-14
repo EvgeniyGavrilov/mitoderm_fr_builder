@@ -112,3 +112,35 @@ it('edits mobile coordinates independently of desktop', async () => {
   const { document } = JSON.parse(String(vi.mocked(editorFetch).mock.calls[0][1]?.body));
   expect(document.areas[0].mobile[0]).toBe(35); expect(document.areas[0].desktop[0]).toBe(50);
 });
+
+it('draws a polygon on the component, mirrors the other viewport and saves its points', async () => {
+  render(<Example />); open();
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить многоугольник' }));
+  expect(screen.getByRole('checkbox', { name: 'Использовать области ссылок' })).toBeChecked();
+  expect(screen.getByRole('button', { name: 'Сохранить области' })).toBeDisabled();
+  const surface = document.querySelector<HTMLElement>('[data-link-areas-layer][data-drawing="area-1"]')!;
+  for (const [clientX, clientY] of [[90, 60], [410, 60], [250, 220]]) fireEvent(surface, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX, clientY }));
+  expect(screen.getAllByLabelText(/^X \d+ %/)).toHaveLength(3);
+  fireEvent.change(screen.getByLabelText('Название области'), { target: { value: 'Сложная фигура' } });
+  fireEvent.change(screen.getByLabelText('Ссылка области'), { target: { value: '/catalog' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Завершить фигуру' }));
+  const link = screen.getByRole('link', { name: 'Сложная фигура' }) as HTMLAnchorElement;
+  expect(link.style.clipPath).toBe('polygon(10% 10%, 50% 10%, 30% 50%)');
+  await save();
+  const savedDocument = JSON.parse(String(vi.mocked(editorFetch).mock.calls[0][1]?.body)).document;
+  expect(savedDocument.areas[0].desktop).toEqual([[10, 10], [50, 10], [30, 50]]);
+  expect(savedDocument.areas[0].mobile).toEqual(savedDocument.areas[0].desktop);
+});
+
+it('restores the original polygon when point editing is cancelled', () => {
+  const polygon = layer(); polygon.areas[0].desktop = [[10, 10], [80, 10], [50, 80]]; polygon.areas[0].mobile = [[20, 20], [60, 20], [50, 60]];
+  sources.set('Example/v1', polygon); render(<Example />); open();
+  fireEvent.click(screen.getByRole('button', { name: 'Изменить точки на компоненте' }));
+  const surface = document.querySelector<HTMLElement>('[data-link-areas-layer][data-drawing="one"]')!;
+  fireEvent(surface, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 330, clientY: 300 }));
+  expect(screen.getAllByLabelText(/^X \d+ %/)).toHaveLength(4);
+  fireEvent.keyDown(surface, { key: 'Escape' });
+  expect(screen.getAllByLabelText(/^X \d+ %/)).toHaveLength(3);
+  expect(screen.getByLabelText('X 1 %')).toHaveValue(10);
+  expect(screen.getByRole('button', { name: 'Сохранить области' })).toBeDisabled();
+});

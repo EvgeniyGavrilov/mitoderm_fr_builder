@@ -12,6 +12,7 @@ const links: { key: NavbarKey; to: string }[] = [
   { key: "nav.specialists", to: "/specialists" },
   { key: "nav.journal", to: "/journal" },
   { key: "nav.events", to: "/events" },
+  { key: "nav.mitocard", to: "/mitocard" },
 ];
 
 export function Component() {

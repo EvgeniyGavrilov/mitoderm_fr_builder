@@ -35,6 +35,185 @@ function setup(initialReadyState = 2) {
   const config = createVideo('/video.mp4', 'Video', 10); config.anchors[0].selector = '#start'; config.anchors[1].selector = '#end';
   runtime.set(config); Object.defineProperty(videos[0], 'readyState', { value: initialReadyState }); tick(); return { runtime, scene, cube, config, video: videos[0], wake };
 }
+function bindPlayer(runtime: ReturnType<typeof createVideoRuntime>) {
+  const host = document.createElement('div'), canvas = document.createElement('canvas');
+  host.append(canvas); document.body.prepend(host);
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ top: 0, left: 0, width: 1000, height: 800, bottom: 800 } as DOMRect);
+  runtime.bind(canvas);
+  return canvas;
+}
+
+it('autoplays once and holds the final frame without assigned scroll anchors', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const runtime = createVideoRuntime(new THREE.Scene(), vi.fn());
+  const config = { ...createVideo('/video.mp4', 'Video', 10), autoplay: true, start: 2, end: 8 };
+  config.anchors[0].time = 2;
+  const before = document.body.innerHTML;
+  try {
+    runtime.set(config); tick(); await Promise.resolve();
+    const video = videos[0];
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.muted).toBe(true); expect(video.playsInline).toBe(true);
+    expect(video.currentTime).toBe(2); expect(video.loop).toBe(false);
+    expect(runtime.status()).toMatchObject({ ready: true, pageReady: true, playing: true, preview: false, error: '' });
+    expect(document.body.innerHTML).toBe(before);
+    video.currentTime = 5; scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(video.currentTime).toBe(5);
+    video.currentTime = 8; tick(200); expect(video.currentTime).toBe(8);
+    expect(runtime.status().playing).toBe(false);
+    window.dispatchEvent(new Event('resize')); tick(220);
+    window.dispatchEvent(new Event('scroll')); tick(240);
+    expect(video.currentTime).toBe(8); expect(play).toHaveBeenCalledOnce();
+    runtime.preview(4); tick(300); expect(video.currentTime).toBe(4); expect(runtime.status().playing).toBe(false);
+    runtime.preview(null); tick(400); await Promise.resolve(); expect(runtime.status().playing).toBe(true);
+    runtime.enable(false); tick(500); expect(runtime.status().playing).toBe(false);
+    runtime.enable(true); tick(600); await Promise.resolve(); expect(runtime.status().playing).toBe(true);
+  } finally { runtime.dispose(); }
+  expect(frames.size).toBe(0);
+});
+
+it('waits for media metadata and does not repeatedly retry rejected autoplay', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('blocked'));
+  const runtime = createVideoRuntime(new THREE.Scene(), vi.fn());
+  try {
+    runtime.set({ ...createVideo('/video.mp4', 'Video', 10), autoplay: true });
+    const video = videos[0];
+    Object.defineProperty(video, 'readyState', { value: 0 }); tick(); expect(play).not.toHaveBeenCalled();
+    Object.defineProperty(video, 'readyState', { value: 2 }); video.dispatchEvent(new Event('loadedmetadata'));
+    tick(100); await Promise.resolve();
+    expect(play).toHaveBeenCalledOnce(); expect(runtime.status().playing).toBe(false);
+    window.dispatchEvent(new Event('resize')); tick(200); tick(300);
+    expect(play).toHaveBeenCalledOnce(); expect(runtime.status().error).not.toBe('');
+  } finally { runtime.dispose(); }
+});
+
+it.each(['continuous', 'switch'] as const)('autoplay presents assigned %s content by time and retains the final component', async contentMode => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  bindPlayer(runtime);
+  const first = document.querySelector('#start')!.parentElement!, last = document.querySelector('#end')!.parentElement!;
+  Object.defineProperty(first, 'scrollHeight', { value: 2400 });
+  Object.defineProperty(last, 'scrollHeight', { value: 1600 });
+  try {
+    scroll = -1000; // The story has not been scrolled into view.
+    runtime.set({ ...config, autoplay: true, contentMode, independentContentScroll: true, contentSmoothingMs: 0,
+      anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] });
+    tick(); await Promise.resolve();
+    expect(first.style.transform).toBe('translateY(0px)');
+    video.currentTime = 2.5; tick(100);
+    expect(first.scrollTop).toBeGreaterThan(0);
+    expect(first.dataset.sceneAnchorState).toBe('active');
+    video.currentTime = 5; tick(200);
+    expect(last.style.transform).toBe('translateY(0px)');
+    expect(last.dataset.sceneAnchorState).toBe('active');
+    expect(last.inert).toBeFalsy();
+    video.currentTime = 10; tick(300);
+    expect(runtime.status()).toMatchObject({ playing: false, target: 10 });
+    const finalPosition = last.style.transform, finalScroll = last.scrollTop;
+    scroll = 20000; window.dispatchEvent(new Event('scroll')); tick(400);
+    window.dispatchEvent(new Event('resize')); tick(500);
+    expect(video.currentTime).toBe(10); expect(video.loop).toBe(false);
+    expect(last.style.transform).toBe(finalPosition); expect(last.scrollTop).toBe(finalScroll);
+    expect(last.inert).toBeFalsy();
+  } finally { runtime.dispose(); }
+});
+
+it('activates an assigned scene at the final anchor after autoplay ends', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  bindPlayer(runtime);
+  try {
+    runtime.set({ ...config, autoplay: true, contentMode: 'switch',
+      anchors: [config.anchors[0], { ...config.anchors[1], autoplay: true }] });
+    tick(); await Promise.resolve();
+    expect(document.querySelector('#end')).not.toHaveAttribute('data-scene-autoplay-active');
+    expect(document.querySelector('#end')).toHaveAttribute('data-scene-player-owned', 'true');
+    video.currentTime = 10; tick(100);
+    expect(runtime.status().playing).toBe(false);
+    expect(document.querySelector('#end')).toHaveAttribute('data-scene-autoplay-active', 'true');
+    window.dispatchEvent(new Event('resize')); tick(200);
+    expect(document.querySelector('#end')).toHaveAttribute('data-scene-autoplay-active', 'true');
+    runtime.enable(false);
+    expect(document.querySelector('#end')).not.toHaveAttribute('data-scene-autoplay-active');
+    expect(document.querySelector('#end')).not.toHaveAttribute('data-scene-player-owned');
+  } finally { runtime.dispose(); }
+});
+
+it('presents nested scene anchors in its player during looping playback and restores scroll layout on exit', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  const canvas = bindPlayer(runtime), first = document.querySelector('#start')!.parentElement!, last = document.querySelector('#end')!.parentElement!;
+  runtime.set({ ...config, loop: true, contentMode: 'switch', anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] }); tick();
+  expect(canvas.closest('[data-scene-video-backdrop]')).not.toBeNull();
+  expect(first.parentElement!.style.display).toBe('flow-root');
+  try {
+    await runtime.play(); tick(100);
+    expect(video.loop).toBe(true);
+    expect(canvas.closest('[data-scene-video-backdrop]')).toBeNull();
+    expect(first.parentElement!.style.display).toBe('contents');
+    expect(first.style.transform).toBe('translateY(0px)');
+    video.currentTime = 5; tick(200);
+    expect(last.style.transform).toBe('translateY(0px)');
+    expect(last.inert).toBeFalsy();
+    expect(first.inert).toBeTruthy();
+    runtime.preview(null); tick(300);
+    expect(canvas.closest('[data-scene-video-backdrop]')).not.toBeNull();
+    expect(first.parentElement!.style.display).toBe('flow-root');
+  } finally { runtime.dispose(); }
+});
+
+it('repeats the chosen video range only when the optional loop setting is enabled', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, autoplay: true, loop: true, end: 8 }); tick(); await Promise.resolve();
+    expect(video.loop).toBe(true);
+    video.currentTime = 8; tick(100);
+    expect(video.currentTime).toBe(0); expect(runtime.status().playing).toBe(true);
+  } finally { runtime.dispose(); }
+});
+
+it('resets component presentation immediately when native video looping wraps time', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  bindPlayer(runtime);
+  const first = document.querySelector('#start')!.parentElement!;
+  Object.defineProperty(first, 'scrollHeight', { value: 2400 });
+  try {
+    runtime.set({ ...config, autoplay: true, loop: true, contentSmoothingMs: 160 }); tick(); await Promise.resolve();
+    video.currentTime = 5; tick(100); tick(116); tick(2000);
+    expect(first.scrollTop).toBe(1200);
+    video.currentTime = .2; tick(2016);
+    expect(first.scrollTop).toBe(48);
+  } finally { runtime.dispose(); }
+});
+
+it('restores scroll control when autoplay is turned off', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  bindPlayer(runtime);
+  try {
+    runtime.set({ ...config, autoplay: true }); tick(); await Promise.resolve();
+    expect(document.querySelector('[data-scene-video-section]')).not.toBeNull();
+    scroll = 1500;
+    runtime.set({ ...config, autoplay: false }); tick(100);
+    expect(runtime.status().playing).toBe(false); expect(video.loop).toBe(false);
+    expect(video.currentTime).toBe(5);
+    expect(document.querySelector('[data-scene-video-section]')).not.toBeNull();
+  } finally { runtime.dispose(); }
+});
+
+it('ignores a pending autoplay rejection after the runtime is disabled', async () => {
+  let reject!: (error: Error) => void;
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => new Promise((_resolve, no) => { reject = no; }));
+  const runtime = createVideoRuntime(new THREE.Scene(), vi.fn());
+  try {
+    runtime.set({ ...createVideo('/video.mp4', 'Video', 10), autoplay: true }); tick();
+    runtime.enable(false); reject(new Error('interrupted')); await Promise.resolve();
+    expect(runtime.status()).toMatchObject({ playing: false, error: '' });
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
 
 it.each([0, 160])('uses one scroll clock while decoding is delayed (text smoothing=%i)', contentSmoothingMs => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -558,6 +737,35 @@ it('does not enable navigation on metadata alone; readiness follows first decode
     expect(runtime.status().ready).toBe(false);
     Object.defineProperty(videos.at(-1)!, 'readyState', { value: 0 }); tick();
     expect(runtime.status().ready).toBe(false);
+  } finally { runtime.dispose(); }
+});
+
+it('activates scene playback on the current video slide and releases it in reverse', () => {
+  const { runtime, config } = setup();
+  runtime.set({ ...config, anchors: config.anchors.map(anchor => ({ ...anchor, autoplay: true })) }); tick();
+  try {
+    expect(document.querySelector('#start')).toHaveAttribute('data-scene-autoplay-active', 'true');
+    scroll = 3000; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(document.querySelector('#start')).not.toHaveAttribute('data-scene-autoplay-active');
+    expect(document.querySelector('#end')).toHaveAttribute('data-scene-autoplay-active', 'true');
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(150);
+    expect(document.querySelector('#end')).not.toHaveAttribute('data-scene-autoplay-active');
+    expect(document.querySelector('#start')).toHaveAttribute('data-scene-autoplay-active', 'true');
+    runtime.enable(false);
+    expect(document.querySelector('#start')).not.toHaveAttribute('data-scene-autoplay-active');
+  } finally { runtime.dispose(); }
+});
+
+it('loops explicitly requested scene playback and stops it when control returns to scroll', async () => {
+  const { runtime, video } = setup();
+  const play = vi.spyOn(video, 'play').mockResolvedValue(undefined), pause = vi.spyOn(video, 'pause');
+  try {
+    await runtime.play(true, true);
+    expect(play).toHaveBeenCalledOnce(); expect(video.loop).toBe(true); expect(runtime.status().preview).toBe(false);
+    video.currentTime = 10; tick(100);
+    expect(video.currentTime).toBe(0); expect(runtime.status().playing).toBe(true); expect(runtime.status().preview).toBe(false);
+    runtime.preview(null);
+    expect(pause).toHaveBeenCalled(); expect(video.loop).toBe(false); expect(runtime.status().playing).toBe(false);
   } finally { runtime.dispose(); }
 });
 

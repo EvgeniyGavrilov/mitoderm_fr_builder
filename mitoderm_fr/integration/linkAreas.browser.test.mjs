@@ -32,7 +32,7 @@ test('link geometry and reachable Intro area settings on desktop, small screens 
       const match = stdout.match(/<pre id="result">([\s\S]*?)<\/pre>/);
       assert.ok(match, 'Browser returned no result');
       const result = JSON.parse(match[1].replaceAll('&gt;', '>').replaceAll('&lt;', '<').replaceAll('&amp;', '&'));
-      assert.deepEqual(result, { ok: true, checks: 18 }, `${width}x${height} ${direction}: ${JSON.stringify(result)}`);
+      assert.deepEqual(result, { ok: true, checks: 23 }, `${width}x${height} ${direction}: ${JSON.stringify(result)}`);
     }
   } finally { await rm(directory, { recursive: true, force: true }); }
 });

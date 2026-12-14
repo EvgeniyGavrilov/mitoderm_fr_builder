@@ -56,7 +56,7 @@ func (s *Store) Register(mux *http.ServeMux) {
 		}
 		record, err := s.Add(r.Context(), input.Input, data)
 		if err != nil {
-			http.Error(w, "Не удалось сохранить изображение. Проверьте файл PNG/JPEG/WebP до 50 МБ или публичную HTTPS-ссылку.", 400)
+			http.Error(w, "Не удалось сохранить изображение. Проверьте файл PNG/JPEG/WebP/MP4/WebM до 50 МБ или публичную HTTPS-ссылку.", 400)
 			return
 		}
 		reply(w, map[string]any{"source": record})
@@ -97,7 +97,11 @@ func (s *Store) Register(mux *http.ServeMux) {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Content-Type", http.DetectContentType(data))
+		contentType := http.DetectContentType(data)
+		if len(data) >= 4 && string(data[:4]) == "\x1a\x45\xdf\xa3" {
+			contentType = "video/webm"
+		}
+		w.Header().Set("Content-Type", contentType)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(data)

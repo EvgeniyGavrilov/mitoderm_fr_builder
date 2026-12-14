@@ -1,7 +1,7 @@
 import { emptyProject, parseProject, properties, sampleClip, uid, clamp, type AnimationClip, type Property, type Values, type SceneProject } from '../model';
 import { BUILTIN_PRESETS } from '../presets';
 
-export interface Waypoint { id: string; name: string; selector: string; edge: 'start' | 'end'; viewport: number }
+export interface Waypoint { id: string; name: string; selector: string; edge: 'start' | 'end'; viewport: number; autoplay?: boolean }
 export interface Track {
   targetId: string; name: string; enabled: boolean; pin: boolean;
   driver: 'scroll' | 'event' | 'progress' | 'enter'; source: string;
@@ -56,7 +56,7 @@ export function parseTimeline(json: string): TimelineProject {
   parseProject(JSON.stringify({ ...emptyProject(), objects: p.objects, clips: p.presets }));
   p.presets.forEach(validateClip);
   if (new Set(p.anchors.map((a: Waypoint) => a?.id)).size !== p.anchors.length || new Set(p.tracks.map((t: Track) => t?.targetId)).size !== p.tracks.length) fail();
-  for (const a of p.anchors) if (!a || !str(a.id) || !str(a.name) || typeof a.selector !== 'string' || a.selector.length > 300 || !['start', 'end'].includes(a.edge) || !Number.isFinite(a.viewport) || a.viewport < 0 || a.viewport > 1) fail();
+  for (const a of p.anchors) if (!a || !str(a.id) || !str(a.name) || typeof a.selector !== 'string' || a.selector.length > 300 || !['start', 'end'].includes(a.edge) || !Number.isFinite(a.viewport) || a.viewport < 0 || a.viewport > 1 || (a.autoplay !== undefined && typeof a.autoplay !== 'boolean')) fail();
   const starts = new Set(p.anchors.slice(0, -1).map((a: Waypoint) => a.id));
   for (const t of p.tracks) {
     if (!t || !str(t.targetId) || !str(t.name) || !str(t.source) || !['scroll', 'progress', 'event', 'enter'].includes(t.driver) || typeof t.enabled !== 'boolean' || typeof t.pin !== 'boolean' || !t.steps || typeof t.steps !== 'object' || Array.isArray(t.steps)) fail();

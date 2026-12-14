@@ -70,7 +70,7 @@ func (s *Store) load(root *os.Root) ([]Record, error) {
 	}
 	seen := map[string]bool{}
 	for _, r := range records {
-		if !identifier.MatchString(r.ID) || seen[r.ID] || (r.Mime != "image/png" && r.Mime != "image/jpeg" && r.Mime != "image/webp") || r.File != fileName(r.ID, r.Mime) {
+		if !identifier.MatchString(r.ID) || seen[r.ID] || (r.Mime != "image/png" && r.Mime != "image/jpeg" && r.Mime != "image/webp" && r.Mime != "video/mp4" && r.Mime != "video/webm") || r.File != fileName(r.ID, r.Mime) {
 			return nil, errors.New("invalid image record")
 		}
 		seen[r.ID] = true
@@ -86,6 +86,10 @@ func fileName(id, mime string) string {
 		return id + ".png"
 	case "image/webp":
 		return id + ".webp"
+	case "video/mp4":
+		return id + ".mp4"
+	case "video/webm":
+		return id + ".webm"
 	default:
 		return id + ".jpg"
 	}
@@ -211,12 +215,22 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 	if len(data) == 0 || len(data) > MaxBytes {
 		return Record{}, errors.New("Нужен файл PNG, JPEG или WebP до 50 МБ")
 	}
-	config, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || (format != "png" && format != "jpeg" && format != "webp") || config.Width < 1 || config.Height < 1 || int64(config.Width)*int64(config.Height) > 40_000_000 {
-		return Record{}, errors.New("Неверное изображение PNG/JPEG/WebP или слишком большое разрешение")
+	mime := ""
+	if len(data) >= 12 && string(data[4:8]) == "ftyp" {
+		mime = "video/mp4"
 	}
-	if _, _, err = image.Decode(bytes.NewReader(data)); err != nil {
-		return Record{}, errors.New("Изображение повреждено")
+	if len(data) >= 4 && bytes.Equal(data[:4], []byte{0x1a, 0x45, 0xdf, 0xa3}) {
+		mime = "video/webm"
+	}
+	if mime == "" {
+		config, format, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil || (format != "png" && format != "jpeg" && format != "webp") || config.Width < 1 || config.Height < 1 || int64(config.Width)*int64(config.Height) > 40_000_000 {
+			return Record{}, errors.New("Неверный формат файла или слишком большое изображение")
+		}
+		if _, _, err = image.Decode(bytes.NewReader(data)); err != nil {
+			return Record{}, errors.New("Изображение повреждено")
+		}
+		mime = "image/" + format
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -254,7 +268,7 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 	if _, err = rand.Read(uid[:]); err != nil {
 		return Record{}, err
 	}
-	r := Record{Input: input, ID: "image_" + hex.EncodeToString(uid[:]), Mime: "image/" + format, Size: len(data), SHA256: hash}
+	r := Record{Input: input, ID: "image_" + hex.EncodeToString(uid[:]), Mime: mime, Size: len(data), SHA256: hash}
 	for _, old := range records {
 		if old.ID == r.ID {
 			return Record{}, errors.New("image UID collision")

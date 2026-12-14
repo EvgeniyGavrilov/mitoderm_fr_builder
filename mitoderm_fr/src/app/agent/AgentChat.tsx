@@ -285,8 +285,8 @@ export function AgentChat() {
           onDrop={event=>{if(!event.dataTransfer.types.includes("Files"))return;event.preventDefault();imageDragDepth.current=0;setImageDropActive(false);if(imageControlsDisabled){setError("Сейчас нельзя добавить изображение. Проверьте подключение и дождитесь завершения текущей операции.");return;}void addImageFiles(Array.from(event.dataTransfer.files));}}
           onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !uploadingImages && !offline) submitDraft(); }}>
           <MessageEditor onOpenImage={id=>void openImage(id)} value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending||uploadingImages} />
-          <p className="agent-image-drop-hint">{imageDropActive?"Отпустите изображения, чтобы сохранить их и добавить в сообщение.":"Перетащите PNG, JPEG или WebP в поле сообщения — файлы сохранятся в «Изображениях»."}</p>
-          {uploadingImages && <p role="status">Сохраняем изображения в «Изображениях»…</p>}
+          <p className="agent-image-drop-hint">{imageDropActive?"Отпустите изображения или видео, чтобы сохранить их и добавить в сообщение.":"Перетащите PNG, JPEG, WebP, MP4 или WebM в поле сообщения — файлы сохранятся в «Изображениях»."}</p>
+          {uploadingImages && <p role="status">Сохраняем файлы в «Изображениях»…</p>}
           {invalidSource && <p role="alert">Источник контекста удалён или недоступен. Удалите красный chip или замените его.</p>}
           {preparingMessage && <p role="status">Подготавливаем контекст и отправляем запрос агенту…</p>}
           <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || uploadingImages || !contextReady || invalidSource}><Send size={15} />Отправить</button>}</footer>

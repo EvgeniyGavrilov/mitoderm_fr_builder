@@ -1,9 +1,22 @@
 import { cleanup, screen, fireEvent } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { renderWithLanguage } from '@test/renderWithLanguage';
 import { Component } from './Component';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+async function completeForm(view: ReturnType<typeof renderWithLanguage>) {
+  await view.user.type(screen.getByLabelText(/^Имя/), 'Анна');
+  await view.user.type(screen.getByLabelText(/^Фамилия/), 'Коэн');
+  await view.user.type(screen.getByLabelText(/^Телефон/), '+972501234567');
+  await view.user.type(screen.getByLabelText(/^Электронная почта/), 'anna@example.com');
+  await view.user.type(screen.getByLabelText(/^Дата рождения/), '1990-01-02');
+  await view.user.type(screen.getByLabelText(/^Название клиники/), 'Clinic');
+  await view.user.type(screen.getByLabelText(/Instagram/), 'https://example.com/clinic');
+  await view.user.type(screen.getByLabelText(/^Адрес доставки/), 'Tel Aviv, Dizengoff 1');
+  await view.user.click(screen.getByLabelText(/условиями клуба/));
+}
+
 it('calculates points and switches the mobile menu', async () => {
   const view = renderWithLanguage(<Component id="club" />, { lang: 'ru' });
   expect(view.container.querySelector('#club')).toBeInTheDocument();
@@ -16,7 +29,7 @@ it('calculates points and switches the mobile menu', async () => {
   await view.user.click(screen.getByRole('button', { name: 'Открыть меню' }));
   expect(screen.getByRole('button', { name: 'Закрыть меню' })).toHaveAttribute('aria-expanded', 'true');
   expect(view.container.querySelector('.mitocard__mobile-nav')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Вступить в клуб' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Вступить в клуб' })).toBeEnabled();
   const zone = view.container.querySelector<HTMLElement>('[data-component-scroll-zone]')!;
   expect(zone.style.display).toBe('contents');
   expect(zone.style.height).toBe('');
@@ -44,4 +57,41 @@ it('keeps form fields usable and translates their placeholders', async () => {
   await view.switchLanguage('en');
   expect(screen.getByLabelText(/^First name/)).toHaveValue('Анна');
   expect(screen.getByPlaceholderText('Your clinic or practice name')).toBeInTheDocument();
+});
+
+it('submits all application fields, resets the form and confirms delivery', async () => {
+  const request = vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
+  vi.stubGlobal('fetch', request);
+  const view = renderWithLanguage(<Component />, { lang: 'ru' });
+  await completeForm(view);
+  await view.user.click(screen.getByRole('button', { name: 'Вступить в клуб' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('Спасибо! Ваша заявка отправлена.');
+  expect(request).toHaveBeenCalledWith('/ui-builder/mitocard/application', expect.objectContaining({ method: 'POST' }));
+  const options = request.mock.calls[0][1];
+  expect(JSON.parse(options.body)).toMatchObject({
+    firstName: 'Анна', lastName: 'Коэн', phone: '+972501234567', email: 'anna@example.com',
+    birth: '1990-01-02', clinic: 'Clinic', social: 'https://example.com/clinic',
+    address: 'Tel Aviv, Dizengoff 1', consent: true, marketing: false,
+  });
+  expect(screen.getByLabelText(/^Имя/)).toHaveValue('');
+});
+
+it('keeps entered data and allows retry after a delivery error', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 503 })));
+  const view = renderWithLanguage(<Component />, { lang: 'ru' });
+  await completeForm(view);
+  await view.user.click(screen.getByRole('button', { name: 'Вступить в клуб' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('Не удалось отправить заявку. Попробуйте ещё раз позже.');
+  expect(screen.getByLabelText(/^Имя/)).toHaveValue('Анна');
+  expect(screen.getByRole('button', { name: 'Вступить в клуб' })).toBeEnabled();
+});
+
+it.each(['<!doctype html><html>SPA fallback</html>', '{"ok":false}', '{}', 'null'])('does not confirm delivery for an unexpected successful HTTP response: %s', async body => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status: 200 })));
+  const view = renderWithLanguage(<Component />, { lang: 'ru' });
+  await completeForm(view);
+  await view.user.click(screen.getByRole('button', { name: 'Вступить в клуб' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('Не удалось отправить заявку. Попробуйте ещё раз позже.');
+  expect(screen.getByLabelText(/^Имя/)).toHaveValue('Анна');
+  expect(screen.getByRole('button', { name: 'Вступить в клуб' })).toBeEnabled();
 });

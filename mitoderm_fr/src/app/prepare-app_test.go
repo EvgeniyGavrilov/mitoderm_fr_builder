@@ -33,6 +33,8 @@ func applicationFixture(t *testing.T) string {
 	write("node_modules/vite/package.json", `{}`)
 	write("dist/index.html", "old build")
 	write(".DS_Store", "metadata")
+	write(".env.production.local", "PRIVATE_VALUE=do-not-copy")
+	write(".vercel/project.json", `{"projectId":"old-project"}`)
 	return root
 }
 
@@ -46,7 +48,7 @@ func TestPrepareApplicationCopiesApplicationAndSharedRuntime(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"src/app/components/Managed", "node_modules", "dist", ".DS_Store"} {
+	for _, name := range []string{"src/app/components/Managed", "node_modules", "dist", ".DS_Store", ".env.production.local", ".vercel"} {
 		if _, err := os.Stat(filepath.Join(root, testApplicationTarget, name)); !os.IsNotExist(err) {
 			t.Fatalf("copied excluded path %s", name)
 		}

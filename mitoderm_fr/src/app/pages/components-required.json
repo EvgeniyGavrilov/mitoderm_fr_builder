@@ -2148,5 +2148,37 @@
       "prepare.go",
       "v1"
     ]
+  },
+  "component_9f45597652492ec48b6f8213c2f6d19d": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/component_9f45597652492ec48b6f8213c2f6d19d/prepare.go",
+    "sourceDir": "src/app/components/component_9f45597652492ec48b6f8213c2f6d19d",
+    "targetDir": "client/src/app/components/component_9f45597652492ec48b6f8213c2f6d19d",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "component_d9f63bbd6281a36b612e96fa1d147069": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/component_d9f63bbd6281a36b612e96fa1d147069/prepare.go",
+    "sourceDir": "src/app/components/component_d9f63bbd6281a36b612e96fa1d147069",
+    "targetDir": "client/src/app/components/component_d9f63bbd6281a36b612e96fa1d147069",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
   }
 }

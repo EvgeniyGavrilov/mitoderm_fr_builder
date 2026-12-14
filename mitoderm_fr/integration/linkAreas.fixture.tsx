@@ -56,7 +56,7 @@ async function run() {
     <div data-editor-tools><LinkAreasPanel /></div>
   </ComponentLinkAreas>));
   await delay();
-  [...host.querySelectorAll('button')].find(node => node.textContent === 'Настроить области')!.click(); await delay();
+  [...host.querySelectorAll('button')].find(node => node.getAttribute('aria-label') === 'Настроить области')!.click(); await delay();
   const checkbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   assert(!checkbox.disabled, 'Intro link layer did not load'); checkbox.click(); await delay();
   const panel = document.querySelector<HTMLElement>('.link-areas-panel')!;
@@ -76,10 +76,33 @@ async function run() {
   save.click(); await delay();
   assert(savedIntro.enabled && savedIntro.areas[0]?.href === '#collection', 'Intro area was not saved');
   assert(!!document.querySelector('[data-link-areas-owner="Intro/v1"] .link-area-handle'), 'Intro area not rendered');
+  button('Добавить многоугольник').click(); await delay();
+  const polygonSurface = document.querySelector<HTMLElement>('[data-link-areas-owner="Intro/v1"] [data-link-areas-layer][data-drawing]')!;
+  const surfaceBox = polygonSurface.getBoundingClientRect();
+  for (const [x, y] of [[.15, .2], [.75, .2], [.45, .65]]) {
+    polygonSurface.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: surfaceBox.left + surfaceBox.width * x, clientY: surfaceBox.top + surfaceBox.height * y }));
+    await delay();
+  }
+  const polygonField = [...panel.querySelectorAll<HTMLElement>('.link-area-fields')].at(-1)!;
+  const polygonInput = polygonField.querySelector<HTMLInputElement>('input[placeholder="/catalog"]')!;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(polygonInput, '#polygon');
+  polygonInput.dispatchEvent(new Event('input', { bubbles: true })); await delay();
+  assert(button('Сохранить области').disabled, 'unfinished polygon can be saved');
+  button('Завершить фигуру').click(); await delay();
+  assert(!button('Сохранить области').disabled, 'completed polygon cannot be saved');
+  button('Сохранить области').click(); await delay();
+  assert(savedIntro.areas[1]?.desktop.length === 3 && savedIntro.areas[1]?.mobile.length === 3, 'polygon points were not saved for both viewports');
   panel.querySelector<HTMLButtonElement>('[aria-label="Закрыть настройки областей"]')!.click(); await delay();
   assert(!document.querySelector('.link-areas-panel'), 'settings did not close');
-  [...host.querySelectorAll('button')].find(node => node.textContent === 'Настроить области')!.click(); await delay();
+  const polygonLink = document.querySelector<HTMLAnchorElement>('[data-link-areas-owner="Intro/v1"] [data-link-area-polygon] a')!;
+  assert(getComputedStyle(polygonLink).clipPath !== 'none', 'polygon link has no clip path');
+  const runtimeBox = polygonLink.getBoundingClientRect();
+  const inside = document.elementFromPoint(runtimeBox.left + runtimeBox.width * .45, runtimeBox.top + runtimeBox.height * .35);
+  assert(inside === polygonLink || polygonLink.contains(inside), 'inside of polygon is not clickable');
+  const outside = document.elementFromPoint(runtimeBox.left + runtimeBox.width * .17, runtimeBox.top + runtimeBox.height * .6);
+  assert(outside !== polygonLink && !polygonLink.contains(outside), 'polygon bounding box is clickable outside the shape');
+  [...host.querySelectorAll('button')].find(node => node.getAttribute('aria-label') === 'Настроить области')!.click(); await delay();
   assert(!!document.querySelector('.link-areas-panel'), 'settings did not reopen');
-  const result = document.createElement('pre'); result.id = 'result'; result.textContent = JSON.stringify({ ok: true, checks: 18 }); document.body.append(result);
+  const result = document.createElement('pre'); result.id = 'result'; result.textContent = JSON.stringify({ ok: true, checks: 23 }); document.body.append(result);
 }
 void run().catch(error => { const result = document.createElement('pre'); result.id = 'result'; result.textContent = JSON.stringify({ error: String(error) }); document.body.append(result); });

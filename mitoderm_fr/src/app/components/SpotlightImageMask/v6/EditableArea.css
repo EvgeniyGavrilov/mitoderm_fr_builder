@@ -1,0 +1,10 @@
+.editable-area { position: absolute; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; }
+.SpotlightImageMask-v5 .editable-area[data-area-editing] { transform: none; z-index: auto; outline: none; left: calc(var(--area-x) - max(var(--area-half-width), 22px)); top: calc(var(--area-y) - max(var(--area-half-height), 22px)); }
+.SpotlightImageMask-v5 .editable-area[data-area-editing]::after { content: ""; position: absolute; inset: 0; outline: 1px solid var(--mito-gold); pointer-events: none; z-index: 2; }
+.editable-area__move, .editable-area__resize { position: absolute; z-index: 3; touch-action: none; background: var(--mito-gold); border: 1px solid var(--mito-black); }
+.editable-area__move { left: 0; top: 0; width: 24px; height: 24px; cursor: move; }
+.editable-area__resize { right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; }
+.editable-area__select { appearance: none; position: absolute; z-index: 5; top: 0; right: 0; width: 24px; height: 24px; margin: 0; border: 2px solid var(--mito-gold); background: var(--mito-black); cursor: pointer; }
+.editable-area__select:checked { box-shadow: inset 0 0 0 4px var(--mito-black); background: var(--mito-gold); }
+.editable-area__select:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.editable-area__move:focus-visible, .editable-area__resize:focus-visible { outline: 2px solid white; outline-offset: 2px; }

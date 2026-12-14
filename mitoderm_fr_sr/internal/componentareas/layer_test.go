@@ -451,3 +451,38 @@ func TestLayerRejectsSymlinkPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestLayerPolygonGeometry(t *testing.T) {
+	polygon := strings.Replace(validLayer, `[50,50,20,30]`, `[[10,10],[70,10],[70,40],[40,80],[10,40]]`, 1)
+	parsed, err := parseLayer([]byte(polygon))
+	if err != nil || len(parsed.Areas[0].Desktop.Polygon) != 5 || parsed.Areas[0].Desktop.Bounds != nil || parsed.Areas[0].Mobile.Bounds == nil {
+		t.Fatalf("polygon parse: %+v, %v", parsed, err)
+	}
+	encoded, err := json.Marshal(parsed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parseLayer(encoded); err != nil {
+		t.Fatalf("polygon round trip: %s, %v", encoded, err)
+	}
+	_, h, _ := layerFixture(t)
+	initial := getLayer(t, h, "Example", "v1")
+	if response := callLayer(h, "PATCH", "/", layerPayload(t, initial, polygon)); response.Code != 200 {
+		t.Fatalf("polygon save: %d %s", response.Code, response.Body.String())
+	}
+	if got := getLayer(t, h, "Example", "v1"); len(got.Document.Areas[0].Desktop.Polygon) != 5 {
+		t.Fatalf("saved polygon: %+v", got.Document.Areas[0].Desktop)
+	}
+	invalid := []string{
+		`[[0,0],[10,0]]`,
+		`[[0,0],[10,0],[20,0]]`,
+		`[[0,0],[101,0],[20,20]]`,
+		`[[0,0],[null,0],[20,20]]`,
+	}
+	for _, geometry := range invalid {
+		data := strings.Replace(validLayer, `[50,50,20,30]`, geometry, 1)
+		if _, err := parseLayer([]byte(data)); err == nil {
+			t.Fatalf("invalid polygon accepted: %s", geometry)
+		}
+	}
+}

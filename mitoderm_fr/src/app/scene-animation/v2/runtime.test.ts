@@ -26,6 +26,21 @@ it('uses block edges, viewport lines and contiguous scroll intervals in both dir
   expect(readRoute([{ ...anchors[0], edge: 'end' }, ...anchors.slice(1)]).reading?.progress).toBe(0);
   expect(readRoute([{ ...anchors[0], viewport: .5 }, ...anchors.slice(1)]).reading?.progress).toBeGreaterThan(.2);
 });
+it('activates autoplay only for the current scene slide, including the final anchor', () => {
+  const scroll = page(), runtime = player();
+  runtime.project.anchors = anchors.map(anchor => ({ ...anchor, autoplay: true }));
+  scroll(0); runtime.evaluate(0, false);
+  expect(document.querySelector('#a')).toHaveAttribute('data-scene-autoplay-active', 'true');
+  scroll(1000); runtime.evaluate(1, false);
+  expect(document.querySelector('#a')).not.toHaveAttribute('data-scene-autoplay-active');
+  expect(document.querySelector('#b')).toHaveAttribute('data-scene-autoplay-active', 'true');
+  scroll(2000); runtime.evaluate(2, false);
+  expect(document.querySelector('#b')).not.toHaveAttribute('data-scene-autoplay-active');
+  expect(document.querySelector('#c')).toHaveAttribute('data-scene-autoplay-active', 'true');
+  runtime.reset();
+  expect(document.querySelector('#c')).not.toHaveAttribute('data-scene-autoplay-active');
+});
+
 it('reports invalid selectors and reversed ranges without applying motion or pinning', () => {
   page(); const runtime = player(); runtime.project.tracks[0].pin = true;
   runtime.project.anchors = [anchors[1], anchors[0], anchors[2]];

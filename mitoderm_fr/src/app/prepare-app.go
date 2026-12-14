@@ -17,7 +17,7 @@ const applicationOwnershipFile = ".app-prepared"
 const applicationOwnership = "mitoderm prepare-app.go\n"
 
 var applicationSkips = map[string]bool{
-	".git": true, "node_modules": true, "build": true, "dist": true,
+	".git": true, ".vercel": true, "node_modules": true, "build": true, "dist": true,
 }
 
 func legacyComponentOutput(root *os.Root, target string) bool {
@@ -138,7 +138,7 @@ func prepareApplication(frontend string) error {
 			return nil
 		}
 		parts := strings.Split(name, "/")
-		if parts[0] == "build" || (len(parts) == 1 && applicationSkips[name]) {
+		if parts[0] == ".env" || strings.HasPrefix(parts[0], ".env.") || parts[0] == "build" || (len(parts) == 1 && applicationSkips[name]) {
 			if entry.IsDir() {
 				return fs.SkipDir
 			}

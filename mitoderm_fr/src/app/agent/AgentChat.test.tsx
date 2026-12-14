@@ -518,3 +518,18 @@ it('offers the empty scroll scene template for a selected component and expands 
  expect(body.text).toContain('замени содержимое');
  expect(body.context.componentPath).toBe('Example/v1');
 });
+
+it("saves a dropped video in Images and inserts its chip",async()=>{
+ const source={id:"image_video",name:"ocean",description:"",mime:"video/mp4",size:4};
+ const state={threadId:"t",connected:true,busy:false,messages:[],activities:[],approvals:[]};
+ const mock=vi.fn(async(url:string,init?:RequestInit)=>{
+  if(url.endsWith("/images")&&init?.method==="POST")return Response.json({source});
+  if(url.endsWith("/images")||url.endsWith("/figma/sources"))return Response.json({sources:[]});
+  return Response.json(state);
+ });
+ vi.stubGlobal("fetch",mock);render(<AgentChat/>);const user=userEvent.setup();await user.click(screen.getByRole("button",{name:"Открыть чат Codex"}));
+ const composer=screen.getByRole("textbox",{name:"Запрос Codex"}).closest("form")!;
+ fireEvent.drop(composer,{dataTransfer:{types:["Files"],files:[new File(["video"],"ocean.mp4",{type:"video/mp4"})]}});
+ await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_video"]')).toHaveTextContent("ocean"));
+ expect(mock.mock.calls.some(([url,init])=>url.endsWith("/images")&&init?.method==="POST")).toBe(true);
+});

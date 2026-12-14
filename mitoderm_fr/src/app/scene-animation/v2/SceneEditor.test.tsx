@@ -47,6 +47,19 @@ it('previews the entire path across unequal durations and empty steps, and still
   fireEvent.click(screen.getByRole('button', { name: 'Вернуться к источнику' }));
   expect(playback.evaluate(0, false).values.envelope).toBeUndefined();
 });
+it('shows autoplay only for anchors whose selected component is a scene', () => {
+  const project = initialTimeline();
+  project.anchors = ['start', 'end'].map(id => ({ id, name: id, selector: `#${id}`, edge: 'start', viewport: 0 }));
+  localStorage.setItem('test:v2', JSON.stringify(project));
+  render(<><section id="start" data-readiness-provider="scene" /><section id="end" /></>);
+  open();
+  const autoplay = screen.getByRole('checkbox', { name: 'Автовоспроизведение сцены 1' });
+  expect(screen.queryByRole('checkbox', { name: 'Автовоспроизведение сцены 2' })).not.toBeInTheDocument();
+  fireEvent.click(autoplay);
+  expect(stored().anchors[0].autoplay).toBe(true);
+  expect(stored().anchors[1].autoplay).toBeUndefined();
+});
+
 it('shows live scroll progress and the precise conflicting anchors without discarding saved steps', async () => {
   render(<><section id="start" /><section id="end" /></>);
   let offset = 0;

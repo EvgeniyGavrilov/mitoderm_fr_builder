@@ -25,7 +25,7 @@ export interface SceneEditorAPI {
   videoStatus?(): VideoStatus;
   onVideoStatus?(listener: () => void): () => void;
   previewVideo?(time: number | null): void;
-  playVideo?(): Promise<void>;
+  playVideo?(loop?: boolean, preserveLayout?: boolean): Promise<void>;
   editSession?(active: boolean): void;
   setPageRuntime?(runtime: PageRuntime): void;
   bindViewport?(camera: THREE.Camera, canvas: HTMLCanvasElement): void;

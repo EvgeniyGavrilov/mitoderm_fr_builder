@@ -5,7 +5,7 @@ export function switchContentTarget(heights: number[], times: number[], time: nu
   const end = times[active + 1] ?? endTime;
   const range = Math.max(0, heights[active] - height);
   const offset = end === undefined ? Math.max(0, tailScroll)
-    : Math.max(0, Math.min(1, (time - times[active]) / (end - times[active]))) * range + (active === heights.length - 1 ? Math.max(0, tailScroll) : 0);
+    : (end > times[active] ? Math.max(0, Math.min(1, (time - times[active]) / (end - times[active]))) * range : 0) + (active === heights.length - 1 ? Math.max(0, tailScroll) : 0);
   return { active, offset };
 }
 

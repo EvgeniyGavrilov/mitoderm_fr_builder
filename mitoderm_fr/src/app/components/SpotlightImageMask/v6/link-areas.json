@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "areas": [
+    {
+      "id": "v-tech-system",
+      "name": "",
+      "href": "/product/v-tech-system",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        51.90427189294505,
+        52.459186667274004,
+        16.53397098031173,
+        59.446080738834354
+      ],
+      "mobile": [
+        49.047,
+        28.5,
+        20.305,
+        26.333
+      ]
+    },
+    {
+      "id": "exonad",
+      "name": "",
+      "href": "/product/exonad",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        10.616,
+        43.518,
+        12.141,
+        23.273
+      ],
+      "mobile": [
+        20.305,
+        33.033,
+        23.642,
+        16.333
+      ]
+    },
+    {
+      "id": "exocell-mask",
+      "name": "",
+      "href": "/product/exocell-mask",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        24.193,
+        45.484,
+        12.859,
+        19.341
+      ],
+      "mobile": [
+        81.554,
+        33.433,
+        28.885,
+        15.267
+      ]
+    },
+    {
+      "id": "exotech-gel",
+      "name": "",
+      "href": "/product/exotech-gel",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        36.364,
+        43.889,
+        10.646,
+        22.529
+      ],
+      "mobile": [
+        19.638,
+        49.9,
+        18.875,
+        15
+      ]
+    },
+    {
+      "id": "exosignal-hair",
+      "name": "",
+      "href": "/product/exosignal-hair",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        10.377,
+        70.67,
+        14.653,
+        20.616
+      ],
+      "mobile": [
+        24.738,
+        65.667,
+        33.842,
+        14
+      ]
+    },
+    {
+      "id": "exosignal-spray",
+      "name": "",
+      "href": "/product/exosignal-spray",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        21.262,
+        70.191,
+        6.519,
+        22.423
+      ],
+      "mobile": [
+        53.098,
+        65.2,
+        14.299,
+        14.8
+      ]
+    },
+    {
+      "id": "biospicule-serum-renew",
+      "name": "",
+      "href": "/product/biospicule-serum-renew",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        68.331,
+        43.464,
+        5.682,
+        28.268
+      ],
+      "mobile": [
+        18.684,
+        82.7,
+        14.49,
+        18.733
+      ]
+    },
+    {
+      "id": "biospicule-serum-defense",
+      "name": "",
+      "href": "/product/biospicule-serum-defense",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        75.209,
+        43.252,
+        5.682,
+        28.693
+      ],
+      "mobile": [
+        38.99,
+        82.733,
+        14.299,
+        18.8
+      ]
+    },
+    {
+      "id": "spicule-serum-micro-boost",
+      "name": "",
+      "href": "/product/spicule-serum-micro-boost",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        82.297,
+        42.88,
+        5.742,
+        29.437
+      ],
+      "mobile": [
+        59.771,
+        82.833,
+        14.299,
+        18.733
+      ]
+    },
+    {
+      "id": "derma-recovery-cream",
+      "name": "",
+      "href": "/product/derma-recovery-cream",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        90.73,
+        45.696,
+        9.928,
+        23.804
+      ],
+      "mobile": [
+        79.838,
+        83.667,
+        18.78,
+        17.2
+      ]
+    },
+    {
+      "id": "mitoscan",
+      "name": "",
+      "href": "/product/mitoscan",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        74.073,
+        73.379,
+        18.122,
+        23.273
+      ],
+      "mobile": [
+        78.551,
+        65.867,
+        30.315,
+        14.4
+      ]
+    },
+    {
+      "id": "mitopen",
+      "name": "",
+      "href": "/product/mitopen",
+      "label": {
+        "en": "",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        89.922,
+        71.626,
+        8.792,
+        26.78
+      ],
+      "mobile": [
+        81.888,
+        49.4,
+        16.969,
+        15.733
+      ]
+    },
+    {
+      "id": "area-1",
+      "name": "Mitotech Cell Booster",
+      "href": "/product/mitotech-cell-booster",
+      "label": {
+        "en": "Mitotech Cell Booster",
+        "ru": "",
+        "he": ""
+      },
+      "desktop": [
+        33.36639279122231,
+        71.9557815382513,
+        16.5034736464315,
+        18.647254424123716
+      ],
+      "mobile": [
+        51.29340913250366,
+        50.80133589312855,
+        32.16382229136164,
+        13.112950963922886
+      ]
+    }
+  ]
+}

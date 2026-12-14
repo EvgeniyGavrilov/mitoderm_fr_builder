@@ -1,6 +1,6 @@
 import { Images as SectionIcon } from "lucide-react";
 import {useEffect,useState} from "react";
-import {Image as ImageIcon,Plus} from "lucide-react";
+import {Image as ImageIcon,Plus,Video} from "lucide-react";
 import {ChatSection} from "./ChatSection";
 import {openImage} from "./openImage";
 import {editorFetch} from "../auth/api";
@@ -47,11 +47,11 @@ export function ImagesPanel({sources,request,onSource,onUpdate,onDelete,disabled
  }
  return <ChatSection icon={SectionIcon} order={1} title="Изображения" className="agent-figma-panel agent-images-panel">
   <div className="agent-account-grid agent-figma-source-grid" role="group" aria-label="Сохранённые изображения">
-   {sources.map(source=><button type="button" className="agent-account-tile" key={source.id} title={source.name} aria-label={`Изображение: ${source.name}`} onContextMenu={event=>{event.preventDefault();void openImage(source.id);}} aria-pressed={selected?.id===source.id} disabled={pending} onClick={()=>{setSelected(source);setName(source.name);setCreating(false);setConfirm(false);setError("");}}><ImageIcon size={16}/><span className="agent-figma-source-name">{source.name}</span></button>)}
+   {sources.map(source=><button type="button" className="agent-account-tile" key={source.id} title={source.name} aria-label={`Изображение: ${source.name}`} onContextMenu={event=>{event.preventDefault();void openImage(source.id);}} aria-pressed={selected?.id===source.id} disabled={pending} onClick={()=>{setSelected(source);setName(source.name);setCreating(false);setConfirm(false);setError("");}}>{source.mime?.startsWith("video/")?<Video size={16}/>:<ImageIcon size={16}/>}<span className="agent-figma-source-name">{source.name}</span></button>)}
    <button type="button" className="agent-account-tile" aria-label="Новое изображение" aria-pressed={creating} disabled={disabled||pending} onClick={create}><Plus size={16}/></button>
   </div>
   {creating&&<div className="agent-figma-source-form">
-   <p>PNG, JPEG или WebP до 50 МБ. Выберите файл или прямую HTTPS-ссылку.</p>
+   <p>PNG, JPEG, WebP, MP4 или WebM до 50 МБ. Выберите файл или прямую HTTPS-ссылку.</p>
    <label>Название изображения<input value={name} maxLength={100} disabled={pending||disabled} onChange={e=>setName(e.target.value)}/></label>
    <label>Описание изображения<textarea value={description} maxLength={2000} disabled={pending||disabled} onChange={e=>setDescription(e.target.value)}/></label>
    <label>Файл изображения<input type="file" accept={imageAccept} disabled={pending||disabled} onChange={e=>{setFile(e.target.files?.[0]??null);setURL("");}}/></label>
@@ -61,7 +61,7 @@ export function ImagesPanel({sources,request,onSource,onUpdate,onDelete,disabled
   </div>}
   {selected&&<div className="agent-figma-source-form">
    <label>Название изображения<input value={name} maxLength={100} disabled={pending||disabled} onChange={e=>setName(e.target.value)}/></label><p>{selected.description}</p>
-   {preview&&<><img className="agent-image-preview" onContextMenu={event=>{event.preventDefault();void openImage(selected.id);}} src={preview} alt={selected.name}/><a href={preview} target="_blank" rel="noopener noreferrer">Открыть изображение</a></>}
+   {preview&&<>{selected.mime?.startsWith("video/")?<video className="agent-image-preview" src={preview} controls playsInline aria-label={selected.name}/>:<img className="agent-image-preview" onContextMenu={event=>{event.preventDefault();void openImage(selected.id);}} src={preview} alt={selected.name}/>}<a href={preview} target="_blank" rel="noopener noreferrer">Открыть файл</a></>}
    <button type="button" disabled={disabled||pending||!name.trim()||name.trim()===selected.name} onClick={()=>void rename()}>Сохранить название</button>
    <button type="button" disabled={disabled||pending} onClick={()=>onSource(selected)}>Вставить в сообщение</button>
    <button type="button" disabled={disabled||pending} onClick={()=>setConfirm(true)}>Удалить изображение</button>

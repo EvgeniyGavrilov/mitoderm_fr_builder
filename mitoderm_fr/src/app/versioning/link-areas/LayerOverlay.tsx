@@ -52,7 +52,8 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
   return <>
     <span hidden aria-hidden="true" ref={start} />{children}<span hidden aria-hidden="true" ref={end} />
     {box && value.enabled && createPortal(<div className="component-link-areas" data-link-areas-owner={c.owner} data-control-held={controlHeld || undefined} style={{ ...box, zIndex: c.editing ? 65 : 40 }}>
-      <LinkAreas value={value} onChange={c.change} editing={editing} viewport={c.viewport ?? (mobile ? 'mobile' : 'desktop')} controls={false} interactive={!c.editing} />
+      <LinkAreas value={value} onChange={c.change} editing={editing} viewport={c.viewport ?? (mobile ? 'mobile' : 'desktop')} controls={false} interactive={!c.editing}
+        drawing={c.drawing} onFinishDrawing={c.finishPolygon} onCancelDrawing={c.cancelPolygon} onUndoDrawing={c.undoPolygonPoint} />
     </div>, document.body)}
   </>;
 }

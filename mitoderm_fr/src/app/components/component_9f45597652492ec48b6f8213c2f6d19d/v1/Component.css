@@ -219,6 +219,7 @@
 .mitocard__check b { margin-inline-start: -10px; }
 .mitocard__form form > .mitocard__button { width: 100%; min-height: 58px; margin-top: 32px; gap: 14px; font-size: 16px; box-shadow: 0 16px 36px -16px #b88732d9; }
 .mitocard__form .mitocard__form-status { margin: 16px 0 0; text-align: center; color: #6e655c; font-size: 12px; }
+.mitocard__trap { position: absolute; inset-inline-start: -10000px; width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 700px) {
   .mitocard__form { padding: 32px 20px; }
   .mitocard__form::before { inset-inline: 28px; }

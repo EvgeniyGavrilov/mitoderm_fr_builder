@@ -21,3 +21,13 @@ it('rejects a response belonging to another version and rejects images in the la
   expect(isLayer(emptyLayer())).toBe(true);
 });
 it.each(['javascript:alert(1)', '//evil.test', '/%2fevil.test', '/path%0a', 'data:text/html,x', 'https://user:pass@test.com'])('rejects unsafe links: %s', href => expect(validHref(href)).toBe(false));
+
+it('accepts bounded non-degenerate polygons and rejects malformed point lists', () => {
+  const polygon = { schemaVersion: 1, enabled: true, areas: [{ id: 'shape', name: 'Фигура', href: '/catalog', label: { en: '', ru: '', he: '' }, desktop: [[10, 10], [70, 10], [70, 40], [40, 80], [10, 40]], mobile: [50, 50, 20, 20] }] };
+  expect(isLayer(polygon)).toBe(true);
+  const withDesktop = (desktop: unknown) => ({ ...polygon, areas: [{ ...polygon.areas[0], desktop }] });
+  expect(isLayer(withDesktop([[0, 0], [10, 0]]))).toBe(false);
+  expect(isLayer(withDesktop([[0, 0], [10, 0], [20, 0]]))).toBe(false);
+  expect(isLayer(withDesktop([[0, 0], [101, 0], [20, 20]]))).toBe(false);
+  expect(isLayer(withDesktop(Array.from({ length: 101 }, (_, index) => [index % 100, Math.floor(index / 100)])))).toBe(false);
+});

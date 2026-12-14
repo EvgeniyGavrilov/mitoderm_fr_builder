@@ -218,6 +218,14 @@ it('persists shared navigation speed and allows anchors to inherit it', () => {
   for (const navigationSpeed of [99, 20001, NaN, '900', null]) expect(() => parseVideo({ ...video, navigationSpeed })).toThrow();
 });
 
+it('persists per-slide scene autoplay and validates its saved value', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  video.anchors[1].autoplay = true;
+  const document = { version: 2, objects: [], video };
+  expect(readSceneDefinition(mergeSceneFile(document, readSceneDefinition(document))).video).toEqual(video);
+  expect(() => parseVideo({ ...video, anchors: [video.anchors[0], { ...video.anchors[1], autoplay: 'yes' }] })).toThrow();
+});
+
 it('replaces media without retiming anchors or losing settings, clips the final interval and reactivates points for longer media', () => {
   const original = createVideo('/old.mp4', 'My video', 12);
   original.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 4, selector: '#middle', hold: 0, maxScrollVideoRate: .5,
@@ -250,4 +258,13 @@ it('does not retime inactive points when deleting another inactive anchor', () =
   original.anchors.splice(1, 0, { id: 'middle', name: 'Middle', time: 10, selector: '', hold: 0 });
   const short = replaceVideoSource(original, '/short.mp4', 3);
   expect(removeVideoAnchor(short, 'video-end').anchors.map(a => a.time)).toEqual([8, 10]);
+});
+it('preserves and validates video autoplay independently of slide autoplay', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo(video).autoplay).toBeUndefined();
+  expect(parseVideo({ ...video, autoplay: true }).autoplay).toBe(true);
+  expect(() => parseVideo({ ...video, autoplay: 'yes' })).toThrow();
+  expect(parseVideo(video).loop ?? false).toBe(false);
+  expect(parseVideo({ ...video, loop: true }).loop).toBe(true);
+  expect(() => parseVideo({ ...video, loop: 'yes' })).toThrow();
 });

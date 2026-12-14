@@ -34,7 +34,7 @@ def template():
                 'ManagedPolicyArns': [{'Fn::Sub': 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'}],
                 'Policies': [{'PolicyName': 'WorkspaceBackups', 'PolicyDocument': {'Version': '2012-10-17', 'Statement': [
                     {'Effect': 'Allow', 'Action': 's3:ListBucket', 'Resource': {'Fn::GetAtt': ['Backups', 'Arn']}},
-                    {'Effect': 'Allow', 'Action': ['s3:GetObject', 's3:PutObject'], 'Resource': {'Fn::Sub': '${Backups.Arn}/*'}},
+                    {'Effect': 'Allow', 'Action': ['s3:GetObject', 's3:PutObject', 's3:GetObjectTagging', 's3:PutObjectTagging'], 'Resource': {'Fn::Sub': '${Backups.Arn}/*'}},
                 ]}}],
             }},
             'Profile': {'Type': 'AWS::IAM::InstanceProfile', 'Properties': {'Roles': [{'Ref': 'Role'}]}},

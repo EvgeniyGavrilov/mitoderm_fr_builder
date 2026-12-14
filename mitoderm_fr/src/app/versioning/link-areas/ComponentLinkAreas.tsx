@@ -39,16 +39,17 @@ function Panel({ controller: c, disabled }: { controller: LayerController; disab
         <label className="link-areas-enabled"><input type="checkbox" checked={c.document.enabled} onChange={event => c.change({ ...c.document, enabled: event.target.checked })} /> {tr(L('Enable link areas', 'Использовать области ссылок', 'הפעלת אזורי קישור'))}</label>
         <>
           <div className="link-area-viewport" role="group" aria-label={tr(L('Coordinates for', 'Координаты для', 'קואורדינטות עבור'))}>
-            {(['desktop', 'mobile'] as const).map(choice => <button type="button" key={choice} aria-pressed={choice === viewport} onClick={() => c.setViewport(choice)}>{choice === 'desktop' ? tr(L('Desktop', 'Компьютер', 'מחשב')) : tr(L('Mobile', 'Телефон', 'טלפון'))}</button>)}
+            {(['desktop', 'mobile'] as const).map(choice => <button type="button" key={choice} aria-pressed={choice === viewport} disabled={Boolean(c.drawing)} onClick={() => c.setViewport(choice)}>{choice === 'desktop' ? tr(L('Desktop', 'Компьютер', 'מחשב')) : tr(L('Mobile', 'Телефон', 'טלפון'))}</button>)}
           </div>
-          <p>{tr(L('Move and resize using the corner handles, or enter percentages. Arrow keys: 0.1%; Shift: 1%.', 'Перемещайте и меняйте размер за угловые маркеры или задавайте проценты. Стрелки: 0,1%; Shift: 1%.', 'הזיזו ושנו גודל באמצעות ידיות הפינה או הזינו אחוזים. חצים: 0.1%; Shift: 1%.'))}</p>
-          <LinkAreaFields value={c.document} onChange={c.change} viewport={viewport} />
+          <p>{tr(L('Drag rectangles by their corner handles. Polygons support the same handles and draggable vertices; all coordinates can also be entered as percentages. Arrow keys: 0.1%; Shift: 1%.', 'Прямоугольники перемещайте и меняйте за угловые маркеры. У многоугольника также можно перетаскивать вершины; все координаты доступны для ввода в процентах. Стрелки: 0,1%; Shift: 1%.', 'גררו מלבנים באמצעות ידיות הפינה. במצולעים אפשר גם לגרור קודקודים; כל הקואורדינטות זמינות להזנה באחוזים. חצים: 0.1%; Shift: 1%.'))}</p>
+          <LinkAreaFields value={c.document} onChange={c.change} viewport={viewport} drawing={c.drawing}
+            onStartPolygon={c.startPolygon} onEditPolygon={c.editPolygon} onFinishDrawing={c.finishPolygon} onCancelDrawing={c.cancelPolygon} onUndoDrawing={c.undoPolygonPoint} />
         </>
       </fieldset>
-      {invalid && <p role="alert">{tr(L('Enter a valid link for each area and coordinates from 0 to 100; sizes must be greater than 0.', 'Укажите корректную ссылку каждой области и координаты от 0 до 100; размеры должны быть больше 0.', 'הזינו קישור תקין לכל אזור וקואורדינטות בין 0 ל־100; הגודל חייב להיות גדול מאפס.'))}</p>}
+      {invalid && !c.drawing && <p role="alert">{tr(L('Enter a valid link for each area. Use coordinates from 0 to 100, positive rectangle sizes and non-degenerate polygons with 3 to 100 points.', 'Укажите корректную ссылку каждой области. Координаты — от 0 до 100, размеры прямоугольника — больше 0, многоугольник — от 3 до 100 точек и с ненулевой площадью.', 'הזינו קישור תקין לכל אזור. קואורדינטות מ־0 עד 100, גדלי מלבן חיוביים ומצולע עם 3 עד 100 נקודות ושטח חיובי.'))}</p>}
       {error && <p role="alert">{error}</p>}
       <footer>
-        <button type="button" disabled={locked || !c.dirty || invalid || c.error === 'conflict'} onClick={() => void c.save()}>{c.saving ? tr(L('Saving…', 'Сохранение…', 'שומר…')) : tr(L('Save areas', 'Сохранить области', 'שמירת אזורים'))}</button>
+        <button type="button" disabled={locked || Boolean(c.drawing) || !c.dirty || invalid || c.error === 'conflict'} onClick={() => void c.save()}>{c.saving ? tr(L('Saving…', 'Сохранение…', 'שומר…')) : tr(L('Save areas', 'Сохранить области', 'שמירת אזורים'))}</button>
         <button type="button" disabled={locked || (!c.dirty && !c.error)} onClick={c.reset}>{tr(L('Discard changes', 'Отменить изменения', 'ביטול שינויים'))}</button>
       </footer>
       {c.notice && <p role="status">{tr(L('Areas saved', 'Области сохранены', 'האזורים נשמרו'))}</p>}

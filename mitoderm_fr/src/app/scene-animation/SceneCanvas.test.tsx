@@ -79,6 +79,69 @@ it('renders and resizes the video backdrop even when its original component slot
   expect(frames.size).toBe(0);
 });
 
+it('does not clear the drawing buffer when viewport dimensions are unchanged', async () => {
+  const { VIDEO_VIEWPORT_EVENT } = await import('./video/backdrop');
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [] }} />);
+  const renderer = renderers[0]; renderer.setSize.mockClear();
+  renderer.domElement.dispatchEvent(new Event(VIDEO_VIEWPORT_EVENT));
+  expect(renderer.setSize).not.toHaveBeenCalled();
+  view.unmount();
+});
+
+it.each([false, true])('starts video for an active parent slide with optional repeat=%s and stops on exit', async loop => {
+  const { createVideo } = await import('./video/model');
+  const { setSceneSlidePlayback } = await import('./slidePlayback');
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const video = createVideo('/video.mp4', 'Video', 10);
+  if (loop) video.loop = true;
+  const view = render(<section id="slide" data-scene-autoplay-active="true"><SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video }} /></section>);
+  const slide = document.querySelector('#slide')!;
+  expect(document.querySelector('[data-scene-canvas]')).toBeInTheDocument();
+  expect(play).toHaveBeenCalledOnce();
+  expect(play.mock.contexts[0].loop).toBe(loop);
+  act(() => setSceneSlidePlayback(slide, false));
+  expect(pause).toHaveBeenCalled();
+  act(() => setSceneSlidePlayback(slide, true));
+  expect(play).toHaveBeenCalledTimes(2);
+  expect(play.mock.contexts[1].loop).toBe(loop);
+  view.unmount();
+  const calls = pause.mock.calls.length;
+  act(() => setSceneSlidePlayback(slide, false));
+  expect(pause).toHaveBeenCalledTimes(calls);
+});
+
+it('keeps the nested player layout paused when an inline parent scrolls away and releases it with its owner', async () => {
+  const { createVideo } = await import('./video/model');
+  const { setSceneSlidePlayback, SCENE_PLAYBACK_EVENT } = await import('./slidePlayback');
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const video = createVideo('/video.mp4', 'Video', 10); video.loop = true; video.contentMode = 'switch';
+  video.anchors[0].selector = '#a'; video.anchors[1] = { ...video.anchors[1], selector: '#b', time: 5 };
+  const view = render(<main><section id="slide" data-scene-player-owned="true"><SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video }} /></section><ComponentScrollZones><section id="a" /></ComponentScrollZones><ComponentScrollZones><section id="b" /></ComponentScrollZones></main>);
+  const slide = document.querySelector('#slide')!, first = document.getElementById('a')!;
+  vi.spyOn(view.container.querySelector('main')!, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 1000, top: 0, bottom: 4000 } as DOMRect);
+  vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 3000 } as DOMRect);
+  vi.spyOn(document.getElementById('b')!, 'getBoundingClientRect').mockReturnValue({ top: 3000, bottom: 4000 } as DOMRect);
+  const renderer = renderers[0];
+  tick(); expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  expect(first.parentElement!.parentElement!.style.display).toBe('contents');
+  visibility(false); tick(); renderer.render.mockClear();
+  act(() => setSceneSlidePlayback(slide, true)); await act(async () => {}); tick(); tick();
+  expect(renderer.render).toHaveBeenCalled();
+  expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  expect(first.parentElement!.parentElement!.style.display).toBe('contents');
+  act(() => window.dispatchEvent(new CustomEvent(SCENE_PLAYBACK_EVENT, { detail: { target: slide, playing: false, preserveLayout: true } }))); tick();
+  expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  expect(first.parentElement!.parentElement!.style.display).toBe('contents');
+  act(() => setSceneSlidePlayback(slide, false)); tick();
+  expect(document.querySelector('[data-scene-video-backdrop]')).not.toBeNull();
+  expect(first.parentElement!.parentElement!.style.display).toBe('flow-root');
+  view.unmount();
+});
+
 it('restores neutral zones around surviving content when React deletes the video component', async () => {
   const { createVideo } = await import('./video/model');
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});

@@ -7,6 +7,42 @@
     "props": {}
   },
   {
+    "componentId": "component_b6d79b303bd637757baa2071a36d8d28",
+    "key": "component_b6d79b303bd637757baa2071a36d8d28",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_795dc1bf59a73c6de32f79a7809c323b",
+    "key": "component_795dc1bf59a73c6de32f79a7809c323b",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_667f635acb3e3f15f917d172c5e605f1",
+    "key": "component_667f635acb3e3f15f917d172c5e605f1",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_b3d3be2854411ac40086d6eb9a6289e2",
+    "key": "component_b3d3be2854411ac40086d6eb9a6289e2",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_babe6af105a79f0a0c15fbd0867b4801",
+    "key": "component_babe6af105a79f0a0c15fbd0867b4801",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
+    "componentId": "component_8fa6e71abdf4e26cdb436041fb39e89b",
+    "key": "component_8fa6e71abdf4e26cdb436041fb39e89b",
+    "label": "Новая секция",
+    "props": {}
+  },
+  {
     "componentId": "SpotlightImageMask",
     "key": "spotlight",
     "label": "Spotlight",
@@ -15,17 +51,12 @@
       "imgBottomSrc": "https://range-unify-55494204.figma.site/_components/v2/e257315aa58617cb87d78b7992ee2b1dc18a6239/112.c9695e2c.png",
       "imgTopSrc": "https://range-unify-55494204.figma.site/_components/v2/e257315aa58617cb87d78b7992ee2b1dc18a6239/111.40a77c3c.png"
     },
-    "version": "v5"
+    "version": "v6"
   },
   {
-    "componentId": "component_3579894468dc7e3d58d271ea877285c9",
-    "key": "component_3579894468dc7e3d58d271ea877285c9",
-    "label": "Новая секция",
-    "props": {}
-  },
-  {
-    "componentId": "component_60e456c346f08f0535913300926be0a5",
-    "key": "component_60e456c346f08f0535913300926be0a5",
+    "componentId": "component_9b5f9a65422ab6761f789668b849bc51",
+    "hidden": true,
+    "key": "component_9b5f9a65422ab6761f789668b849bc51",
     "label": "Новая секция",
     "props": {}
   },

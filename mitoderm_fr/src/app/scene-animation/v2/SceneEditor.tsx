@@ -21,6 +21,7 @@ import { initialTimeline, newClip, newTrack, savePreset, deletePreset, parseTime
 import { readRoute, TimelinePlayer } from './runtime';
 import { AnchorHighlight, AnchorPicker } from '../anchors/AnchorPicker';
 import { discoverTargets, resolvePageTarget, type AnchorTarget } from '../anchors/targets';
+import { isSceneSlide } from '../slidePlayback';
 import '../SceneEditor.css';
 import './SceneEditor.css';
 
@@ -136,6 +137,7 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
   }
   const insertionIndex = insertion === null ? Math.max(0, project.anchors.length - 1) : Math.min(insertion, project.anchors.length);
   function discover() { setDiscovered(discoverTargets()); }
+  function sceneSlide(selector: string) { try { return isSceneSlide(resolvePageTarget(selector)); } catch { return false; } }
   function chooseTarget(target: AnchorTarget, destination = picking ?? { index: insertionIndex }) {
     if (destination.replace) change({ ...project, anchors: project.anchors.map(anchor => anchor.id === destination.replace ? { ...anchor, selector: target.selector, name: target.name } : anchor) });
     else addAnchor(destination.index, target.selector, target.name);
@@ -236,6 +238,7 @@ export function SceneEditorV2({ api, storageKey = 'mitoderm:scene:v53', initialP
               <strong>{index === 0 ? '0% · Начало' : index === project.anchors.length - 1 ? '100% · Конец' : `Точка ${index + 1}`}</strong>
               <label>Название якоря<input aria-label={`Имя якоря ${index + 1}`} value={anchor.name} onChange={event => change({ ...project, anchors: project.anchors.map(a => a.id === anchor.id ? { ...a, name: event.target.value || 'Якорь' } : a) })} /></label>
               <label>CSS-селектор<input aria-label={`Селектор якоря ${index + 1}`} value={anchor.selector} onChange={event => change({ ...project, anchors: project.anchors.map(a => a.id === anchor.id ? { ...a, selector: event.target.value } : a) })} /></label>
+              {sceneSlide(anchor.selector) && <label><input type="checkbox" aria-label={`Автовоспроизведение сцены ${index + 1}`} checked={anchor.autoplay ?? false} onChange={event => change({ ...project, anchors: project.anchors.map(item => item.id === anchor.id ? { ...item, autoplay: event.target.checked } : item) })} /> Автовоспроизведение <small>Видео сцены проигрывается один раз. Повтор можно включить в настройках видео.</small></label>}
               <label><input type="checkbox" aria-label={`Конец блока ${index + 1}`} checked={anchor.edge === 'end'} onChange={event => change({ ...project, anchors: project.anchors.map(a => a.id === anchor.id ? { ...a, edge: event.target.checked ? 'end' : 'start' } : a) })} /> Конец блока (без галочки — начало)</label>
               <NumberField label={`Точка окна ${index + 1}, %`} value={anchor.viewport * 100} min={0} max={100} step={1} onChange={value => change({ ...project, anchors: project.anchors.map(a => a.id === anchor.id ? { ...a, viewport: value / 100 } : a) })} />
               <small>0% окна — верх, 100% — низ.</small><div className="scene-editor__toolbar"><button type="button" aria-label={`Выбрать элемент для якоря ${index + 1}`} onClick={() => { setHighlight(null); setPicking({ replace: anchor.id, index }); }}>Выбрать другой элемент</button><button type="button" onClick={() => locate(anchor.selector, true)} onMouseEnter={() => locate(anchor.selector)} onMouseLeave={() => setHighlight(null)}>Показать на странице</button></div>

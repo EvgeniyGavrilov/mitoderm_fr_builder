@@ -17,6 +17,21 @@ function ControlledPanel({ bridge }: { bridge: SceneEditorAPI }) {
   return <><button type="button" onClick={() => setSelected(null)}>Выбрать видео</button><VideoPanel api={bridge} selectedAnchorId={selected} onSelectAnchor={setSelected} /></>;
 }
 function renderPanel(bridge: SceneEditorAPI) { return render(<ControlledPanel bridge={bridge} />); }
+it('enables autoplay for the video itself without changing its anchors', () => {
+  const bridge = api(), anchors = bridge.video!()!.anchors;
+  renderPanel(bridge);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Автовоспроизведение видео' }));
+  expect(bridge.video!()).toMatchObject({ autoplay: true, anchors });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Автовоспроизведение видео' }));
+  expect(bridge.video!()!.autoplay).toBe(false);
+});
+it('keeps repeat disabled by default and saves it as a separate video setting', () => {
+  const bridge = api(); renderPanel(bridge);
+  const repeat = screen.getByRole('checkbox', { name: 'Повторять видео' });
+  expect(repeat).not.toBeChecked();
+  fireEvent.click(repeat); expect(bridge.video!()!.loop).toBe(true);
+  fireEvent.click(repeat); expect(bridge.video!()!.loop).toBe(false);
+});
 it('edits a separate route, calculates section heights and allows clearing numeric drafts before committing', () => {
   const bridge = api(); renderPanel(bridge);
   const density = screen.getByLabelText('Пикселей прокрутки на секунду видео');
@@ -33,6 +48,18 @@ it('edits a separate route, calculates section heights and allows clearing numer
   expect(bridge.video!()!.anchors[1].selector).toBe('#content');
   fireEvent.click(screen.getByRole('button', { name: 'Удалить таймкод 2' })); expect(bridge.video!()!.anchors).toHaveLength(2);
 });
+it('shows autoplay for a slide whose selected component is a scene', () => {
+  const bridge = api(), current = bridge.video!()!;
+  bridge.setVideo!({ ...current, anchors: [{ ...current.anchors[0], selector: '#child-scene' }, { ...current.anchors[1], selector: '#plain' }] });
+  render(<><section id="child-scene" data-readiness-provider="scene" /><section id="plain" /></>);
+  renderPanel(bridge);
+  fireEvent.click(screen.getByRole('button', { name: /Якорь 1: Начало/ }));
+  const autoplay = screen.getByRole('checkbox', { name: 'Автовоспроизведение сцены 1' });
+  fireEvent.click(autoplay);
+  expect(bridge.video!()!.anchors[0].autoplay).toBe(true);
+  expect(bridge.video!()!.anchors[1].autoplay).toBeUndefined();
+});
+
 it('previews on the canvas and releases manual control on unmount', () => {
   const bridge = api(); const view = renderPanel(bridge);
   fireEvent.change(screen.getByRole('slider', { name: 'Таймкод предпросмотра видео' }), { target: { value: 4 } });

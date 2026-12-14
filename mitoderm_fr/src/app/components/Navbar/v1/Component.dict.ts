@@ -7,6 +7,7 @@ export const dictionary = {
   "nav.specialists": L("Specialists", "Специалисты", "מומחים"),
   "nav.journal": L("Journal", "Журнал", "מגזין"),
   "nav.events": L("Events", "События", "אירועים"),
+  "nav.mitocard": L("MitoCard", "MitoCard", "MitoCard"),
   "nav.partner": L("Become a Partner", "Стать партнёром", "להיות שותף"),
 } satisfies Dictionary;
 

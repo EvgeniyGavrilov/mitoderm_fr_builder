@@ -94,6 +94,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   let displayedOffset: number | undefined;
   let displayedAnchor: number | undefined;
   let contentPreview = false;
+  let autoplaySlide: HTMLElement | undefined;
   const syncContent = (time = contentTime, elapsedMs = 0, responseMs = 0, preview = false) => {
     contentTime = time;
     contentPreview = preview;
@@ -101,7 +102,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     const viewportTop = scrollport ? scrollport.getBoundingClientRect().top + scrollport.clientTop : 0;
     const rects = tracks.map(track => track.getBoundingClientRect());
     const tops = rects.map(rect => rect.top);
-    const tailScroll = Math.max(0, viewportTop - tops.at(-1)! - (finalSegment?.distance ?? 0));
+    const tailScroll = preview ? 0 : Math.max(0, viewportTop - tops.at(-1)! - (finalSegment?.distance ?? 0));
     const heights = frames.map(frame => frame.viewport.scrollHeight);
     const times = video.anchors.map(anchor => anchor.time);
     const endTime = finalSegment ? video.end : undefined;
@@ -112,7 +113,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     });
     const samples = independentPlans?.map((plan, i) => sampleIndependentSection(plan, locals![i], contentSpeed));
     let active = 0;
-    if (samples) while (active + 1 < frames.length && (preview ? time >= times[active + 1] : viewportTop >= tops[active + 1])) active++;
+    while (active + 1 < frames.length && (samples ? (preview ? time >= times[active + 1] : viewportTop >= tops[active + 1]) : time >= times[active + 1])) active++;
     const switched = video.contentMode === 'switch'
       ? samples ? { active, offset: samples[active].contentOffset } : switchContentTarget(heights, times, time, height, tailScroll, endTime)
       : undefined;
@@ -125,10 +126,11 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     displayedOffset = displayedOffset === undefined || changedAnchor ? destination : smoothContentOffset(displayedOffset, destination, elapsedMs, responseMs);
     displayedAnchor = switched?.active;
     const flow = switched ? switchContentAtOffset(heights, switched.active, displayedOffset, height) : contentFlowAtOffset(heights, displayedOffset, height);
-    const visibleHeight = Math.max(0, Math.min(height, tops.at(-1)! + parseFloat(tracks.at(-1)!.style.height) - viewportTop));
+    const visibleHeight = preview ? height : Math.max(0, Math.min(height, tops.at(-1)! + parseFloat(tracks.at(-1)!.style.height) - viewportTop));
     // Before the first anchor content enters with the document. After the video
     // end, page scroll moves the final window out while video time stays fixed.
-    const shift = Math.max(0, tops[0] - viewportTop);
+    const shift = preview ? 0 : Math.max(0, tops[0] - viewportTop);
+    autoplaySlide = !preview && shift <= 0 && visibleHeight > 0 && video.anchors[active]?.autoplay ? blocks[active] : undefined;
     frames.forEach((frame, i) => {
       // Logical scroll progress, independent of decoder latency and presentation
       // smoothing. Legacy anchors exactly at video end use a natural scroll tail.
@@ -209,6 +211,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     },
   };
   return { distance, scrollport, blocks, tracks, scrollDriver, syncContent,
+    autoplaySlide: () => autoplaySlide,
     anchorPosition(id: string) {
       const index = video.anchors.findIndex(anchor => anchor.id === id);
       if (index < 0 || !frames[index].valid) return null;

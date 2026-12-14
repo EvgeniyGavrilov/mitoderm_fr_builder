@@ -65,3 +65,27 @@ func TestImagePromptUsesOnlyManagedOriginal(t *testing.T) {
 		t.Fatal(string(text), err)
 	}
 }
+
+func TestVideoPromptUsesPathWithoutImageAttachment(t *testing.T) {
+	s := New(t.TempDir(), "")
+	s.home = t.TempDir()
+	s.images = images.New(s.home, nil)
+	s.sources = figma.NewSources(s.home, &promptFigma{}, figmaServer)
+	record, err := s.images.Add(context.Background(), images.Input{Name: "Video"}, []byte("\x00\x00\x00\x18ftypmp42video"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prepared, err := s.prepareFigma(context.Background(), "Use ["+record.ID+"]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range prepared.Files {
+		if file.ID == "image" {
+			t.Fatal("video sent as localImage")
+		}
+	}
+	data, err := os.ReadFile(prepared.Files[0].Path)
+	if err != nil || !strings.Contains(string(data), filepath.Join(s.home, record.File)) {
+		t.Fatalf("missing video path: %s %v", data, err)
+	}
+}

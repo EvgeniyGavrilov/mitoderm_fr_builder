@@ -9,8 +9,8 @@ import { HoverReveal } from "@app/versioning/HoverReveal";
 import { AREAS_SAVED_EVENT, type AreasSavedDetail, type AreasDocument } from "./areasDocument";
 import initialLinks from './link-areas.json';
 import { useComponentLinkAreas } from '@app/versioning/link-areas/ComponentLinkAreas';
-import { LinkAreas } from '@app/versioning/link-areas/LinkAreas';
-import type { LinkAreasDocument } from '@app/versioning/link-areas/document';
+import { LinkAreas, polygonBounds } from '@app/versioning/link-areas/LinkAreas';
+import { isPointList, isPolygon, type LinkAreasDocument } from '@app/versioning/link-areas/document';
 import { Link } from "react-router";
 import { products } from "@data/products";
 import desktopImage from "./assets/collection-desktop.webp";
@@ -31,20 +31,30 @@ const initial = initialData as Document;
 const assets: Record<string, string> = { "collection-desktop.webp": desktopImage, "collection-mobile.webp": mobileImage };
 function imageSource(source: string) { return assets[source] ?? source; }
 
-function Collection({ mobile, fallback, document, links, change, lang, editing }: { mobile: boolean; fallback: string; document: Document; links: LinkAreasDocument; change(value: LinkAreasDocument): void; lang: "en" | "ru" | "he"; editing: boolean }) {
+function Collection({ mobile, fallback, document, links, change, lang, editing, layer }: { mobile: boolean; fallback: string; document: Document; links: LinkAreasDocument; change(value: LinkAreasDocument): void; lang: "en" | "ru" | "he"; editing: boolean; layer: ReturnType<typeof useComponentLinkAreas> }) {
   return <div className={`SpotlightImageMask-v3__art ${mobile ? "SpotlightImageMask-v3__art--mobile" : "SpotlightImageMask-v3__art--desktop"}`}>
     <img src={imageSource(mobile ? document.images.mobile : document.images.desktop)} alt="" onError={event => { if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback; }} />
     <nav aria-label="Mitoderm products" data-area-inspection={editing || undefined}>
       {links.enabled && links.areas.map(({ id, name, href, desktop, mobile: portrait, label }) => {
         const caption = label[lang] || name || products.find(item => item.id === id)?.name || id;
-        const [x, y, width, height] = mobile ? portrait : desktop;
+        const geometry = mobile ? portrait : desktop;
+        if (isPointList(geometry)) {
+          if (!isPolygon(geometry)) return null;
+          const [x, y] = polygonBounds(geometry);
+          return <Link key={id} to={href} className="SpotlightImageMask-v3__hotspot" tabIndex={editing ? -1 : undefined}
+            style={{ left: 0, top: 0, width: '100%', height: '100%', transform: 'none', clipPath: `polygon(${geometry.map(([px, py]) => `${px}% ${py}%`).join(', ')})` }} aria-label={caption}>
+            <HoverReveal className="SpotlightImageMask-v3__tooltip" style={{ left: `${x}%`, top: `${y}%`, bottom: 'auto', transform: 'translate(-50%, -50%)' }}><EditableText>{caption}</EditableText> <span aria-hidden="true">↗</span></HoverReveal>
+          </Link>;
+        }
+        const [x, y, width, height] = geometry;
         return <Link key={id} to={href} className="SpotlightImageMask-v3__hotspot" tabIndex={editing ? -1 : undefined}
           style={{ left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` }} aria-label={caption}>
           <HoverReveal className="SpotlightImageMask-v3__tooltip"><EditableText>{caption}</EditableText> <span aria-hidden="true">↗</span></HoverReveal>
         </Link>;
       })}
     </nav>
-    {editing && <LinkAreas value={links} onChange={change} viewport={mobile ? 'mobile' : 'desktop'} editing controls={false} renderLinks={false} />}
+    {editing && <LinkAreas value={links} onChange={change} viewport={mobile ? 'mobile' : 'desktop'} editing controls={false} renderLinks={false}
+      drawing={layer?.drawing} onFinishDrawing={layer?.finishPolygon} onCancelDrawing={layer?.cancelPolygon} onUndoDrawing={layer?.undoPolygonPoint} />}
   </div>;
 }
 
@@ -88,8 +98,8 @@ export function Component({ imgTopSrc, className = "", mobileSources }: Spotligh
     finally { setSaving(false); }
   };
   return <section data-component-link-areas="native" className={`SpotlightImageMask-v3 SpotlightImageMask-v5 ${className}`}>
-    <Collection mobile={false} fallback={imgTopSrc} document={document} links={links} change={value => layer?.change(value)} lang={lang} editing={editingLinks} />
-    <Collection mobile fallback={mobileSources?.imgTopSrc ?? imgTopSrc} document={document} links={links} change={value => layer?.change(value)} lang={lang} editing={editingLinks} />
+    <Collection mobile={false} fallback={imgTopSrc} document={document} links={links} change={value => layer?.change(value)} lang={lang} editing={editingLinks} layer={layer} />
+    <Collection mobile fallback={mobileSources?.imgTopSrc ?? imgTopSrc} document={document} links={links} change={value => layer?.change(value)} lang={lang} editing={editingLinks} layer={layer} />
     {editing && <div data-editor-tools className="area-editor">
       <h3>Изображения коллекции</h3>
       {(["desktop", "mobile"] as const).map(kind => <label key={kind}>{kind === "desktop" ? "Изображение для компьютера" : "Изображение для телефона"}<input disabled={saving} value={document.images[kind]} onChange={event => setDocument(current => ({ ...current, images: { ...current.images, [kind]: event.target.value } }))} /></label>)}

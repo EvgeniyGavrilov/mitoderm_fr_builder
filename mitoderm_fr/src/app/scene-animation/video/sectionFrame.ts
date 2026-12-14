@@ -71,6 +71,14 @@ export function createSectionFrame(element: HTMLElement, removed: () => void) {
       // before ordinary page content. Measure after setting the window size.
       track.style.height = `${distance > 0 ? distance : Math.max(height, viewport.scrollHeight)}px`;
     },
+    resizePlayer(rect: DOMRect, zIndex: number) {
+      if (disposed) return;
+      // The player itself occupies page space. Assigned sections contribute no
+      // scroll tracks; their React-owned windows follow its screen rectangle.
+      track.style.display = 'contents';
+      Object.assign(viewport.style, { left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px`, maxHeight: `${rect.height}px`, margin: '0px', zIndex: String(zIndex),
+        visibility: rect.width <= 0 || rect.height <= 0 || rect.top >= window.innerHeight || rect.bottom <= 0 ? 'hidden' : 'visible' });
+    },
     place(scroll: number, top: number, origin: number, height: number, visibleHeight = height, left?: number, width?: number) {
       if (disposed) return;
       const y = Math.max(-height, Math.min(height, top));

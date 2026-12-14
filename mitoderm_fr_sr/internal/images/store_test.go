@@ -341,3 +341,35 @@ func TestDeleteRecoveryCompletesOrRollsBackInterruptedOperation(t *testing.T) {
 		})
 	}
 }
+
+func TestVideoCatalogRoundTrip(t *testing.T) {
+	for _, tc := range []struct {
+		name, mime string
+		data       []byte
+	}{
+		{"clip.mp4", "video/mp4", []byte("\x00\x00\x00\x18ftypmp42video")},
+		{"clip.webm", "video/webm", []byte("\x1a\x45\xdf\xa3video")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := New(t.TempDir(), nil)
+			record, err := store.Add(context.Background(), Input{Name: tc.name}, tc.data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if record.Mime != tc.mime {
+				t.Fatalf("mime: %s", record.Mime)
+			}
+			records, err := store.List()
+			if err != nil || len(records) != 1 {
+				t.Fatalf("list: %v %v", records, err)
+			}
+			data, err := store.Content(record.ID)
+			if err != nil || !bytes.Equal(data, tc.data) {
+				t.Fatalf("content: %v", err)
+			}
+			if err := store.Delete(record.ID); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

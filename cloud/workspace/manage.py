@@ -22,6 +22,29 @@ def private_json(path, value):
     path.write_text(json.dumps(value, indent=2))
     path.chmod(0o600)
 
+def smtp_environment(required=False):
+    path = LOCAL / 'mitocard-smtp.env'
+    if not path.exists():
+        if required:
+            raise RuntimeError('Create .cloud-local/mitocard-smtp.env first; see cloud/workspace/README.md')
+        return ''
+    allowed = {'MITOCARD_SMTP_HOST', 'MITOCARD_SMTP_PORT', 'MITOCARD_SMTP_USERNAME', 'MITOCARD_SMTP_PASSWORD', 'MITOCARD_FORM_RECIPIENT'}
+    values = {}
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if '=' not in line:
+            raise RuntimeError('Invalid line in mitocard-smtp.env')
+        key, value = map(str.strip, line.split('=', 1))
+        if key not in allowed or key in values or '\x00' in value:
+            raise RuntimeError('Invalid MitoCard SMTP setting: ' + key)
+        values[key] = value
+    missing = [key for key in ('MITOCARD_SMTP_USERNAME', 'MITOCARD_SMTP_PASSWORD', 'MITOCARD_FORM_RECIPIENT') if not values.get(key)]
+    if missing:
+        raise RuntimeError('Missing MitoCard SMTP settings: ' + ', '.join(missing))
+    return ''.join(key + '=' + values[key] + '\n' for key in sorted(values))
+
 def extract(archive, destination):
     if destination.exists():
         raise RuntimeError('Choose a new download directory; existing files are never replaced')
@@ -51,7 +74,7 @@ def extract(archive, destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['provision', 'status', 'download', 'restart', 'stop', 'start'])
+    parser.add_argument('command', choices=['provision', 'status', 'download', 'restart', 'stop', 'start', 'configure-email'])
     parser.add_argument('--profile', default='app-dev')
     parser.add_argument('--region', default='eu-north-1')
     parser.add_argument('--stack', default='mitoderm-workspace')
@@ -175,7 +198,7 @@ def main():
                 bundle.addfile(entry, io.BytesIO(body))
         environment = LOCAL / 'runtime.env'
         environment.write_text('WORKSPACE_PUBLIC_ORIGIN=' + state['SiteUrl'] + '\nWORKSPACE_ACCESS_HASH=' + hashlib.sha256(credentials['access'].encode()).hexdigest()
-            + '\nWORKSPACE_ORIGIN_HASH=' + hashlib.sha256(credentials['origin'].encode()).hexdigest() + '\n')
+            + '\nWORKSPACE_ORIGIN_HASH=' + hashlib.sha256(credentials['origin'].encode()).hexdigest() + '\n' + smtp_environment())
         environment.chmod(0o600)
         for source, key in [(archive, 'source.tar.gz'), (environment, 'runtime.env'), (ROOT / 'cloud/workspace/install.sh', 'install.sh')]:
             aws('s3', 'cp', source, 's3://' + state['Bucket'] + '/provision/' + key, '--only-show-errors', capture=False)
@@ -195,6 +218,24 @@ def main():
         return
 
     state = outputs()
+    if args.command == 'configure-email':
+        smtp_environment(required=True)
+        source = LOCAL / 'mitocard-smtp.env'
+        aws('s3', 'cp', source, 's3://' + state['Bucket'] + '/provision/mitocard-smtp.env', '--only-show-errors', capture=False)
+        merge = """from pathlib import Path
+runtime = Path('/srv/mitoderm/runtime/runtime.env')
+extra = Path('/srv/mitoderm/runtime/mitocard-smtp.env')
+lines = [line for line in runtime.read_text().splitlines() if not line.startswith('MITOCARD_')]
+lines += [line for line in extra.read_text().splitlines() if line.strip() and not line.lstrip().startswith('#')]
+runtime.write_text('\\n'.join(lines) + '\\n')
+runtime.chmod(0o600)
+"""
+        bucket, region = map(shlex.quote, [state['Bucket'], args.region])
+        remote(state, [f'aws s3 cp s3://{bucket}/provision/mitocard-smtp.env /srv/mitoderm/runtime/mitocard-smtp.env --region {region} --only-show-errors',
+                       'chmod 600 /srv/mitoderm/runtime/mitocard-smtp.env /srv/mitoderm/runtime/runtime.env',
+                       'python3 -c ' + shlex.quote(merge), 'systemctl restart mitoderm-workspace'])
+        print('MitoCard email settings installed; the workspace is restarting.')
+        return
     if args.command in ('stop', 'start'):
         aws('ec2', args.command + '-instances', '--instance-ids', state['Instance'], capture=False)
     elif args.command == 'restart':

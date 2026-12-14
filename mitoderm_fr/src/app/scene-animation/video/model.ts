@@ -3,8 +3,10 @@ export const DEFAULT_CONTENT_SMOOTHING_MS = 160;
 export const DEFAULT_NAVIGATION_SPEED = 1200;
 export type NavigationSpeed = number | 'instant';
 export interface AnchorNavigation { selector: string; speed?: NavigationSpeed; freezeVideo: boolean }
-export interface VideoAnchor { id: string; name: string; time: number; selector: string; hold: number; zIndex?: number; maxScrollVideoRate?: number | null; accumulateScroll?: boolean; resetScrollOnEnter?: boolean; navigation?: AnchorNavigation }
+export interface VideoAnchor { id: string; name: string; time: number; selector: string; hold: number; zIndex?: number; maxScrollVideoRate?: number | null; accumulateScroll?: boolean; resetScrollOnEnter?: boolean; autoplay?: boolean; navigation?: AnchorNavigation }
 export interface SceneVideo {
+  autoplay?: boolean;
+  loop?: boolean;
   contentMode?: 'continuous' | 'switch';
   independentContentScroll?: boolean; contentScrollSpeed?: number;
   limitContentWhileVideoWaits?: boolean;
@@ -23,6 +25,8 @@ export function parseVideo(input: unknown): SceneVideo {
   if (!v || v.version !== 1 || !text(v.name, 120) || !v.name.trim() || !text(v.src, 2048) || !/^(https?:\/\/|\/(?!\/)|\.\/media\/[a-zA-Z0-9-]+\.(mp4|webm)$)/.test(v.src)
     || !finite(v.duration, .001, 86400) || !finite(v.start, 0, v.duration) || !finite(v.end, v.start + .001, v.duration)
     || !['cover', 'contain'].includes(v.fit) || typeof v.enabled !== 'boolean' || typeof v.useScrollSpeed !== 'boolean'
+    || (v.autoplay !== undefined && typeof v.autoplay !== 'boolean')
+    || (v.loop !== undefined && typeof v.loop !== 'boolean')
     || (v.limitScrollToVideo !== undefined && typeof v.limitScrollToVideo !== 'boolean')
     || (v.maxScrollVideoRate !== undefined && !finite(v.maxScrollVideoRate, .1, 100))
     || (v.accumulateScroll !== undefined && typeof v.accumulateScroll !== 'boolean')
@@ -46,6 +50,7 @@ export function parseVideo(input: unknown): SceneVideo {
       || (a.maxScrollVideoRate !== undefined && a.maxScrollVideoRate !== null && !finite(a.maxScrollVideoRate, .1, 100))
       || (a.accumulateScroll !== undefined && typeof a.accumulateScroll !== 'boolean')
       || (a.resetScrollOnEnter !== undefined && typeof a.resetScrollOnEnter !== 'boolean')
+      || (a.autoplay !== undefined && typeof a.autoplay !== 'boolean')
       || (a.zIndex !== undefined && (!finite(a.zIndex, -1000, 1000) || !Number.isInteger(a.zIndex)))
       || (a.selector && selectors.has(a.selector)) || !finite(a.hold, 0, 100000) || !finite(a.time, v.start, 86400)
       || (i > 0 && a.time <= v.anchors[i - 1].time)) throw new Error('Таймкоды должны возрастать, секции и ID не должны повторяться.');

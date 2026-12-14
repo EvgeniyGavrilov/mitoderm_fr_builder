@@ -3,7 +3,8 @@ import { Film, Plus, Play, Square, Trash2 } from 'lucide-react';
 import type { SceneEditorAPI } from '../sceneBridge';
 import type { SceneSource } from '../objectSchema';
 import { AnchorPicker } from '../anchors/AnchorPicker';
-import { discoverTargets } from '../anchors/targets';
+import { discoverTargets, resolvePageTarget } from '../anchors/targets';
+import { isSceneSlide } from '../slidePlayback';
 import { anchorHash } from './anchorNavigation';
 import { createVideo, parseVideo, removeVideoAnchor, replaceVideoSource, VIDEO_ID, DEFAULT_CONTENT_SMOOTHING_MS, DEFAULT_NAVIGATION_SPEED, videoSegments, type SceneVideo } from './model';
 import { uploadVideo, videoMetadata } from './media';
@@ -103,6 +104,9 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
   }
   const removalHint = video.anchors.length <= 2 ? 'Для пути нужны минимум две точки: начало и конец.' : 'Удалить точку. Длительность и диапазон видео сохранятся.';
   const segments = videoSegments(video), total = segments.reduce((sum, segment) => sum + segment.distance, 0);
+  const selectedAnchor = video.anchors.find(anchor => anchor.id === selected);
+  let selectedIsScene = false;
+  if (selectedAnchor?.selector) try { selectedIsScene = isSceneSlide(resolvePageTarget(selectedAnchor.selector)); } catch { /* Незавершённый селектор не считается сценой. */ }
   function navigation(id: string, patch: Partial<NonNullable<SceneVideo['anchors'][number]['navigation']>>) {
     change({ anchors: video.anchors.map(a => a.id === id ? { ...a, navigation: { selector: '', freezeVideo: false, ...a.navigation, ...patch } } : a) });
   }
@@ -124,6 +128,9 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <label>Название видео<input aria-label="Название видео" value={video.name} onChange={e => change({ name: e.target.value })} /></label>
       <label><input type="checkbox" checked={video.enabled} onChange={e => change({ enabled: e.target.checked })} /> Показывать видео вместо 3D</label>
       <small>Объекты 3D сохранены. Снимите галочку или удалите видео, чтобы вернуться к ним.</small>
+      <label><input type="checkbox" checked={video.autoplay ?? false} onChange={e => change({ autoplay: e.target.checked })} /> Автовоспроизведение видео</label>
+      <small>Видео запускается без звука. Компоненты, назначенные якорям, показываются по таймкоду, как при прокрутке. В конце остаётся последний кадр.</small>
+      <label><input type="checkbox" checked={video.loop ?? false} onChange={e => change({ loop: e.target.checked })} /> Повторять видео</label>
       <label>Заполнение холста<select aria-label="Заполнение холста" value={video.fit} onChange={e => change({ fit: e.target.value as SceneVideo['fit'] })}><option value="cover">Заполнить — обрезать края</option><option value="contain">Вписать — показать целиком</option></select></label>
       <small>Длительность файла: {video.duration.toFixed(3)} с · без звука</small>
       <div className="scene-video__row">
@@ -191,6 +198,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
         <Numeric label={`Z-index секции ${i + 1}`} value={a.zIndex ?? 0} min={-1000} max={1000} onChange={zIndex => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, zIndex } : item) })} />
         <small>Видео — слой −1; секция по умолчанию — 0, поверх видео. Индекс действует внутри контекста наложения её родителя.</small>
         {selectorField(a.id, `Секция видео ${i + 1}`, a.selector)}
+        {selectedIsScene && <><label><input type="checkbox" aria-label={`Автовоспроизведение сцены ${i + 1}`} checked={a.autoplay ?? false} onChange={event => change({ anchors: video.anchors.map(item => item.id === a.id ? { ...item, autoplay: event.target.checked } : item) })} /> Автовоспроизведение</label><small>При появлении этого слайда его сцена запускает видео и показ компонентов по якорям. По умолчанию — один раз; повтор включается в настройках видео. При уходе со слайда воспроизведение останавливается.</small></>}
         <details><summary>Переход по нажатию</summary><div className="scene-video__anchor-body">
           {selectorField(`navigation:${a.id}`, `Элемент перехода к якорю ${i + 1}`, a.navigation?.selector ?? '')}
           <small>Нажатие выбранного элемента прокрутит страницу к этому якорю. Пустой селектор отключает переход. Ручная прокрутка прерывает его.</small>

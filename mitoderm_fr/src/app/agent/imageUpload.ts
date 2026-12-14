@@ -2,8 +2,8 @@ export type ImageSource={id:string;name:string;description:string;url?:string;mi
 export type ImageRequest=(path:string,body?:unknown,signal?:AbortSignal)=>Promise<{source?:ImageSource;ok?:boolean}>;
 
 export const maxImageBytes=50*1024*1024;
-export const imageAccept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp";
-const supportedMimes=new Set(["image/png","image/jpeg","image/webp"]);
+export const imageAccept="image/png,image/jpeg,image/webp,video/mp4,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.webm";
+const supportedMimes=new Set(["image/png","image/jpeg","image/webp","video/mp4","video/webm"]);
 
 export function defaultImageName(file:File):string{
  const name=file.name.replace(/\.[^.]+$/,"").trim()||"Изображение";
@@ -12,7 +12,7 @@ export function defaultImageName(file:File):string{
 
 export function validateImageFile(file:File){
  if(file.size>maxImageBytes)throw new Error("Файл больше 50 МБ");
- if(!supportedMimes.has(file.type.toLowerCase())&&!/\.(png|jpe?g|webp)$/i.test(file.name))throw new Error("Поддерживаются только PNG, JPEG и WebP");
+ if(!supportedMimes.has(file.type.toLowerCase())&&!/\.(png|jpe?g|webp|mp4|webm)$/i.test(file.name))throw new Error("Поддерживаются PNG, JPEG, WebP, MP4 и WebM");
 }
 
 function encodeFile(file:File):Promise<string>{return new Promise((resolve,reject)=>{

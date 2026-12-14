@@ -11,7 +11,7 @@ export async function openImage(id:string):Promise<void>{
   const response=await editorFetch(`/ui-builder/agent/images/content?id=${encodeURIComponent(id)}`);
   if(!response.ok)throw new Error("Изображение удалено или недоступно");
   const blob=await response.blob();
-  if(!["image/png","image/jpeg"].includes(blob.type))throw new Error("Неверный формат изображения");
+  if(!["image/png","image/jpeg","image/webp","video/mp4","video/webm"].includes(blob.type))throw new Error("Неверный формат файла");
   if(popup.closed)return;
   const url=URL.createObjectURL(blob);
   popup.location.replace(url);

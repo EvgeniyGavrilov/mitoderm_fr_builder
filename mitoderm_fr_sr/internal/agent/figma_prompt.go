@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 
 	"mitoderm.local/service/internal/promptcontext"
@@ -55,9 +56,11 @@ func (s *Service) prepareFigma(ctx context.Context, text string) (promptcontext.
 		}
 		for _, record := range records {
 			known[record.ID] = true
-			document.Chips = append(document.Chips, promptcontext.Chip{ID: record.ID, Type: promptcontext.Function, Enabled: true, Description: "Image reference — " + record.Name + "\n" + record.Description + "\nДля визуального контекста используй localPath. Если изображение требуется сайту, скопируй его в ресурсы проекта рядом с реализацией и подключи оттуда; не используй личный путь профиля в исходниках сайта.", Source: promptcontext.Source{Provider: "Local image", URL: record.URL}})
+			document.Chips = append(document.Chips, promptcontext.Chip{ID: record.ID, Type: promptcontext.Function, Enabled: true, Description: "Медиафайл — " + record.Name + "\n" + record.Description + "\nИспользуй localPath как путь к файлу. Если файл требуется сайту, скопируй его в ресурсы проекта рядом с реализацией и подключи оттуда; не используй личный путь профиля в исходниках сайта.", Source: promptcontext.Source{Provider: "Local image", URL: record.URL}})
 			id := record.ID
-			imageRecords[id] = filepath.Join(s.home, record.File)
+			if !strings.HasPrefix(record.Mime, "video/") {
+				imageRecords[id] = filepath.Join(s.home, record.File)
+			}
 			registry[id] = func(ctx context.Context) (string, error) { return s.images.Resolve(ctx, id) }
 		}
 	}

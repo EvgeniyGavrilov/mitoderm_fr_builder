@@ -41,6 +41,7 @@ collect-components:
 prepare-app:
 	go run ../mitoderm_fr/src/app/prepare-app.go
 	go run ../mitoderm_fr/src/app/pages/collect-components.go
+	go run ./cmd/preparevercel
 
 kill-port:
 	@for port in $(PORT) $(CONTEXT_PORT) $(FIGMA_TRANSFER_PORT); do \

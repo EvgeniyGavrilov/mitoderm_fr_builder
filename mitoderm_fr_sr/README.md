@@ -25,6 +25,30 @@
 
 ## Окружение и доступ
 
+### Форма MitoCard на Vercel
+
+`make prepare-app` создаёт `../mitoderm_fr/client` с сайтом и отдельной Go-функцией
+`api/mitocard.go`. Деплой запускается из этой папки: `vercel deploy` для preview.
+Публикация production — отдельный шаг после проверки preview.
+Маршрут `/ui-builder/mitocard/application` направляется на функцию; остальные
+маршруты редактора в публичный API не включены.
+
+В окружении Vercel для Preview и Production нужны `MITOCARD_SMTP_USERNAME`,
+`MITOCARD_SMTP_PASSWORD` (секрет) и `MITOCARD_FORM_RECIPIENT`.
+`MITOCARD_SMTP_HOST` и `MITOCARD_SMTP_PORT` по умолчанию — `smtp.gmail.com` и `587`.
+Настройки те же, что в [AWS workspace](../cloud/workspace/README.md).
+Изменение окружения применяется к новому деплою. SMTP-код общий с AWS;
+при упаковке он копируется в `mitocard/`, поскольку Vercel компилирует входной
+обработчик в собственном модуле, которому недоступен исходный `internal/mitocard`.
+`.env*`, локальные архивы и служебные каталоги исключены через `.vercelignore`.
+
+Проверки: `go test ./internal/mitocard ./api ./cmd/preparevercel` и отправка
+явно помеченной тестовой заявки через `/mitocard` на preview.
+Ответ `200 {"ok":true}` для корректной заявки с пустым `companyWebsite`
+означает, что SMTP принял письмо; попадание во входящие проверяется у получателя.
+
+### Локальные сервисы
+
 CODEX_BIN переопределяет отдельный бинарник; иначе используется установка из agents.
 MITODERM_FRONTEND_DIR переопределяет автопоиск соседнего frontend. Go не читает .env
 автоматически. Полный набор обработчиков и ограничений — в manager/main.go.

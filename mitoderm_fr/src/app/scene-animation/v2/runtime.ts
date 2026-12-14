@@ -5,15 +5,17 @@ import { scrollViewport, type ScrollViewport } from '../scrollAnchors';
 import { rebaseClip, sampleTrack, stepStart, timePosition, type TimelineProject, type Waypoint, type Track } from './model';
 import { resolvePageTarget } from '../anchors/targets';
 import { scrollAnchorGeometry } from '../anchors/scrollGeometry';
+import { createSlidePlayback } from '../slidePlayback';
 
-export interface RouteReading { index: number; progress: number; inside: boolean; viewport: ScrollViewport }
+export interface RouteReading { index: number; progress: number; inside: boolean; viewport: ScrollViewport; slide?: Element }
 export function readRoute(anchors: Waypoint[]): { reading?: RouteReading; error?: string } {
   if (anchors.length < 2) return { error: 'Добавьте минимум два якоря.' };
   try {
-    const elements = anchors.map(anchor => {
-      try { return scrollAnchorGeometry(resolvePageTarget(anchor.selector)); }
+    const targets = anchors.map(anchor => {
+      try { return resolvePageTarget(anchor.selector); }
       catch (error) { throw new Error(`Якорь «${anchor.name}»: ${error instanceof Error ? error.message : 'Не найден элемент'}`); }
     });
+    const elements = targets.map(target => scrollAnchorGeometry(target));
     const viewport = scrollViewport(elements[0].element, elements.at(-1)!.element);
     if (viewport.height <= 0 || viewport.width <= 0) return { error: 'Область прокрутки пока не имеет размера.' };
     const positions = elements.map(({ rect }, i) => {
@@ -29,17 +31,20 @@ export function readRoute(anchors: Waypoint[]): { reading?: RouteReading; error?
     }
     const next = positions.findIndex(position => position > 0);
     const index = next < 0 ? anchors.length - 2 : Math.max(0, next - 1);
-    return { reading: { index, progress: clamp(-positions[index] / (positions[index + 1] - positions[index])), inside: positions[0] <= 0 && positions.at(-1)! >= 0, viewport } };
+    const progress = clamp(-positions[index] / (positions[index + 1] - positions[index]));
+    const slideIndex = progress >= 1 ? Math.min(index + 1, anchors.length - 1) : index;
+    return { reading: { index, progress, inside: positions[0] <= 0 && positions.at(-1)! >= 0, viewport, ...(anchors[slideIndex].autoplay ? { slide: targets[slideIndex] } : {}) } };
   } catch (error) { return { error: error instanceof Error ? error.message : 'Не удалось измерить якоря.' }; }
 }
 export class TimelinePlayer implements ScenePlayback {
   private starts = new Map<string, number>();
   private progress = new Map<string, number>();
   private entered = new Set<string>();
+  private slidePlayback = createSlidePlayback();
   private guideCache?: { clip: AnimationClip; base: string; path: MotionPath };
   preview: { targetId: string; index: number; progress: number; track?: Track } | null = null;
   constructor(public project: TimelineProject) {}
-  reset() { this.starts.clear(); this.progress.clear(); this.entered.clear(); this.preview = null; this.guideCache = undefined; }
+  reset() { this.starts.clear(); this.progress.clear(); this.entered.clear(); this.preview = null; this.slidePlayback.reset(); this.guideCache = undefined; }
   emit(name: string, now: number) {
     this.preview = null;
     this.project.tracks.forEach(track => { if (track.enabled && track.driver === 'event' && track.source === name) this.starts.set(track.targetId, now); });
@@ -47,10 +52,11 @@ export class TimelinePlayer implements ScenePlayback {
   setProgress(name: string, progress: number) { if (Number.isFinite(progress)) this.progress.set(name, clamp(progress)); }
   private duration(track: Track) { return this.project.anchors.slice(0, -1).reduce((sum, anchor) => sum + (track.steps[anchor.id]?.duration ?? 1000), 0); }
   isRunning(now: number) { return this.project.tracks.some(track => track.enabled && this.starts.has(track.targetId) && now < this.starts.get(track.targetId)! + this.duration(track)); }
-  usesScroll() { return this.project.anchors.length >= 2 && this.project.tracks.some(track => track.enabled && (track.driver === 'scroll' || track.driver === 'enter') && Object.keys(track.steps).length > 0); }
+  usesScroll() { return this.project.anchors.length >= 2 && (this.project.anchors.some(anchor => anchor.autoplay) || this.project.tracks.some(track => track.enabled && (track.driver === 'scroll' || track.driver === 'enter') && Object.keys(track.steps).length > 0)); }
   evaluate(now: number, reduced: boolean) {
     const values: Record<string, Values> = structuredClone(this.project.objects);
     const reading = this.usesScroll() ? readRoute(this.project.anchors).reading : undefined;
+    this.slidePlayback.sync(!this.preview && reading?.inside ? reading.slide : undefined);
     const pinned: string[] = [];
     let guide: { targetId: string; path: MotionPath } | undefined;
     for (const track of this.project.tracks) {

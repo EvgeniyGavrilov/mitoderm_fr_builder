@@ -8,6 +8,20 @@
 .link-area-fields label { display: block; margin-bottom: 7px; }
 .link-area-coordinates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .link-area-handle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.link-area-polygon { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.link-area-polygon polygon, .link-area-polygon polyline { fill: rgb(168 135 76 / 12%); stroke: var(--mito-gold, #a8874c); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.link-area-polygon polyline { fill: none; }
+.link-area-polygon circle { fill: var(--mito-gold, #a8874c); stroke: #fff; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.link-area-vertex { width: 22px; height: 22px; padding: 0; border-radius: 50%; transform: translate(-50%, -50%); cursor: move; font-size: 10px; z-index: 2; }
+.link-area-caption--polygon { bottom: auto; transform: translate(-50%, -50%); }
+[data-link-areas-layer][data-drawing]:focus-visible { outline: 2px dashed var(--mito-gold, #a8874c); outline-offset: -2px; }
+.link-area-fields[data-drawing] { border-color: var(--mito-gold, #c9a24b); }
+.link-area-drawing-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.link-area-drawing-controls p { flex-basis: 100%; }
+.link-area-points { display: grid; gap: 8px; margin-bottom: 8px; }
+.link-area-point { display: grid; grid-template-columns: 1fr 1fr 32px; gap: 8px; align-items: end; }
+.link-area-point button { margin-bottom: 7px; }
+.link-areas-controls > button { margin-inline-end: 8px; }
 
 .link-areas-panel {
   position: fixed; top: 14px; inset-inline-end: 14px; z-index: 220;

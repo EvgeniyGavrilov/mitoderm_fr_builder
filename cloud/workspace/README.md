@@ -44,6 +44,40 @@ python3 cloud/workspace/manage.py download --output /Users/evgeniy_gavrilov/Desk
 Скачивайте проект до удаления старого стека и до потери доступа к AWS-аккаунту. Проверьте,
 что в новом каталоге есть ваши изменения и `.git`.
 
+## Отправка формы MitoCard на email
+
+Форма отправляется через Gmail SMTP по TLS. Нужен отдельный App Password, не основной
+пароль Gmail. Включите двухфакторную аутентификацию и создайте App Password для
+SMTP-аккаунта `mitodermweb@gmail.com`: [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+
+Создайте локальный файл `.cloud-local/mitocard-smtp.env` в текстовом редакторе:
+
+```dotenv
+MITOCARD_SMTP_HOST=smtp.gmail.com
+MITOCARD_SMTP_PORT=587
+MITOCARD_SMTP_USERNAME=mitodermweb@gmail.com
+MITOCARD_SMTP_PASSWORD=16_букв_App_Password_без_пробелов
+MITOCARD_FORM_RECIPIENT=ilonashpektor@gmail.com
+```
+
+Ограничьте доступ к файлу и установите настройки на уже работающий сервер:
+
+```bash
+chmod 600 .cloud-local/mitocard-smtp.env
+python3 cloud/workspace/manage.py configure-email
+python3 cloud/workspace/manage.py status
+```
+
+Команда сохраняет настройки только в приватном S3 и runtime на сервере, затем перезапускает
+приложение. Дождитесь завершения сборки через `status`. Отправитель письма — SMTP-аккаунт,
+получатель — `MITOCARD_FORM_RECIPIENT`; ответ по Reply-To придёт на email посетителя.
+
+При новом `provision` этот файл подхватывается автоматически. В скачанный архив и Git секрет
+не входит, поэтому при переносе проекта создайте `mitocard-smtp.env` заново в новом корне или
+безопасно перенесите только этот файл. Не отправляйте App Password в чат и не вставляйте его
+в исходники. Если отправка выполняется с другого Gmail-аккаунта, измените только
+`MITOCARD_SMTP_USERNAME` и его App Password, оставив получателя без изменений.
+
 ## Если Free Plan закончился
 
 Есть два сценария. Сначала попробуйте сценарий A: он сохраняет текущий диск, адрес и настройки.

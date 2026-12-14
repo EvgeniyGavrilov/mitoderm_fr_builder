@@ -19,6 +19,12 @@ make -C mitoderm_fr_sr dev
 в терминале. Чужие процессы автоматически не завершаются; `kill-port` — отдельная команда.
 Для параллельного запуска: `make -C mitoderm_fr_sr dev PORT=18080 CONTEXT_PORT=18092 FIGMA_TRANSFER_PORT=18093`.
 
+Production на `https://www.mitoderm.com/` публикуется одной командой:
+`./scripts/deploy-vercel.sh`. Она подготавливает актуальный `client`, запускает проверки
+и только затем выполняет деплой. Предварительная проверка без публикации:
+`./scripts/deploy-vercel.sh --check`. Полное описание — в
+[инструкции по деплою](scripts/DEPLOY_VERCEL.md).
+
 Раздельно: `make -C mitoderm_fr_sr run` и `make -C mitoderm_fr_sr frontend` запускают
 Gateway и frontend. `context-run` запускает Context Workspace отдельно и требует
 `CONTEXT_WORKSPACE_TOKEN`; для совместной работы Gateway и сервисов используйте `dev`.
@@ -112,4 +118,5 @@ Docker/Compose-конфигурации сейчас в корне нет. Сб�
 - [cloud/workspace/README.md](cloud/workspace/README.md)
 - [mitoderm_fr/README.md](mitoderm_fr/README.md)
 - [mitoderm_fr_sr/README.md](mitoderm_fr_sr/README.md)
+- [scripts/DEPLOY_VERCEL.md](scripts/DEPLOY_VERCEL.md)
 <!-- docs-nav:end -->

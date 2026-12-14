@@ -133,6 +133,7 @@ func main() {
 	mux.Handle("/api/components/delete", localAgentOnly(authorization.RequireEditor(http.HandlerFunc(builder.DeleteHTTP))))
 	// Запросы агента требуют локального адреса, действующего JWT редактора и JSON в POST.
 	mux.Handle("/api/agent/", localAgentOnly(requiredJSON(authorization.RequireEditor(codex))))
+	registerMitoCard(mux)
 
 	// Начинает регистрацию HTTP-обработчика; ниже переданы метод/путь и функция.
 	mux.Handle(
@@ -258,8 +259,8 @@ func validateFrontend(path string) (string, error) {
 	return absolute, err
 }
 
-// requiredJSON ограничивает POST-/agent маршруты JSON-данными. Для бинарных uploads
-// этот фильтр не применяется, чтобы обработчик мог читать application/octet-stream.
+// requiredJSON ограничивает JSON-маршруты. Бинарные uploads регистрируются без этого фильтра,
+// чтобы обработчик мог читать application/octet-stream.
 func requiredJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {

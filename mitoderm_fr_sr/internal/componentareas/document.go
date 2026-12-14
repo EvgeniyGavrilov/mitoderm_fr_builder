@@ -14,6 +14,34 @@ import (
 // Bounds is [centerX, centerY, width, height], in percent of the component layer.
 type Bounds [4]float64
 
+// Point is [x, y], in percent of the component layer.
+type Point [2]float64
+
+// Geometry preserves either the original rectangle or a polygon in the same JSON field.
+type Geometry struct {
+	Bounds  *Bounds
+	Polygon []Point
+}
+
+func (g Geometry) MarshalJSON() ([]byte, error) {
+	if g.Bounds != nil {
+		return json.Marshal(g.Bounds)
+	}
+	if g.Polygon != nil {
+		return json.Marshal(g.Polygon)
+	}
+	return []byte("null"), nil
+}
+
+func (g *Geometry) UnmarshalJSON(data []byte) error {
+	geometry, err := parseGeometry(data)
+	if err != nil {
+		return err
+	}
+	*g = geometry
+	return nil
+}
+
 // Labels contains plain text captions; empty translations are allowed.
 type Labels struct {
 	EN string `json:"en"`
@@ -23,12 +51,12 @@ type Labels struct {
 
 // Area belongs to its containing component/version, not to an image or video scene.
 type Area struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Href    string `json:"href"`
-	Label   Labels `json:"label"`
-	Desktop Bounds `json:"desktop"`
-	Mobile  Bounds `json:"mobile"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Href    string   `json:"href"`
+	Label   Labels   `json:"label"`
+	Desktop Geometry `json:"desktop"`
+	Mobile  Geometry `json:"mobile"`
 }
 
 // LayerDocument is the image-independent editing contract. Ownership is in the API envelope/path.
@@ -89,6 +117,38 @@ func parseBounds(data []byte) (Bounds, error) {
 	return bounds, nil
 }
 
+func parseGeometry(data []byte) (Geometry, error) {
+	if bounds, err := parseBounds(data); err == nil {
+		return Geometry{Bounds: &bounds}, nil
+	}
+	var rows []json.RawMessage
+	if json.Unmarshal(data, &rows) != nil || len(rows) < 3 || len(rows) > 100 {
+		return Geometry{}, fmt.Errorf("expected a rectangle or a polygon with 3..100 points")
+	}
+	points := make([]Point, len(rows))
+	for i, row := range rows {
+		var values []*float64
+		if json.Unmarshal(row, &values) != nil || len(values) != 2 {
+			return Geometry{}, fmt.Errorf("polygon point %d must be [x, y]", i)
+		}
+		for axis, value := range values {
+			if value == nil || math.IsNaN(*value) || math.IsInf(*value, 0) || *value < 0 || *value > 100 {
+				return Geometry{}, fmt.Errorf("polygon coordinates must be 0..100")
+			}
+			points[i][axis] = *value
+		}
+	}
+	var twiceArea float64
+	for i, point := range points {
+		next := points[(i+1)%len(points)]
+		twiceArea += point[0]*next[1] - next[0]*point[1]
+	}
+	if math.Abs(twiceArea) <= .000001 {
+		return Geometry{}, fmt.Errorf("polygon area must be greater than 0")
+	}
+	return Geometry{Polygon: points}, nil
+}
+
 func parseLayer(data []byte) (LayerDocument, error) {
 	var doc LayerDocument
 	if len(data) > maxDocument {
@@ -126,10 +186,10 @@ func parseLayer(data []byte) (LayerDocument, error) {
 				return doc, fmt.Errorf("areas[%d]: invalid label", i)
 			}
 		}
-		if area.Desktop, err = parseBounds(values["desktop"]); err != nil {
+		if area.Desktop, err = parseGeometry(values["desktop"]); err != nil {
 			return doc, fmt.Errorf("areas[%d].desktop: %w", i, err)
 		}
-		if area.Mobile, err = parseBounds(values["mobile"]); err != nil {
+		if area.Mobile, err = parseGeometry(values["mobile"]); err != nil {
 			return doc, fmt.Errorf("areas[%d].mobile: %w", i, err)
 		}
 		doc.Areas = append(doc.Areas, area)
