@@ -124,12 +124,12 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
     }} />
     {error && <p role="alert">{error}</p>}
     {status?.error && <p role="alert">{status.error}</p>}{status?.warning && <p role="status">{status.warning}</p>}
-    {!selected && <section className="scene-video__settings"><h3>Видео и прокрутка</h3><div className="scene-video__settings-body">
+    {!selected && <section className="scene-video__settings"><h3>{video.autoplay ? 'Видео и секции' : 'Видео и прокрутка'}</h3><div className="scene-video__settings-body">
       <label>Название видео<input aria-label="Название видео" value={video.name} onChange={e => change({ name: e.target.value })} /></label>
       <label><input type="checkbox" checked={video.enabled} onChange={e => change({ enabled: e.target.checked })} /> Показывать видео вместо 3D</label>
       <small>Объекты 3D сохранены. Снимите галочку или удалите видео, чтобы вернуться к ним.</small>
       <label><input type="checkbox" checked={video.autoplay ?? false} onChange={e => change({ autoplay: e.target.checked })} /> Автовоспроизведение видео</label>
-      <small>Видео запускается без звука. Компоненты, назначенные якорям, показываются по таймкоду, как при прокрутке. В конце остаётся последний кадр.</small>
+      <small>Видео запускается без звука. Компоненты из якорей показываются внутри плеера по таймкоду. Прокрутка страницы не меняет прогресс. В конце остаётся последний кадр.</small>
       <label><input type="checkbox" checked={video.loop ?? false} onChange={e => change({ loop: e.target.checked })} /> Повторять видео</label>
       <label>Заполнение холста<select aria-label="Заполнение холста" value={video.fit} onChange={e => change({ fit: e.target.value as SceneVideo['fit'] })}><option value="cover">Заполнить — обрезать края</option><option value="contain">Вписать — показать целиком</option></select></label>
       <small>Длительность файла: {video.duration.toFixed(3)} с · без звука</small>
@@ -137,7 +137,8 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
         <Numeric label="Начало видео, с" value={video.start} max={Math.min(video.end - .001, video.anchors[1].time - .001)} onChange={start => change({ start, anchors: video.anchors.map((a, i) => i === 0 ? { ...a, time: start } : a) })} />
         <Numeric label="Конец видео, с" value={video.end} min={video.start + .001} max={video.duration} onChange={end => change({ end })} />
       </div>
-      <p>Отмечайте якоря на шкале и выбирайте компонент для каждого отрезка ниже. Его зона прокрутки получит рассчитанную высоту, а контент — окно высотой не более одного экрана. Длинный контент прокручивается вместе с видео.</p>
+      <p>{video.autoplay ? 'Назначьте компоненты якорям на шкале. Они появятся в области плеера в нужные моменты видео.' : 'Отмечайте якоря на шкале и выбирайте компонент для каждого отрезка ниже. Его зона прокрутки получит рассчитанную высоту, а контент — окно высотой не более одного экрана. Длинный контент прокручивается вместе с видео.'}</p>
+      {!video.autoplay && <>
       <label>CSS-класс фонового слоя<input aria-label="CSS-класс фонового слоя" value={video.backdropClass ?? ''} placeholder="product-video-background" onChange={event => change({ backdropClass: event.target.value })} /></label>
       <label><input type="checkbox" checked={video.backdropExtendToTop ?? false} onChange={event => change({ backdropExtendToTop: event.target.checked })} /> Показывать фон до первого якоря</label>
       <label><input type="checkbox" checked={video.stickyExit ?? false} onChange={event => change({ stickyExit: event.target.checked })} /> Уходить вместе с последней секцией (sticky)</label>
@@ -147,8 +148,10 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <small>Укажите общий блок секций, например #root, или сам прокручиваемый контейнер. Для обычной обёртки источник скролла определяется автоматически — менять overflow не нужно. Пустое поле — автоматический поиск; html — прокрутка страницы.</small>
       {selectorField('wrapper', 'Обёртка видео и секций', video.wrapper)}
       <small>Обёртка истории необязательна и задаёт область видео, а не источник прокрутки. Секции могут находиться внутри разных обёрток компонентов. Фоновый слой создаётся автоматически; canvas не занимает отдельное место перед секциями.</small>
+      </>}
       <button type="button" onClick={() => setTargets(discoverTargets())}>Найти секции на странице</button>
       <datalist id="scene-video-targets">{targets.map(t => <option key={t.selector} value={t.selector}>{t.name}</option>)}</datalist>
+      {!video.autoplay && <>
       <Numeric label="Пикселей прокрутки на секунду видео" value={video.pixelsPerSecond} min={1} max={10000} onChange={pixelsPerSecond => change({ pixelsPerSecond })} />
       <label>Переход к якорям<select aria-label="Режим перехода к якорям" value={video.navigationSpeed === 'instant' ? 'instant' : 'smooth'} onChange={event => change({ navigationSpeed: event.target.value === 'instant' ? 'instant' : DEFAULT_NAVIGATION_SPEED })}><option value="smooth">Плавный</option><option value="instant">Мгновенный</option></select></label>
       {video.navigationSpeed !== 'instant' && <Numeric label="Скорость перехода к якорям, px/с" value={video.navigationSpeed ?? DEFAULT_NAVIGATION_SPEED} min={100} max={20000} onChange={navigationSpeed => change({ navigationSpeed })} />}
@@ -165,6 +168,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
         <small>Включено — быстрые жесты догоняются постепенно. Выключено — лишнее движение отбрасывается после каждого кадра, без дальнейшего догоняния. В начале и конце диапазона видео очередь всегда сбрасывается; дальше можно скроллить новым движением.</small>
       </>}
       <fieldset disabled={video.limitScrollToVideo} style={{ border: 0, padding: 0, margin: 0 }}><SmoothingControl value={video.smoothingMs ?? 0} onChange={smoothingMs => change({ smoothingMs })} /></fieldset>
+      </>}
       <label>Показ контента<select value={video.contentMode ?? 'continuous'} onChange={event => change({ contentMode: event.target.value as SceneVideo['contentMode'] })}>
         <option value="continuous">Непрерывный поток</option>
         <option value="switch">Смена по якорям</option>
@@ -172,6 +176,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <small>{video.contentMode === 'switch' ? 'Текст прокручивается в закреплённом окне. На следующем якоре предыдущий блок скрывается и появляется новый.' : 'Блоки плавно идут друг за другом, как при обычной прокрутке.'}</small>
       <Numeric label="Плавность текста, мс" value={video.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS} max={2000} onChange={contentSmoothingMs => change({ contentSmoothingMs })} />
       <small>Смягчает движение текста, включая последний блок. 0 — без сглаживания. Работает независимо от ограничения скорости видео.</small>
+      {!video.autoplay && <>
       <label><input type="checkbox" checked={video.independentContentScroll ?? false} onChange={event => change({ independentContentScroll: event.target.checked })} /> Своя скорость прокрутки контента</label>
       {video.independentContentScroll && <>
         <Numeric label="Скорость контента, ×" value={video.contentScrollSpeed ?? 1} min={.1} max={10} onChange={contentScrollSpeed => change({ contentScrollSpeed })} />
@@ -184,6 +189,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <label><input type="checkbox" checked={video.useScrollSpeed} onChange={e => change({ useScrollSpeed: e.target.checked })} /> Расчёт по скорости скролла</label>
       <small>Скорость = изменение таймкода / прошедшее время. Быстрый скролл ускоряет видео; обратный — перематывает назад. Привязка к якорям сохраняется. Предел скорости задаётся галочкой и числовым лимитом выше.</small>
       <p>{video.independentContentScroll ? 'Путь видео без ожидания контента' : 'Расстояние пути'}: <strong>{Math.round(total)} px</strong>. Последний участок продолжается до конца видео; после него остаётся высота окна для выхода контента.</p>
+      </>}
     </div></section>}
     <div className="scene-video__anchors">
       {video.anchors.map((a, i) => a.id === selected ? <section className="scene-video__anchor" aria-label={`Якорь ${i + 1}: ${a.name}`} data-inactive={a.time > video.end} key={a.id} ref={element => { if (element) anchorElements.current.set(a.id, element); else anchorElements.current.delete(a.id); }}>
@@ -257,7 +263,7 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd, onRemove, remova
   return <div className="scene-v2__sticky scene-video__timeline" aria-label="Время и якоря видео">
     <div className="scene-editor__transport scene-v2__transport" role="group" aria-label="Предпросмотр видео">
       <button type="button" className="scene-v2__transport-icon scene-v2__play" aria-label="Проиграть видео" title="Проиграть видео" aria-pressed={status?.playing ?? false} onClick={() => { setPosition(null); void api.playVideo?.(); }}><Play size={16} /></button>
-      <button type="button" className="scene-v2__transport-icon scene-v2__stop" aria-label="Остановить предпросмотр видео" title="Вернуться к скроллу" onClick={() => { setPosition(null); api.previewVideo?.(null); }}><Square size={14} /></button>
+      <button type="button" className="scene-v2__transport-icon scene-v2__stop" aria-label="Остановить предпросмотр видео" title={video.autoplay ? 'Вернуться к воспроизведению' : 'Вернуться к скроллу'} onClick={() => { setPosition(null); api.previewVideo?.(null); }}><Square size={14} /></button>
       <button type="button" className="scene-v2__transport-icon scene-v2__add-frame" aria-label="Добавить якорь в текущем таймкоде" title="Добавить якорь в текущем таймкоде" disabled={video.anchors.length >= 100 || video.anchors.some(a => Math.abs(a.time - time) < .001)} onClick={() => onAdd(time)}><Plus size={16} /></button>
       <button type="button" className="scene-v2__transport-icon scene-video__delete" aria-label="Удалить выбранную точку" title={selected ? removalHint : 'Выберите точку на шкале'} disabled={!selected || video.anchors.length <= 2} onClick={() => { if (selected) onRemove(selected); }}><Trash2 size={14} /></button>
       <span className="scene-v2__progress-slider">
@@ -271,7 +277,7 @@ function VideoTimeline({ api, video, selected, onSelect, onAdd, onRemove, remova
       </span>
       <span className="scene-video__duration">{Number(video.end.toFixed(2))} с</span>
     </div>
-    <small>{status?.preview ? 'Предпросмотр · Stop возвращает управление скроллу' : 'Управление скроллом'}{video.useScrollSpeed ? ` · ${(status?.rate ?? 0).toFixed(2)}×` : ''}</small>
+    <small>{video.autoplay ? 'Видеоплеер · секции по таймкоду' : status?.preview ? 'Предпросмотр · Stop возвращает управление скроллу' : 'Управление скроллом'}{!video.autoplay && video.useScrollSpeed ? ` · ${(status?.rate ?? 0).toFixed(2)}×` : ''}</small>
     <Numeric label="Точный таймкод предпросмотра, с" value={time} min={video.start} max={video.end} onChange={seek} />
     <small>{removalHint}</small>
     {timelineEnd > video.end && <small>Серая область — за концом видео ({video.end} с). Её якоря сохранены и доступны для редактирования, но не воспроизводятся.</small>}

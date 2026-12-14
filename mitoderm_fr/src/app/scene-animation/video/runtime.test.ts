@@ -87,33 +87,36 @@ it('waits for media metadata and does not repeatedly retry rejected autoplay', a
   } finally { runtime.dispose(); }
 });
 
-it.each(['continuous', 'switch'] as const)('autoplay presents assigned %s content by time and retains the final component', async contentMode => {
+it.each(['continuous', 'switch'] as const)('autoplay presents assigned %s overlays by time and retains the final component', async contentMode => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
   bindPlayer(runtime);
   const first = document.querySelector('#start')!.parentElement!, last = document.querySelector('#end')!.parentElement!;
-  Object.defineProperty(first, 'scrollHeight', { value: 2400 });
-  Object.defineProperty(last, 'scrollHeight', { value: 1600 });
   try {
-    scroll = -1000; // The story has not been scrolled into view.
     runtime.set({ ...config, autoplay: true, contentMode, independentContentScroll: true, contentSmoothingMs: 0,
       anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] });
     tick(); await Promise.resolve();
-    expect(first.style.transform).toBe('translateY(0px)');
+    expect(first.style.position).toBe('absolute');
+    expect(first.style.top).toBe('0px');
+    expect(first.style.transform).toBe('none');
+    expect(first.style.visibility).toBe('visible');
     video.currentTime = 2.5; tick(100);
-    expect(first.scrollTop).toBeGreaterThan(0);
+    expect(first.scrollTop).toBe(0);
     expect(first.dataset.sceneAnchorState).toBe('active');
+    expect(first.style.visibility).toBe('visible');
     video.currentTime = 5; tick(200);
-    expect(last.style.transform).toBe('translateY(0px)');
+    expect(last.style.top).toBe('0px');
     expect(last.dataset.sceneAnchorState).toBe('active');
+    expect(last.style.visibility).toBe('visible');
     expect(last.inert).toBeFalsy();
+    expect(first.inert).toBeTruthy();
     video.currentTime = 10; tick(300);
     expect(runtime.status()).toMatchObject({ playing: false, target: 10 });
-    const finalPosition = last.style.transform, finalScroll = last.scrollTop;
+    const finalPosition = last.style.top, finalScroll = last.scrollTop;
     scroll = 20000; window.dispatchEvent(new Event('scroll')); tick(400);
     window.dispatchEvent(new Event('resize')); tick(500);
     expect(video.currentTime).toBe(10); expect(video.loop).toBe(false);
-    expect(last.style.transform).toBe(finalPosition); expect(last.scrollTop).toBe(finalScroll);
+    expect(last.style.top).toBe(finalPosition); expect(last.scrollTop).toBe(finalScroll);
     expect(last.inert).toBeFalsy();
   } finally { runtime.dispose(); }
 });
@@ -151,9 +154,12 @@ it('presents nested scene anchors in its player during looping playback and rest
     expect(video.loop).toBe(true);
     expect(canvas.closest('[data-scene-video-backdrop]')).toBeNull();
     expect(first.parentElement!.style.display).toBe('contents');
-    expect(first.style.transform).toBe('translateY(0px)');
+    expect(first.style.position).toBe('absolute');
+    expect(first.style.top).toBe('0px');
+    expect(first.style.visibility).toBe('visible');
     video.currentTime = 5; tick(200);
-    expect(last.style.transform).toBe('translateY(0px)');
+    expect(last.style.top).toBe('0px');
+    expect(last.style.visibility).toBe('visible');
     expect(last.inert).toBeFalsy();
     expect(first.inert).toBeTruthy();
     runtime.preview(null); tick(300);
@@ -173,18 +179,20 @@ it('repeats the chosen video range only when the optional loop setting is enable
   } finally { runtime.dispose(); }
 });
 
-it('resets component presentation immediately when native video looping wraps time', async () => {
+it('resets the visible overlay immediately when native video looping wraps time', async () => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
   bindPlayer(runtime);
-  const first = document.querySelector('#start')!.parentElement!;
-  Object.defineProperty(first, 'scrollHeight', { value: 2400 });
+  const first = document.querySelector('#start')!.parentElement!, last = document.querySelector('#end')!.parentElement!;
   try {
-    runtime.set({ ...config, autoplay: true, loop: true, contentSmoothingMs: 160 }); tick(); await Promise.resolve();
+    runtime.set({ ...config, autoplay: true, loop: true, contentSmoothingMs: 160, contentMode: 'switch',
+      anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] }); tick(); await Promise.resolve();
     video.currentTime = 5; tick(100); tick(116); tick(2000);
-    expect(first.scrollTop).toBe(1200);
+    expect(first.style.visibility).toBe('hidden');
+    expect(last.style.visibility).toBe('visible');
     video.currentTime = .2; tick(2016);
-    expect(first.scrollTop).toBe(48);
+    expect(first.style.visibility).toBe('visible');
+    expect(last.style.visibility).toBe('hidden');
   } finally { runtime.dispose(); }
 });
 

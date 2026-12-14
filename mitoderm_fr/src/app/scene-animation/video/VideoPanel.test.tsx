@@ -22,8 +22,11 @@ it('enables autoplay for the video itself without changing its anchors', () => {
   renderPanel(bridge);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Автовоспроизведение видео' }));
   expect(bridge.video!()).toMatchObject({ autoplay: true, anchors });
+  expect(screen.queryByLabelText('Контейнер общей прокрутки')).not.toBeInTheDocument();
+  expect(screen.getByText('Видеоплеер · секции по таймкоду')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Автовоспроизведение видео' }));
   expect(bridge.video!()!.autoplay).toBe(false);
+  expect(screen.getByLabelText('Контейнер общей прокрутки')).toBeInTheDocument();
 });
 it('keeps repeat disabled by default and saves it as a separate video setting', () => {
   const bridge = api(); renderPanel(bridge);
