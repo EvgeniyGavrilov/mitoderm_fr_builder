@@ -786,10 +786,13 @@
         "scrollContainer": "",
         "scrollTailFactor": 0.3,
         "smoothingMs": 350,
+        "sourceFps": 24.00001745455815,
+        "sourceFrameRateType": "unknown",
         "src": "./media/fd590fb101073e4ecf27395e4cf688a7856e1912cc73b7bae5e84b899aea3981.mp4",
         "start": 0,
         "stickyExit": true,
         "useScrollSpeed": false,
+        "useWebGL": false,
         "version": 1,
         "wrapper": ""
       }

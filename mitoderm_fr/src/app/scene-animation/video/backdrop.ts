@@ -32,7 +32,7 @@ function leaseStyle(element: HTMLElement, key: string, value: string) {
 }
 
 /** The renderer owns canvas. React's component roots and anchor sections never move. */
-export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLElement[], scrollport: HTMLElement | null, className: string, stickyExit = false, extendToTop = false) {
+export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLElement[], scrollport: HTMLElement | null, className: string, stickyExit = false, extendToTop = false, media?: HTMLVideoElement) {
   const host = canvas.parentElement;
   if (!host) throw new Error('Canvas видео ещё не подключён к странице.');
   let parent: HTMLElement | null = host;
@@ -51,7 +51,7 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
     }
   }
   const overlayParent = parent;
-  const originalStyle = canvas.style.cssText, nextSibling = canvas.nextSibling;
+  const originalStyle = canvas.style.cssText, nextSibling = canvas.nextSibling, mediaStyle = media?.style.cssText, mediaNextSibling = media?.nextSibling;
   const restore = [leaseStyle(parent, 'isolation', 'isolate')];
   if (getComputedStyle(source).display === 'contents') restore.push(leaseStyle(source, 'display', 'block'));
   if (styles.get(parent)?.has('position') || getComputedStyle(parent).position === 'static' || !getComputedStyle(parent).position) restore.push(leaseStyle(parent, 'position', 'relative'));
@@ -61,8 +61,9 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
   layer.dataset.sceneVideoBackdrop = 'true'; layer.dataset.sceneBoundary = 'true'; layer.setAttribute('aria-hidden', 'true');
   layer.className = ['scene-video-backdrop', className.trim()].filter(Boolean).join(' ');
   Object.assign(layer.style, { position: 'fixed', zIndex: '-1', pointerEvents: 'none', overflow: 'hidden', visibility: 'hidden' });
-  parent.appendChild(layer); layer.appendChild(canvas);
+  parent.appendChild(layer); layer.appendChild(canvas); if (media) layer.appendChild(media);
   Object.assign(canvas.style, { display: 'block', position: 'absolute', top: '0px', left: '0px', width: '100%', height: '100%', pointerEvents: 'none' });
+  if (media) Object.assign(media.style, { display: 'block', position: 'absolute', top: '0px', left: '0px', width: '100%', height: '100%', pointerEvents: 'none' });
   let disposed = false, previousRegion = '';
   const region = () => {
     const rect = (scrollport ?? overlayParent).getBoundingClientRect();
@@ -103,7 +104,9 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
       if (regions.get(host) === region) regions.delete(host);
       if (regions.get(source) === region) regions.delete(source);
       if (nextSibling?.parentNode === host) host.insertBefore(canvas, nextSibling); else host.appendChild(canvas);
-      canvas.style.cssText = originalStyle; layer.remove(); restore.reverse().forEach(release => release());
+      canvas.style.cssText = originalStyle;
+      if (media) { if (mediaNextSibling?.parentNode === host) host.insertBefore(media, mediaNextSibling); else host.appendChild(media); media.style.cssText = mediaStyle ?? ''; }
+      layer.remove(); restore.reverse().forEach(release => release());
       viewports.delete(canvas); canvas.dispatchEvent(new Event(VIDEO_VIEWPORT_EVENT));
     },
   };

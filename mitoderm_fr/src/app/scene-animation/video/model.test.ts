@@ -269,6 +269,14 @@ it('preserves and validates video autoplay independently of slide autoplay', () 
   expect(() => parseVideo({ ...video, loop: 'yes' })).toThrow();
 });
 
+it('preserves the optional WebGL renderer flag and rejects non-boolean values', () => {
+  const video = createVideo('/video.mp4', 'Video', 10);
+  expect(parseVideo(video).useWebGL).toBeUndefined();
+  expect(parseVideo({ ...video, useWebGL: false }).useWebGL).toBe(false);
+  expect(parseVideo({ ...video, useWebGL: true }).useWebGL).toBe(true);
+  expect(() => parseVideo({ ...video, useWebGL: 'yes' })).toThrow();
+});
+
 it('preserves measured frame rate and validates independent render FPS settings', () => {
   const video = { ...createVideo('/video.mp4', 'Video', 10), sourceFps: 24, sourceFrameRateType: 'constant' as const, renderFpsMode: 'custom' as const, customFps: 12 };
   expect(parseVideo(JSON.parse(JSON.stringify(video)))).toEqual(video);

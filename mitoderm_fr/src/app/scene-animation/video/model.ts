@@ -10,6 +10,7 @@ export type VideoFrameMetadata = Pick<SceneVideo, 'sourceFps' | 'sourceFrameRate
 export interface SceneVideo {
   autoplay?: boolean;
   loop?: boolean;
+  useWebGL?: boolean;
   sourceFps?: number;
   sourceFrameRateType?: SourceFrameRateType;
   renderFpsMode?: RenderFpsMode;
@@ -34,6 +35,7 @@ export function parseVideo(input: unknown): SceneVideo {
     || !['cover', 'contain'].includes(v.fit) || typeof v.enabled !== 'boolean' || typeof v.useScrollSpeed !== 'boolean'
     || (v.autoplay !== undefined && typeof v.autoplay !== 'boolean')
     || (v.loop !== undefined && typeof v.loop !== 'boolean')
+    || (v.useWebGL !== undefined && typeof v.useWebGL !== 'boolean')
     || (v.sourceFps !== undefined && !finite(v.sourceFps, .1, 240))
     || (v.sourceFrameRateType !== undefined && !['constant', 'variable', 'unknown'].includes(v.sourceFrameRateType))
     || (v.renderFpsMode !== undefined && !['video', 'custom', 'adaptive'].includes(v.renderFpsMode))

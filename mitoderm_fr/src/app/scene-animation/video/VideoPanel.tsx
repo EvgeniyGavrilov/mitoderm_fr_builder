@@ -131,6 +131,8 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <label><input type="checkbox" checked={video.autoplay ?? false} onChange={e => change({ autoplay: e.target.checked })} /> Автовоспроизведение видео</label>
       <small>Видео запускается без звука. Компоненты из якорей показываются внутри плеера по таймкоду. Прокрутка страницы не меняет прогресс. В конце остаётся последний кадр.</small>
       <label><input type="checkbox" checked={video.loop ?? false} onChange={e => change({ loop: e.target.checked })} /> Повторять видео</label>
+      <label><input type="checkbox" checked={video.useWebGL ?? true} onChange={e => change({ useWebGL: e.target.checked })} /> Использовать WebGL</label>
+      <small>Выключите, чтобы проигрывать ролик как обычное HTML-видео. Якоря и режим воспроизведения сохраняются.</small>
       <label>Частота рендера<select aria-label="Частота рендера" value={video.renderFpsMode ?? 'video'} onChange={event => {
         const renderFpsMode = event.target.value as SceneVideo['renderFpsMode'];
         change({ renderFpsMode, ...(renderFpsMode === 'custom' && video.customFps === undefined ? { customFps: video.sourceFps ?? 24 } : {}) });

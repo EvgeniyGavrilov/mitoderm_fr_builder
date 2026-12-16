@@ -29,6 +29,7 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     renderer.setPixelRatio(videoOnly && window.innerWidth < 768 ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+    if (revision.video?.useWebGL === false) renderer.domElement.style.opacity = '0';
     container.appendChild(renderer.domElement);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, .1, 1000);
     camera.position.set(0, 2, 8); camera.lookAt(0, 0, 0);
@@ -39,7 +40,16 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     const bridge = createSceneBridge(scene, [{ id: 'camera', name: 'Камера', object: camera }, { id: 'ambient', name: 'Окружающий свет', object: ambient }, { id: 'key', name: 'Основной свет', object: key }], wake, { speed: 1, density: 100, particleSize: 1 }, true);
     const visibility = observeSceneVisibility(container, wake);
     bridge.api.bindViewport?.(camera, renderer.domElement);
-    function render(now: number) { frame = 0; if (disposed || window.document.hidden) return; bridge.prepare(now, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false); const preview = bridge.api.videoStatus?.().preview ?? false; if (!preview && !(videoBackdropViewport(renderer.domElement)?.visible ?? visibility.visible)) return; bridge.apply(); renderer.render(scene, camera); if (bridge.isRunning(now)) wake(); }
+    function render(now: number) {
+      frame = 0; if (disposed || window.document.hidden) return;
+      const native = bridge.api.videoStatus?.().native ?? false, canvasOpacity = native ? '0' : '';
+      if (renderer.domElement.style.opacity !== canvasOpacity) renderer.domElement.style.opacity = canvasOpacity;
+      if (native) return;
+      bridge.prepare(now, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+      const preview = bridge.api.videoStatus?.().preview ?? false;
+      if (!preview && !(videoBackdropViewport(renderer.domElement)?.visible ?? visibility.visible)) return;
+      bridge.apply(); renderer.render(scene, camera); if (bridge.isRunning(now)) wake();
+    }
     try {
       applySceneFile(bridge.api, revision, source);
     } catch {
@@ -91,5 +101,5 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     return () => { metadataController.abort(); unsubscribeReadiness?.(); readiness.dispose(); disposed = true; if (resizeTimer) clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
   }, [revision, onUnavailable, source.componentId, source.version, instanceId]);
   const storageKey = `mitoderm:scene:${source.componentId}:${source.version}:${revision.id}:${instanceId}`;
-  return <><div ref={host} className="scene-component__canvas" data-scene-canvas={`${source.componentId}/${source.version}/${revision.id}`} data-scene-height={typeof height === 'number' ? `${height}px` : height} style={{ width: '100%', height }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;
+  return <><div ref={host} className="scene-component__canvas" data-scene-canvas={`${source.componentId}/${source.version}/${revision.id}`} data-scene-height={typeof height === 'number' ? `${height}px` : height} style={{ width: '100%', height, position: 'relative', overflow: 'hidden' }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;
 }

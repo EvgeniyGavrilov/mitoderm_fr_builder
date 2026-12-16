@@ -10,6 +10,7 @@
   "runtimeEnabled": true,
   "version": 2,
   "video": {
+    "useWebGL": false,
     "anchors": [
       {
         "hold": 0,

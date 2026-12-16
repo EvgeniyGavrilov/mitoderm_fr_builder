@@ -11,7 +11,7 @@ import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } fr
 import { createSlidePlayback } from '../slidePlayback';
 import { createFrameScheduler } from './frameScheduler';
 
-export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; renderFps?: number; renderFpsLimit?: number }
+export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; native?: boolean; renderFps?: number; renderFpsLimit?: number }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
 export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let config: SceneVideo | null = null, source: SceneSource | undefined, canvas: HTMLCanvasElement | undefined;
@@ -22,7 +22,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | undefined;
   let layout: ReturnType<typeof controlVideoLayout> | undefined;
   let playerLayout: ReturnType<typeof controlVideoOverlayLayout> | undefined;
-  let playbackScheduler: ReturnType<typeof createFrameScheduler> | undefined;
+  let playbackScheduler: ReturnType<typeof createFrameScheduler> | undefined, lastNativeSeekAt = -Infinity;
   let layoutUsesPlayer = false;
   const slidePlayback = createSlidePlayback();
   let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
@@ -87,10 +87,14 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     cancelNavigation();
   }
   function clearLayout() { navigation = undefined; releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
-  function seek() {
+  function seek(now = performance.now()) {
     if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo) return;
-    const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target));
-    if (Math.abs(video.currentTime - clamped) > .008) video.currentTime = clamped;
+    const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target)), nativeForward = config?.useWebGL === false && clamped > video.currentTime;
+    if (nativeForward && now - lastNativeSeekAt < 1000 / (playbackScheduler?.currentLimit() ?? config?.sourceFps ?? 24) && Math.abs(video.currentTime - clamped) > .008) return;
+    if (Math.abs(video.currentTime - clamped) > .008) {
+      if (nativeForward) lastNativeSeekAt = now;
+      video.currentTime = clamped;
+    }
     if (!video.seeking) releaseFrame();
   }
   function stop() { playRequest++; playing = false; looping = false; playbackScheduler?.stop(); if (video) video.loop = false; video?.pause(); }
@@ -124,7 +128,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         if (playerLayout && !playerLayout.valid) clearLayout();
         if (layoutUsesPlayer) {
           if (!playerLayout && canvas) playerLayout = controlVideoOverlayLayout(config, resized, canvas);
-        } else if (!layout && (preview === null || config.anchors.some(anchor => anchor.selector))) layout = controlVideoLayout(config, resized, canvas);
+        } else if (!layout && (preview === null || config.anchors.some(anchor => anchor.selector))) layout = controlVideoLayout(config, resized, canvas, config.useWebGL === false ? video : undefined);
         warning = (playerLayout ?? layout)?.refresh() ?? ''; layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
@@ -182,12 +186,13 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     slidePlayback.prepare(playerLayout?.autoplayBlocks ?? []);
     slidePlayback.sync(playerLayout ? playerLayout.autoplaySlide() : layout?.autoplaySlide(), !!playerLayout);
     contentNow = contentMoving ? now : null;
-    seek(); updateFit(); if (playing) wake(); notify();
+    seek(now); updateFit(); if (playing && config.useWebGL !== false) wake(); notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
     smoothingNow = catchingUp ? now : null;
     if (navigating || catchingUp || contentMoving || limiting || rate !== 0) schedule();
   }
   function updateFit() {
+    if (config?.useWebGL === false && video) { video.style.objectFit = config.fit; return; }
     if (!texture || !video || !canvas || !config) return;
     const displayAspect = (canvas.clientWidth || canvas.width || 1) / (canvas.clientHeight || canvas.height || 1);
     const videoAspect = (video.videoWidth || 1) / (video.videoHeight || 1), ratio = displayAspect / videoAspect;
@@ -208,7 +213,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     mediaInitialized = false; pageInitialized = false;
     navigation = undefined; releaseFrame();
     playbackScheduler?.dispose(); playbackScheduler = undefined;
-    if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); }
+    if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); video.remove(); }
     texture?.dispose(); mesh?.geometry.dispose(); mesh?.material.dispose(); mesh?.removeFromParent(); mesh = undefined; texture = undefined; video = undefined;
   }
   function load() {
@@ -216,14 +221,21 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     try {
       const src = resolveVideoURL(config.src, source);
       video = document.createElement('video'); video.crossOrigin = 'anonymous'; video.preload = 'auto'; video.muted = true; video.playsInline = true;
+      lastNativeSeekAt = -Infinity;
       playbackScheduler = createFrameScheduler(video, () => ({ mode: config?.renderFpsMode ?? 'video', sourceFps: config?.sourceFps, customFps: config?.customFps }), update);
       video.addEventListener('loadedmetadata', ready); video.addEventListener('loadeddata', decoded); video.addEventListener('seeked', decoded); video.addEventListener('error', failed);
-      texture = new THREE.VideoTexture(video); texture.colorSpace = THREE.SRGBColorSpace;
-      const material = new THREE.MeshBasicMaterial({ map: texture, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
-      // Screen-aligned plane: the scene's camera position and animations cannot move the video.
-      material.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', 'gl_Position = vec4(position.xy * vec2(modelMatrix[0][0], modelMatrix[1][1]), 0.0, 1.0);'); };
-      material.customProgramCacheKey = () => 'scene-video-screen-plane-v1';
-      mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); mesh.frustumCulled = false; mesh.renderOrder = 100000; mesh.visible = false; scene.add(mesh);
+      if (config.useWebGL === false && canvas?.parentElement) {
+        video.setAttribute('aria-hidden', 'true'); video.dataset.sceneNativeVideo = 'true';
+        Object.assign(video.style, { position: 'absolute', top: '0px', left: '0px', display: 'block', width: '100%', height: '100%', pointerEvents: 'none', objectFit: config.fit });
+        canvas.parentElement.appendChild(video);
+      } else {
+        texture = new THREE.VideoTexture(video); texture.colorSpace = THREE.SRGBColorSpace;
+        const material = new THREE.MeshBasicMaterial({ map: texture, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+        // Screen-aligned plane: the scene's camera position and animations cannot move the video.
+        material.onBeforeCompile = shader => { shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', 'gl_Position = vec4(position.xy * vec2(modelMatrix[0][0], modelMatrix[1][1]), 0.0, 1.0);'); };
+        material.customProgramCacheKey = () => 'scene-video-screen-plane-v1';
+        mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); mesh.frustumCulled = false; mesh.renderOrder = 100000; mesh.visible = false; scene.add(mesh);
+      }
       video.src = src; video.load();
     } catch (error) { mediaError = String(error); }
   }
@@ -252,7 +264,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   return {
     active,
     get: () => config ? structuredClone(config) : null,
-    status: (): VideoStatus => ({ ready: !disposed && (!config || isReady()), pageReady: !disposed && (!config || (active() && pageInitialized && !mediaError)), time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning, renderFps: playbackScheduler?.actualFps(performance.now()), renderFpsLimit: playbackScheduler?.currentLimit() }),
+    status: (): VideoStatus => ({ ready: !disposed && (!config || isReady()), pageReady: !disposed && (!config || (active() && pageInitialized && !mediaError)), time: video?.currentTime ?? 0, target, rate, preview: preview !== null, playing, error: mediaError || layoutError, warning, native: config?.useWebGL === false, renderFps: playbackScheduler?.actualFps(performance.now()), renderFpsLimit: playbackScheduler?.currentLimit() }),
     subscribe(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     bind(next: HTMLCanvasElement) { if (canvas !== next) { clearLayout(); } canvas = next; if (active()) { connect(); resized(); } },
     source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },
@@ -260,7 +272,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       const checked = next ? parseVideo(next) : null;
       const withoutPlaybackMetadata = (value: SceneVideo) => JSON.stringify(value, (key, item) => ['name', 'navigationSpeed', 'renderFpsMode', 'customFps', 'sourceFps', 'sourceFrameRateType'].includes(key) ? undefined : item);
       if (config && checked && withoutPlaybackMetadata(config) === withoutPlaybackMetadata(checked)) { config = checked; return; }
-      const reload = checked?.src !== config?.src || checked?.duration !== config?.duration;
+      const reload = checked?.src !== config?.src || checked?.duration !== config?.duration || checked?.useWebGL !== config?.useWebGL;
       stop(); autoplayAttempted = false; smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0;
       clearLayout(); layoutDirty = true; layoutError = ''; warning = '';
       if (reload) load();

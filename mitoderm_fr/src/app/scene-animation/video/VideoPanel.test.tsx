@@ -35,6 +35,16 @@ it('keeps repeat disabled by default and saves it as a separate video setting', 
   fireEvent.click(repeat); expect(bridge.video!()!.loop).toBe(true);
   fireEvent.click(repeat); expect(bridge.video!()!.loop).toBe(false);
 });
+it('switches between the WebGL and native HTML video renderers', () => {
+  const bridge = api(); renderPanel(bridge);
+  const checkbox = screen.getByRole('checkbox', { name: 'Использовать WebGL' });
+  expect(checkbox).toBeChecked();
+  fireEvent.click(checkbox);
+  expect(bridge.video!().useWebGL).toBe(false);
+  fireEvent.click(checkbox);
+  expect(bridge.video!().useWebGL).toBe(true);
+});
+
 it('selects video, custom and adaptive render FPS independently from the measured source FPS', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, sourceFps: 24, sourceFrameRateType: 'constant' });
   renderPanel(bridge);

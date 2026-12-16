@@ -10,7 +10,7 @@ import { playableVideo, videoSegments, type SceneVideo } from './model';
 
 /** One owner per DOM section. A bad selector never partially changes page geometry. */
 const owners = new WeakMap<HTMLElement, object>();
-export function controlVideoLayout(video: SceneVideo, resized: () => void, canvas?: HTMLCanvasElement) {
+export function controlVideoLayout(video: SceneVideo, resized: () => void, canvas?: HTMLCanvasElement, nativeVideo?: HTMLVideoElement) {
   video = playableVideo(video);
   if (!video.anchors.length) throw new Error('Все якоря находятся за концом видео. Переместите точку в доступный диапазон или выберите более длинное видео.');
   const wrapper = video.wrapper ? resolvePageTarget(video.wrapper) : null;
@@ -79,7 +79,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   try {
     for (const block of blocks) frames.push(createSectionFrame(block, resized));
     resizeFrames();
-    if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false, video.backdropExtendToTop ?? false);
+    if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false, video.backdropExtendToTop ?? false, nativeVideo);
     blocks.forEach(block => owners.set(block, token));
   } catch (error) { backdrop?.dispose(); frames.reverse().forEach(frame => frame.dispose()); throw error; }
   const tracks = frames.map(frame => frame.track);

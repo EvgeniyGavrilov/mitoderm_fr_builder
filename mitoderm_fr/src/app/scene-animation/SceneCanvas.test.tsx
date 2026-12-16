@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SceneCanvas } from './SceneCanvas';
 import { initialTimeline, newTrack, zoomSpin } from './v2/model';
-const renderers = vi.hoisted(() => [] as any[]), metadataProbe = vi.hoisted(() => vi.fn()), editorApis = vi.hoisted(() => [] as any[]);
+const { renderers, metadataProbe, editorApis } = vi.hoisted(() => ({ renderers: [] as any[], metadataProbe: vi.fn(), editorApis: [] as any[] }));
 vi.mock('./video/media', async importOriginal => ({ ...await importOriginal<typeof import('./video/media')>(), measureVideoFrameRate: metadataProbe }));
 vi.mock('three', async importOriginal => {
   const actual = await importOriginal<typeof import('three')>();
@@ -45,6 +45,19 @@ it('uses lightweight WebGL for a video scene on a narrow high-DPR viewport', asy
   const renderer = renderers[0];
   expect(renderer.options).toMatchObject({ antialias: false });
   expect(renderer.setPixelRatio).toHaveBeenCalledWith(1.5);
+  view.unmount();
+});
+
+it('uses a native HTML video instead of drawing WebGL when disabled', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const { createVideo } = await import('./video/model');
+  const video = { ...createVideo('/video.mp4', 'Video', 10), useWebGL: false };
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video }} />);
+  const renderer = renderers[0]; renderer.render.mockClear(); tick();
+  expect(renderer.render).not.toHaveBeenCalled();
+  expect(renderer.domElement.style.opacity).toBe('0');
+  expect(view.container.querySelector('[data-scene-canvas] video')).not.toBeNull();
   view.unmount();
 });
 

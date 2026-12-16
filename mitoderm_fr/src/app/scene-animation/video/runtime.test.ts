@@ -168,6 +168,45 @@ it('presents nested scene anchors in its player during looping playback and rest
   } finally { runtime.dispose(); }
 });
 
+it('renders native HTML video without a WebGL mesh and disposes it with the runtime', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, scene, cube, config } = setup();
+  bindPlayer(runtime);
+  try {
+    runtime.set({ ...config, autoplay: true, useWebGL: false }); tick(); await Promise.resolve();
+    const video = videos.at(-1)!;
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.isConnected).toBe(true);
+    expect(video.style.objectFit).toBe('cover');
+    expect(scene.children).toEqual([cube]);
+    expect(runtime.status()).toMatchObject({ native: true });
+    expect(runtime.get()!.useWebGL).toBe(false);
+    runtime.dispose();
+    expect(video.isConnected).toBe(false);
+  } finally { runtime.dispose(); }
+});
+
+it('caps native forward seeks to the source FPS without rewinding scroll progress', () => {
+  const { runtime, config } = setup();
+  try {
+    runtime.set({ ...config, useWebGL: false, sourceFps: 24, smoothingMs: 0 }); tick();
+    const video = videos.at(-1)!;
+    const samples: { now: number; target: number; current: number }[] = [];
+    for (let now = 0; now <= 100; now += 10) {
+      scroll = now * 10; window.dispatchEvent(new Event('scroll')); tick(now);
+      samples.push({ now, target: runtime.status().target, current: video.currentTime });
+    }
+    const firstSeek = samples.find(sample => sample.now === 10)!.current;
+    expect(firstSeek).toBeGreaterThan(0);
+    for (const now of [20, 30, 40, 50]) expect(samples.find(sample => sample.now === now)!.current).toBe(firstSeek);
+    expect(samples.find(sample => sample.now === 60)!.current).toBeGreaterThan(firstSeek);
+    for (let index = 1; index < samples.length; index++) {
+      expect(samples[index].target).toBeGreaterThanOrEqual(samples[index - 1].target);
+      expect(samples[index].current).toBeGreaterThanOrEqual(samples[index - 1].current);
+    }
+  } finally { runtime.dispose(); }
+});
+
 it('repeats the chosen video range only when the optional loop setting is enabled', async () => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
@@ -310,6 +349,19 @@ it('does not recreate textures for settings edits, but disposes them for replace
   runtime.set({ ...config, fit: 'contain' }); tick(); expect(videos).toHaveLength(1); expect(dispose).not.toHaveBeenCalled();
   runtime.set({ ...config, src: '/next.mp4' }); tick(); expect(dispose).toHaveBeenCalledOnce(); expect(videos).toHaveLength(2);
   runtime.set(null); expect(scene.children).toHaveLength(1); expect(runtime.active()).toBe(false); runtime.dispose();
+});
+it('moves native video with the scroll backdrop and restores its original host on release', () => {
+  const { runtime, config } = setup();
+  const canvas = bindPlayer(runtime), host = canvas.parentElement!;
+  try {
+    runtime.set({ ...config, useWebGL: false }); tick();
+    const native = videos.at(-1)!;
+    expect(native.closest('[data-scene-video-backdrop]')).not.toBeNull();
+    expect(native.parentElement).toBe(canvas.parentElement);
+    runtime.enable(false);
+    expect(native.parentElement).toBe(host);
+    expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+  } finally { runtime.dispose(); }
 });
 it('releases heights when playback is disabled and recalculates at the current position on resize', () => {
   const { runtime, video } = setup(); runtime.enable(false); expect(document.querySelector<HTMLElement>('#start')!.style.height).toBe('');
