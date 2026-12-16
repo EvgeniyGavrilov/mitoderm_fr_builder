@@ -29,6 +29,19 @@ export async function videoMetadata(src: string, signal?: AbortSignal, file?: Fi
   const metadata = await readVideoMetadata(src, signal, measured.sourceFps === undefined);
   return { ...metadata, ...measured };
 }
+export async function measureVideoFrameRate(src: string, signal?: AbortSignal): Promise<VideoFrameMetadata> {
+  if (/\.mp4(?:$|[?#])/i.test(src)) {
+    try {
+      const response = await fetch(src, { signal, credentials: 'same-origin', cache: 'force-cache' });
+      if (response.ok) {
+        const frameRate = parseMp4FrameRate(await response.arrayBuffer());
+        if (frameRate) return { sourceFps: frameRate.fps, sourceFrameRateType: frameRate.type };
+      }
+    } catch (error) { if (signal?.aborted) throw error; }
+  }
+  const { sourceFps, sourceFrameRateType } = await readVideoMetadata(src, signal, true);
+  return { sourceFps, sourceFrameRateType };
+}
 function readVideoMetadata(src: string, signal: AbortSignal | undefined, measureFps: boolean): Promise<VideoMetadata> {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video'); video.preload = 'metadata'; video.muted = true; video.playsInline = true; video.crossOrigin = 'anonymous';

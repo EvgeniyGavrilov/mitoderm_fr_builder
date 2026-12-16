@@ -35,6 +35,9 @@ it('shows timed components in native absolute overlays without transforms or scr
     expect(first.parentElement!.style.height).toBe('');
     expect(last.style.visibility).toBe('hidden');
     expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
+    const styles = vi.spyOn(window, 'getComputedStyle'); styles.mockClear();
+    layout.syncContent(1);
+    expect(styles).not.toHaveBeenCalled();
     layout.syncContent(5);
     expect(first.style.visibility).toBe('visible');
     expect(first.inert).toBeTruthy();
@@ -68,10 +71,30 @@ it('hides a nested overlay with its owner and stacks it above the owner scene', 
     expect(viewport.style.visibility).toBe('hidden');
     expect(layout.autoplaySlide()).toBeUndefined();
     ownerZone.style.visibility = 'visible';
-    layout.syncContent(0);
+    layout.refresh();
     expect(viewport.style.visibility).toBe('visible');
     expect(viewport.style.zIndex).toBe('3');
     expect(layout.autoplaySlide()).toBe(document.querySelector('#anchor'));
     expect(layout.autoplayBlocks).toEqual([document.querySelector('#anchor')]);
+  } finally { layout.dispose(); }
+});
+
+it('preserves the CSS scene height when the measured viewport height changes', () => {
+  document.body.innerHTML = '<div data-scene-canvas data-scene-height="100vh"><canvas></canvas></div><section id="anchor"></section>';
+  addComponentZoneFixtures();
+  const canvas = document.querySelector('canvas')!;
+  let height = 844;
+  vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => ({ top: 0, left: 0, width: 390, height, bottom: height, right: 390 } as DOMRect));
+  const config = createVideo('/test.mp4', 'Player', 10);
+  config.anchors[0].selector = '#anchor';
+  const viewport = document.querySelector('#anchor')!.parentElement!;
+  const layout = controlVideoOverlayLayout(config, vi.fn(), canvas);
+  try {
+    layout.syncContent(0);
+    expect(viewport.style.height).toBe('100vh');
+    expect(viewport.style.maxHeight).toBe('100vh');
+    height = 700; layout.refresh();
+    expect(viewport.style.height).toBe('100vh');
+    expect(viewport.style.maxHeight).toBe('100vh');
   } finally { layout.dispose(); }
 });

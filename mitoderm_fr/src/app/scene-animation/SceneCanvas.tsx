@@ -9,6 +9,7 @@ import type { SceneRevision } from './sceneDocument';
 import type { SceneSource } from './objectSchema';
 import { createSceneBridge, type SceneEditorAPI } from './sceneBridge';
 import { SceneEditor } from './SceneEditor';
+import { measureVideoFrameRate, resolveVideoURL } from './video/media';
 
 /** A reusable canvas for generated component scenes; every GPU resource belongs to this mount. */
 export function SceneCanvas({ document, revision, source, instanceId = '', fallback, onUnavailable, height = 480, onReadyChange }: { document?: unknown; revision: SceneRevision; source: SceneSource; instanceId?: string; fallback?: ReactNode; onUnavailable?(): void; height?: string | number; onReadyChange?(ready: boolean): void }) {
@@ -45,6 +46,15 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
       disposed = true; cancelAnimationFrame(frame); visibility.dispose(); bridge.dispose(); renderer.dispose(); renderer.domElement.remove();
       setUnavailable(true); onUnavailable?.(); return () => readiness.dispose();
     }
+    const metadataController = new AbortController();
+    if (revision.video?.enabled && revision.video.sourceFps === undefined) {
+      const initial = revision.video;
+      void measureVideoFrameRate(resolveVideoURL(initial.src, source), metadataController.signal).then(metadata => {
+        if (metadataController.signal.aborted || metadata.sourceFps === undefined) return;
+        const current = bridge.api.video?.();
+        if (current?.src === initial.src && current.duration === initial.duration && current.sourceFps === undefined) bridge.api.setVideo?.({ ...current, ...metadata });
+      }).catch(() => {});
+    }
     const slidePlayback = (event: Event) => {
       const detail = (event as CustomEvent<ScenePlaybackEventDetail>).detail;
       if (detail.target !== container && !detail.target.contains(container)) return;
@@ -78,8 +88,8 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     const lost = (event: Event) => { event.preventDefault(); contextLost = true; if (resizeTimer) clearTimeout(resizeTimer); readiness.setReady(false); readinessCallback.current?.(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.document.addEventListener('visibilitychange', wake);
-    return () => { unsubscribeReadiness?.(); readiness.dispose(); disposed = true; if (resizeTimer) clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { metadataController.abort(); unsubscribeReadiness?.(); readiness.dispose(); disposed = true; if (resizeTimer) clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
   }, [revision, onUnavailable, source.componentId, source.version, instanceId]);
   const storageKey = `mitoderm:scene:${source.componentId}:${source.version}:${revision.id}:${instanceId}`;
-  return <><div ref={host} className="scene-component__canvas" data-scene-canvas={`${source.componentId}/${source.version}/${revision.id}`} style={{ width: '100%', height }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;
+  return <><div ref={host} className="scene-component__canvas" data-scene-canvas={`${source.componentId}/${source.version}/${revision.id}`} data-scene-height={typeof height === 'number' ? `${height}px` : height} style={{ width: '100%', height }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;
 }

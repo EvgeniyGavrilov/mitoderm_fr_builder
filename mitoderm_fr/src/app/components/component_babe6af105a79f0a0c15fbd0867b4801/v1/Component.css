@@ -29,5 +29,6 @@
 @media (max-width: 768px) {
   .biospicule-anchor-babe6a { padding-inline: 6%; }
   .biospicule-anchor-babe6a__intro { width: 100%; }
+  .biospicule-anchor-babe6a__title { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { .biospicule-anchor-babe6a__title { animation: none; } }

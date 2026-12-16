@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SceneCanvas } from './SceneCanvas';
 import { initialTimeline, newTrack, zoomSpin } from './v2/model';
-const renderers = vi.hoisted(() => [] as any[]);
+const renderers = vi.hoisted(() => [] as any[]), metadataProbe = vi.hoisted(() => vi.fn()), editorApis = vi.hoisted(() => [] as any[]);
+vi.mock('./video/media', async importOriginal => ({ ...await importOriginal<typeof import('./video/media')>(), measureVideoFrameRate: metadataProbe }));
 vi.mock('three', async importOriginal => {
   const actual = await importOriginal<typeof import('three')>();
   return { ...actual, WebGLRenderer: class {
@@ -14,14 +15,15 @@ vi.mock('three', async importOriginal => {
     constructor(options: unknown) { this.options = options; renderers.push(this); }
   } };
 });
-vi.mock('./SceneEditor', () => ({ SceneEditor: () => null }));
+vi.mock('./SceneEditor', () => ({ SceneEditor: (props: { api: unknown }) => { editorApis.push(props.api); return null; } }));
 vi.mock('./viewportGizmo', () => ({ createViewportGizmo: () => ({ select() {}, sync() {}, setVisible() {}, dispose() {} }) }));
 const source = { componentId: 'Example', version: 'v1', sourceFile: 'scene.json' };
 const frames = new Map<number, FrameRequestCallback>();
 let observer: IntersectionObserverCallback, observedHost: Element, disconnect: ReturnType<typeof vi.fn>, nextFrame = 0;
 beforeEach(() => {
   mockVideoFrameRects();
-  frames.clear(); renderers.length = 0;
+  frames.clear(); renderers.length = 0; editorApis.length = 0;
+  metadataProbe.mockReset(); metadataProbe.mockReturnValue(new Promise(() => {}));
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frames.set(++nextFrame, callback); return nextFrame; });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
@@ -43,6 +45,19 @@ it('uses lightweight WebGL for a video scene on a narrow high-DPR viewport', asy
   const renderer = renderers[0];
   expect(renderer.options).toMatchObject({ antialias: false });
   expect(renderer.setPixelRatio).toHaveBeenCalledWith(1.5);
+  view.unmount();
+});
+
+it('enriches legacy video FPS metadata without reloading the media', async () => {
+  metadataProbe.mockResolvedValue({ sourceFps: 24, sourceFrameRateType: 'constant' });
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const { createVideo } = await import('./video/model');
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video: createVideo('/video.mp4', 'Video', 10) }} />);
+  await act(async () => { await Promise.resolve(); });
+  expect(metadataProbe).toHaveBeenCalledOnce();
+  expect(editorApis.at(-1).video()).toMatchObject({ sourceFps: 24, sourceFrameRateType: 'constant' });
+  expect(load).toHaveBeenCalledOnce();
   view.unmount();
 });
 

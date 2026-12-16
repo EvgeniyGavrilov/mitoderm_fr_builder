@@ -23,13 +23,18 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
   }, [value.enabled]);
   useLayoutEffect(() => {
     if (!value.enabled) { setBox(null); return; }
-    let frame = 0;
-    const measure = () => {
+    const observed = new Set<HTMLElement>();
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const mutationObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
+    const container = start.current?.parentElement;
+    if (container) mutationObserver?.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'inert', 'data-scene-anchor-state'] });
+    function measure() {
       const boxes: DOMRect[] = [];
       let node = start.current?.nextElementSibling;
       while (node && node !== end.current) {
         for (const root of componentLayoutRoots(node)) {
           if (root.hasAttribute('hidden') || root.hasAttribute('data-editor-tools') || root.hasAttribute('data-component-link-areas')) continue;
+          if (!observed.has(root)) { observed.add(root); resizeObserver?.observe(root); }
           const style = getComputedStyle(root), rect = root.getBoundingClientRect();
           if (style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0) boxes.push(rect);
         }
@@ -41,12 +46,14 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
         next = { left, top, width: Math.max(...boxes.map(box => box.right)) - left, height: Math.max(...boxes.map(box => box.bottom)) - top };
       }
       setBox(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
-    };
-    const tick = () => { measure(); frame = requestAnimationFrame(tick); };
-    tick();
+    }
+    measure();
     window.addEventListener('scroll', measure, true);
     window.addEventListener('resize', measure);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure); };
+    return () => {
+      resizeObserver?.disconnect(); mutationObserver?.disconnect();
+      window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure);
+    };
   }, [value.enabled, c.owner]);
   const editing = c.editing && c.error !== 'source' && !c.saving;
   return <>

@@ -30,11 +30,11 @@ function createOverlayFrame(element: HTMLElement, removed: () => void) {
   return {
     viewport,
     get valid() { return !disposed && element.parentElement === viewport && track.isConnected; },
-    place(rect: DOMRect, zIndex: number) {
+    place(rect: DOMRect, zIndex: number, cssHeight?: string) {
       if (disposed) return;
       const parent = (viewport.offsetParent ?? document.scrollingElement ?? document.documentElement) as HTMLElement, parentRect = parent.getBoundingClientRect();
-      const top = rect.top - parentRect.top + parent.scrollTop - parent.clientTop, left = rect.left - parentRect.left + parent.scrollLeft - parent.clientLeft;
-      Object.assign(viewport.style, { top: `${top}px`, left: `${left}px`, width: `${rect.width}px`, height: `${rect.height}px`, maxHeight: `${rect.height}px`, zIndex: String(zIndex) });
+      const top = rect.top - parentRect.top + parent.scrollTop - parent.clientTop, left = rect.left - parentRect.left + parent.scrollLeft - parent.clientLeft, height = cssHeight ?? `${rect.height}px`;
+      Object.assign(viewport.style, { top: `${top}px`, left: `${left}px`, width: `${rect.width}px`, height, maxHeight: height, zIndex: String(zIndex) });
     },
     present(progress: number, state: 'before' | 'active' | 'after', mode: 'continuous' | 'switch', visible: boolean, interactive: boolean) {
       if (disposed) return;
@@ -65,27 +65,34 @@ export function controlVideoOverlayLayout(video: SceneVideo, resized: () => void
   const frames: ReturnType<typeof createOverlayFrame>[] = [];
   try { blocks.forEach(block => frames.push(createOverlayFrame(block, resized))); }
   catch (error) { frames.forEach(frame => frame.dispose()); throw error; }
-  let currentTime = video.start, geometry = '', autoplaySlide: HTMLElement | undefined;
-  function syncContent(time = currentTime) {
-    currentTime = time;
-    if (!frames.length) { autoplaySlide = undefined; return false; }
-    const rect = canvas.getBoundingClientRect(), times = anchors.map(anchor => anchor.time);
-    let cssVisible = true;
+  const cssHeight = canvas.closest('[data-scene-canvas]')?.getAttribute('data-scene-height') || undefined, times = anchors.map(anchor => anchor.time);
+  let currentTime = video.start, geometry = '', autoplaySlide: HTMLElement | undefined, cssVisible = true, visibilityDirty = true, ownerZ = 0;
+  const visibilityObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => { visibilityDirty = true; resized(); });
+  for (let node: HTMLElement | null = canvas; node; node = node.parentElement) visibilityObserver?.observe(node, { attributes: true, attributeFilter: ['style', 'class', 'hidden', 'inert'] });
+  function measureVisibility() {
+    cssVisible = true;
     for (let node: HTMLElement | null = canvas; node; node = node.parentElement) {
       const visibility = getComputedStyle(node).visibility;
       if (visibility === 'hidden' || visibility === 'collapse') { cssVisible = false; break; }
     }
+    const ownerZone = canvas.closest('[data-scene-player-owned]')?.parentElement;
+    ownerZ = ownerZone ? Number.parseInt(getComputedStyle(ownerZone).zIndex, 10) || 0 : 0;
+    visibilityDirty = false;
+  }
+  function syncContent(time = currentTime) {
+    currentTime = time;
+    if (!frames.length) { autoplaySlide = undefined; return false; }
+    if (visibilityDirty) measureVisibility();
+    const rect = canvas.getBoundingClientRect();
     let current = time < times[0] ? -1 : 0;
     while (current + 1 < times.length && time >= times[current + 1]) current++;
     const underlay = current > 0 && anchors[current]?.autoplay ? current - 1 : -1;
     const playerVisible = cssVisible && rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0;
     autoplaySlide = playerVisible && anchors[current]?.autoplay ? blocks[current] : undefined;
-    const ownerZone = canvas.closest('[data-scene-player-owned]')?.parentElement;
-    const ownerZ = ownerZone ? Number.parseInt(getComputedStyle(ownerZone).zIndex, 10) || 0 : 0;
-    const nextGeometry = [rect.left + window.scrollX, rect.top + window.scrollY, rect.width, rect.height, current, ownerZ].join(':');
+    const nextGeometry = [rect.left + window.scrollX, rect.top + window.scrollY, rect.width, cssHeight ? 0 : rect.height, current, ownerZ].join(':');
     if (geometry !== nextGeometry) {
       geometry = nextGeometry;
-      frames.forEach((frame, index) => frame.place(rect, ownerZ + (anchors[index].zIndex ?? 1) + (index === current && underlay >= 0 ? 1 : 0)));
+      frames.forEach((frame, index) => frame.place(rect, ownerZ + (anchors[index].zIndex ?? 1) + (index === current && underlay >= 0 ? 1 : 0), cssHeight));
     }
     frames.forEach((frame, index) => {
       const end = times[index + 1] ?? video.end;
@@ -103,7 +110,7 @@ export function controlVideoOverlayLayout(video: SceneVideo, resized: () => void
     autoplaySlide: () => autoplaySlide,
     syncContent,
     get valid() { return canvas.isConnected && frames.every(frame => frame.valid); },
-    refresh() { geometry = ''; syncContent(); return ''; },
-    dispose() { observer?.disconnect(); frames.forEach(frame => frame.dispose()); },
+    refresh() { visibilityDirty = true; geometry = ''; syncContent(); return ''; },
+    dispose() { observer?.disconnect(); visibilityObserver?.disconnect(); frames.forEach(frame => frame.dispose()); },
   };
 }

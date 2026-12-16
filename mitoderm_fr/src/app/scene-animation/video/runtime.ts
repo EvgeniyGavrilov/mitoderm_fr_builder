@@ -258,7 +258,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     source(next: SceneSource) { if (source?.componentId === next.componentId && source.version === next.version) return; source = next; if (config?.src.startsWith('./media/')) load(); },
     set(next: SceneVideo | null) {
       const checked = next ? parseVideo(next) : null;
-      const withoutPlaybackMetadata = (value: SceneVideo) => JSON.stringify(value, (key, item) => ['name', 'navigationSpeed', 'renderFpsMode', 'customFps'].includes(key) ? undefined : item);
+      const withoutPlaybackMetadata = (value: SceneVideo) => JSON.stringify(value, (key, item) => ['name', 'navigationSpeed', 'renderFpsMode', 'customFps', 'sourceFps', 'sourceFrameRateType'].includes(key) ? undefined : item);
       if (config && checked && withoutPlaybackMetadata(config) === withoutPlaybackMetadata(checked)) { config = checked; return; }
       const reload = checked?.src !== config?.src || checked?.duration !== config?.duration;
       stop(); autoplayAttempted = false; smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0;

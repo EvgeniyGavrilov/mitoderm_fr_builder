@@ -58,6 +58,16 @@ it('shows bundled areas without APIs and resets drafts locally', () => {
   expect(screen.getByRole('link', { name: 'Товар' })).toHaveStyle({ pointerEvents: 'auto' });
   expect(editorFetch).not.toHaveBeenCalled();
 });
+it('updates link geometry on scroll without a permanent animation loop', () => {
+  sources.set('Example/v1', layer());
+  const animation = vi.spyOn(window, 'requestAnimationFrame');
+  render(<Example />);
+  expect(animation).not.toHaveBeenCalled();
+  expect(screen.getByRole('link', { name: 'Товар' })).toBeInTheDocument();
+  fireEvent.scroll(window);
+  expect(screen.getByRole('link', { name: 'Товар' })).toHaveStyle({ pointerEvents: 'auto' });
+});
+
 it('keeps invalid and conflicting drafts off the server, follows JSON updates and resets to the newest snapshot', async () => {
   const view = render(<Example />); open(); toggle(); add();
   vi.mocked(editorFetch).mockResolvedValueOnce(Response.json({ error: { code: 'revision_conflict' } }, { status: 409 }));
