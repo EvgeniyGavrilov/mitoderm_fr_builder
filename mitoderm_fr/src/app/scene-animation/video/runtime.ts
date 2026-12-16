@@ -10,6 +10,7 @@ import { smoothVideoTime } from './smoothing';
 import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 import { createSlidePlayback } from '../slidePlayback';
 import { createFrameScheduler } from './frameScheduler';
+import { createSceneResizeObserver, sceneResizeDisabled } from '../observerPolicy';
 
 export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; native?: boolean; renderFps?: number; renderFpsLimit?: number }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
@@ -28,6 +29,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
   let frame = 0, disposed = false, enabled = true, layoutDirty = true, layoutError = '', mediaError = '', warning = '';
   let preview: number | null = null, playing = false, looping = false, playbackPreview = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
+  let catchUpNow: number | undefined, catchUpAnchor = -1;
   let autoplayAttempted = false, playRequest = 0;
   let smoothingNow: number | null = null;
   let contentNow: number | null = null;
@@ -88,7 +90,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   function clearLayout() { navigation = undefined; releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
   function seek(now = performance.now()) {
-    if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo) return;
+    if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo || (config?.catchUp && !config.autoplay && preview === null && !navigation)) return;
     const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target)), nativeForward = config?.useWebGL === false && clamped > video.currentTime;
     if (nativeForward && now - lastNativeSeekAt < 1000 / (playbackScheduler?.currentLimit() ?? config?.sourceFps ?? 24) && Math.abs(video.currentTime - clamped) > .008) return;
     if (Math.abs(video.currentTime - clamped) > .008) {
@@ -97,7 +99,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     if (!video.seeking) releaseFrame();
   }
-  function stop() { playRequest++; playing = false; looping = false; playbackScheduler?.stop(); if (video) video.loop = false; video?.pause(); }
+  function stop() { playRequest++; playing = false; looping = false; catchUpNow = undefined; playbackScheduler?.stop(); if (video) { video.loop = false; video.playbackRate = 1; } video?.pause(); }
   async function play(loop = config?.loop ?? false, preserveLayout = false) {
     if (!video || !config || !active() || disposed) return;
     const media = video, request = ++playRequest;
@@ -110,6 +112,30 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       if (request !== playRequest || video !== media || disposed) return;
       playing = false; looping = false; media.loop = false;
       mediaError = 'Браузер не разрешил воспроизведение. Нажмите Play ещё раз.'; notify();
+    }
+  }
+  function updateCatchUp(now: number, destination: number) {
+    if (!video || !config) return;
+    const speed = config.catchUpRate ?? 1;
+    let anchor = 0;
+    while (anchor + 1 < config.anchors.length && destination >= config.anchors[anchor + 1].time) anchor++;
+    if (anchor !== catchUpAnchor) {
+      catchUpAnchor = anchor;
+      if (config.resetOnAnchor) { stop(); video.currentTime = config.anchors[anchor].time; }
+    }
+    const current = video.currentTime, tolerance = .02;
+    if (destination > current + tolerance) {
+      if (!playing) { video.playbackRate = speed; void play(false, true); }
+      else if (video.playbackRate !== speed) video.playbackRate = speed;
+      catchUpNow = undefined;
+    } else {
+      if (playing) stop();
+      if (destination < current - tolerance) {
+        const elapsed = catchUpNow === undefined ? 0 : now - catchUpNow;
+        const next = Math.max(destination, current - elapsed / 1000 * speed);
+        if (next < current - .008) video.currentTime = next;
+        catchUpNow = now; schedule();
+      } else catchUpNow = undefined;
     }
   }
   function update(now: number) {
@@ -165,7 +191,9 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       catchingUp = target !== sample.time;
       rate = sample.rate; previousDistance = distance; previousNow = now;
     }
-    if (playing) {
+    const catchUpActive = !!config.catchUp && !config.autoplay && preview === null && !navigating;
+    if (catchUpActive) updateCatchUp(now, target);
+    else if (playing) {
       // Native looping can wrap before a RAF observes the source's last frame.
       loopRestarted = looping && video.currentTime < target;
       if (video.currentTime >= config.end) {
@@ -250,10 +278,10 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   function connect() {
     disconnect(); if (!active()) return; connected = true;
-    window.addEventListener('scroll', scroll, true); window.addEventListener('resize', resized);
+    window.addEventListener('scroll', scroll, true); if (!sceneResizeDisabled()) window.addEventListener('resize', resized);
     window.addEventListener('click', navigate); window.addEventListener('hashchange', hashChanged); window.addEventListener('popstate', hashChanged);
     for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, interruptNavigation, { passive: true });
-    if (canvas && typeof ResizeObserver !== 'undefined') { canvasObserver = new ResizeObserver(resized); canvasObserver.observe(canvas); }
+    if (canvas) { canvasObserver = createSceneResizeObserver(resized); canvasObserver?.observe(canvas); }
     if (typeof MutationObserver !== 'undefined') {
       mutation = new MutationObserver(records => {
         if (records.some(r => !(r.target instanceof Element && r.target.closest('.scene-editor,[data-editor-tools],[data-scene-video-backdrop]')) && [...r.addedNodes, ...r.removedNodes].some(n => n instanceof Element && !n.matches('.scene-editor,[data-editor-tools],[data-scene-video-backdrop]')))) resized();
@@ -273,7 +301,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       const withoutPlaybackMetadata = (value: SceneVideo) => JSON.stringify(value, (key, item) => ['name', 'navigationSpeed', 'renderFpsMode', 'customFps', 'sourceFps', 'sourceFrameRateType'].includes(key) ? undefined : item);
       if (config && checked && withoutPlaybackMetadata(config) === withoutPlaybackMetadata(checked)) { config = checked; return; }
       const reload = checked?.src !== config?.src || checked?.duration !== config?.duration || checked?.useWebGL !== config?.useWebGL;
-      stop(); autoplayAttempted = false; smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0;
+      stop(); autoplayAttempted = false; smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0; catchUpAnchor = -1;
       clearLayout(); layoutDirty = true; layoutError = ''; warning = '';
       if (reload) load();
       if (!checked) disposeMedia();
@@ -285,7 +313,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       if (!enabled) { stop(); clearLayout(); disconnect(); } else { autoplayAttempted = false; connect(); resized(); }
       notify();
     },
-    preview(time: number | null) { cancelNavigation(); scrollLimit?.dispose(); scrollLimit = undefined; stop(); autoplayAttempted = false; smoothingNow = null; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },
+    preview(time: number | null) { cancelNavigation(); scrollLimit?.dispose(); scrollLimit = undefined; stop(); autoplayAttempted = false; smoothingNow = null; catchUpAnchor = -1; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },
     play,
     apply(): (() => void) | undefined {
       if (!active() || !mesh) return;

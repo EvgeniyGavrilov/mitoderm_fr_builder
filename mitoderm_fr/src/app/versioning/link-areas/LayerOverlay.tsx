@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { componentLayoutRoots } from '@app/component-layout/ComponentLayout';
+import { createSceneResizeObserver, sceneResizeDisabled } from '@app/scene-animation/observerPolicy';
 import { LinkAreas } from './LinkAreas';
 import type { LayerController } from './useLayerState';
 import './link-areas.css';
@@ -24,7 +25,7 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
   useLayoutEffect(() => {
     if (!value.enabled) { setBox(null); return; }
     const observed = new Set<HTMLElement>();
-    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const resizeObserver = createSceneResizeObserver(measure);
     const mutationObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(measure);
     const container = start.current?.parentElement;
     if (container) mutationObserver?.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'inert', 'data-scene-anchor-state'] });
@@ -49,7 +50,7 @@ export function LayerOverlay({ controller: c, children }: { controller: LayerCon
     }
     measure();
     window.addEventListener('scroll', measure, true);
-    window.addEventListener('resize', measure);
+    if (!sceneResizeDisabled()) window.addEventListener('resize', measure);
     return () => {
       resizeObserver?.disconnect(); mutationObserver?.disconnect();
       window.removeEventListener('scroll', measure, true); window.removeEventListener('resize', measure);

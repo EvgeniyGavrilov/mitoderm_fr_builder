@@ -10,6 +10,15 @@
 
 VersionControl находится только в общей обёртке, не дублировать внутри версии. Части ссылок используют nav.* чужого словаря — явно показать scope изменения. Legal-row flex gap-6 не имеет flex-wrap: проверить длинные RU подписи на 320px. Сохранять все href, rel для external и семантику footer.
 
+## Версия сборки
+
+`BuildVersion.tsx` показывает версию из `src/app/build-version.json` во всех версиях footer.
+Файл генерирует `scripts/update-build-version.mjs` из `mitoderm_fr/package.json`.
+`scripts/deploy-vercel.sh` запускает генератор перед подготовкой `client`: последнее
+число версии увеличивается на 1, версии в package.json и package-lock.json синхронизируются.
+Режим `--check` генерирует текущую версию без увеличения. Не менять номер вручную в JSX
+или сгенерированном JSON и не увеличивать его отдельно перед запуском деплой-скрипта.
+
 ## Источники
 
 ID — [identity.json](identity.json); версии и публичные экспорты — [index.ts](index.ts).

@@ -11,6 +11,9 @@ export interface SceneVideo {
   autoplay?: boolean;
   loop?: boolean;
   useWebGL?: boolean;
+  catchUp?: boolean;
+  catchUpRate?: number;
+  resetOnAnchor?: boolean;
   sourceFps?: number;
   sourceFrameRateType?: SourceFrameRateType;
   renderFpsMode?: RenderFpsMode;
@@ -36,6 +39,9 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.autoplay !== undefined && typeof v.autoplay !== 'boolean')
     || (v.loop !== undefined && typeof v.loop !== 'boolean')
     || (v.useWebGL !== undefined && typeof v.useWebGL !== 'boolean')
+    || (v.catchUp !== undefined && typeof v.catchUp !== 'boolean')
+    || (v.catchUpRate !== undefined && !finite(v.catchUpRate, .1, 10))
+    || (v.resetOnAnchor !== undefined && typeof v.resetOnAnchor !== 'boolean')
     || (v.sourceFps !== undefined && !finite(v.sourceFps, .1, 240))
     || (v.sourceFrameRateType !== undefined && !['constant', 'variable', 'unknown'].includes(v.sourceFrameRateType))
     || (v.renderFpsMode !== undefined && !['video', 'custom', 'adaptive'].includes(v.renderFpsMode))

@@ -45,6 +45,17 @@ it('switches between the WebGL and native HTML video renderers', () => {
   expect(bridge.video!().useWebGL).toBe(true);
 });
 
+it('enables capped catch-up playback and anchor resets', () => {
+  const bridge = api(); renderPanel(bridge);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Догоняющее воспроизведение' }));
+  expect(bridge.video!().catchUp).toBe(true);
+  const rate = screen.getByLabelText('Максимальная скорость догоняния, ×');
+  fireEvent.change(rate, { target: { value: '2' } }); fireEvent.blur(rate);
+  expect(bridge.video!().catchUpRate).toBe(2);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Сбрасывать видео на якоре' }));
+  expect(bridge.video!().resetOnAnchor).toBe(true);
+});
+
 it('selects video, custom and adaptive render FPS independently from the measured source FPS', () => {
   const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, sourceFps: 24, sourceFrameRateType: 'constant' });
   renderPanel(bridge);

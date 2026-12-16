@@ -6,6 +6,7 @@ import { Logo } from "@components/Logo";
 import { Instagram, Linkedin, Facebook } from "lucide-react";
 import type { FooterKey } from "./Component.dict";
 import { productLines } from "@data/products";
+import { BuildVersion } from "../BuildVersion";
 
 type FooterLink = { key: FooterKey; to: string };
 
@@ -110,6 +111,7 @@ export function Component() {
             translationKey="footer.rights"
             prefix={<>© {new Date().getFullYear()} Mitoderm Ltd. </>}
           />
+          <BuildVersion />
           <div className="mito-footer-v4__legal">
             {legal.map(({ key, to }) => (
               <EditableText as={Link} translationKey={key}

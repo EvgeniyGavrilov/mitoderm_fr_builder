@@ -1,6 +1,7 @@
 import { leaseComponentZone } from '@app/component-layout/ComponentLayout';
 import { resolvePageTarget } from '../anchors/targets';
 import type { SceneVideo } from './model';
+import { createSceneResizeObserver } from '../observerPolicy';
 
 function createOverlayFrame(element: HTMLElement, removed: () => void) {
   const viewport = element.parentElement, track = viewport?.parentElement;
@@ -102,7 +103,7 @@ export function controlVideoOverlayLayout(video: SceneVideo, resized: () => void
     });
     return false;
   }
-  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resized);
+  const observer = createSceneResizeObserver(resized);
   observer?.observe(canvas); blocks.forEach(block => observer?.observe(block));
   return {
     blocks,

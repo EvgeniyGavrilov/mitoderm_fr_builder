@@ -7,6 +7,7 @@ import type { ScrollTimePoint } from './scrollLimit';
 import { createVideoBackdrop } from './backdrop';
 import { resolvePageTarget } from '../anchors/targets';
 import { playableVideo, videoSegments, type SceneVideo } from './model';
+import { createSceneResizeObserver } from '../observerPolicy';
 
 /** One owner per DOM section. A bad selector never partially changes page geometry. */
 const owners = new WeakMap<HTMLElement, object>();
@@ -143,7 +144,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     return displayedOffset !== destination;
   };
   syncContent(contentTime);
-  const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resized) : null;
+  const observer = createSceneResizeObserver(resized);
   observer?.observe(parent); if (scrollport && scrollport !== parent) observer?.observe(scrollport);
   const observed = new Set<HTMLElement>();
   for (const block of blocks) for (let node: HTMLElement | null = block; node && node !== parent; node = node.parentElement) {

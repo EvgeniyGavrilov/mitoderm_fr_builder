@@ -770,6 +770,8 @@
           }
         ],
         "backdropExtendToTop": true,
+        "catchUp": true,
+        "catchUpRate": 1,
         "contentMode": "switch",
         "contentScrollSpeed": 1,
         "contentSmoothingMs": 0,
@@ -783,6 +785,7 @@
         "name": "v-tech.mp4",
         "navigationSpeed": "instant",
         "pixelsPerSecond": 300,
+        "resetOnAnchor": true,
         "scrollContainer": "",
         "scrollTailFactor": 0.3,
         "smoothingMs": 350,

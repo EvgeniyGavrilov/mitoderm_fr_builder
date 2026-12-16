@@ -133,6 +133,14 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <label><input type="checkbox" checked={video.loop ?? false} onChange={e => change({ loop: e.target.checked })} /> Повторять видео</label>
       <label><input type="checkbox" checked={video.useWebGL ?? true} onChange={e => change({ useWebGL: e.target.checked })} /> Использовать WebGL</label>
       <small>Выключите, чтобы проигрывать ролик как обычное HTML-видео. Якоря и режим воспроизведения сохраняются.</small>
+      {!video.autoplay && <>
+        <label><input type="checkbox" checked={video.catchUp ?? false} onChange={e => change({ catchUp: e.target.checked })} /> Догоняющее воспроизведение</label>
+        {video.catchUp && <>
+          <Numeric label="Максимальная скорость догоняния, ×" value={video.catchUpRate ?? 1} min={0.1} max={10} onChange={catchUpRate => change({ catchUpRate })} />
+          <label><input type="checkbox" checked={video.resetOnAnchor ?? false} onChange={e => change({ resetOnAnchor: e.target.checked })} /> Сбрасывать видео на якоре</label>
+          <small>Видео играет с ограниченной скоростью, а не ищет кадр для каждого пикселя скролла. При сбросе на якоре текущее время сразу становится таймкодом якоря.</small>
+        </>}
+      </>}
       <label>Частота рендера<select aria-label="Частота рендера" value={video.renderFpsMode ?? 'video'} onChange={event => {
         const renderFpsMode = event.target.value as SceneVideo['renderFpsMode'];
         change({ renderFpsMode, ...(renderFpsMode === 'custom' && video.customFps === undefined ? { customFps: video.sourceFps ?? 24 } : {}) });

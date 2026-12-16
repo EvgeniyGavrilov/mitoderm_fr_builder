@@ -277,6 +277,15 @@ it('preserves the optional WebGL renderer flag and rejects non-boolean values', 
   expect(() => parseVideo({ ...video, useWebGL: 'yes' })).toThrow();
 });
 
+it('persists and validates catch-up playback settings', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), catchUp: true, catchUpRate: 2, resetOnAnchor: true };
+  expect(parseVideo(JSON.parse(JSON.stringify(video)))).toEqual(video);
+  expect(() => parseVideo({ ...video, catchUp: 'yes' })).toThrow();
+  expect(() => parseVideo({ ...video, catchUpRate: 0 })).toThrow();
+  expect(() => parseVideo({ ...video, catchUpRate: 11 })).toThrow();
+  expect(() => parseVideo({ ...video, resetOnAnchor: 'yes' })).toThrow();
+});
+
 it('preserves measured frame rate and validates independent render FPS settings', () => {
   const video = { ...createVideo('/video.mp4', 'Video', 10), sourceFps: 24, sourceFrameRateType: 'constant' as const, renderFpsMode: 'custom' as const, customFps: 12 };
   expect(parseVideo(JSON.parse(JSON.stringify(video)))).toEqual(video);

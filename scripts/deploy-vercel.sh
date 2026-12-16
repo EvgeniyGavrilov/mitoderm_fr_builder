@@ -37,6 +37,13 @@ if [[ "$ALIASES" != *"www.mitoderm.com"* ]]; then
   exit 1
 fi
 
+printf '%s\n' 'Обновляю версию для footer…'
+if ((CHECK_ONLY)); then
+  node "$ROOT/scripts/update-build-version.mjs" --no-bump
+else
+  node "$ROOT/scripts/update-build-version.mjs"
+fi
+
 printf '%s\n' 'Подготавливаю актуальный client из исходников…'
 make -C "$ROOT/mitoderm_fr_sr" prepare-app
 
@@ -65,8 +72,8 @@ fi
 printf '%s\n' 'Проверяю Go-обработчик формы…'
 go -C "$ROOT/mitoderm_fr_sr" test ./internal/mitocard ./api ./cmd/preparevercel
 
-printf '%s\n' 'Запускаю тесты формы MitoCard…'
-npm --prefix "$ROOT/mitoderm_fr" test -- --run src/app/components/component_9f45597652492ec48b6f8213c2f6d19d/v1/Component.test.tsx
+printf '%s\n' 'Запускаю тесты формы MitoCard и footer…'
+npm --prefix "$ROOT/mitoderm_fr" test -- --run src/app/components/component_9f45597652492ec48b6f8213c2f6d19d/v1/Component.test.tsx src/app/components/Footer
 
 printf '%s\n' 'Устанавливаю зависимости и собираю подготовленный client…'
 npm --prefix "$CLIENT" ci

@@ -207,6 +207,21 @@ it('caps native forward seeks to the source FPS without rewinding scroll progres
   } finally { runtime.dispose(); }
 });
 
+it('plays catch-up video at a capped rate and resets it on each anchor', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, catchUpRate: 2, resetOnAnchor: true, smoothingMs: 0 }); tick();
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.playbackRate).toBe(2);
+    video.currentTime = 7;
+    scroll = 3000; window.dispatchEvent(new Event('scroll')); tick(132);
+    expect(video.currentTime).toBe(10);
+    expect(play).toHaveBeenCalledOnce();
+  } finally { runtime.dispose(); }
+});
+
 it('repeats the chosen video range only when the optional loop setting is enabled', async () => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();

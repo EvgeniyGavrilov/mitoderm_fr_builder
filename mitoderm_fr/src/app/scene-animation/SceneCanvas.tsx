@@ -10,6 +10,7 @@ import type { SceneSource } from './objectSchema';
 import { createSceneBridge, type SceneEditorAPI } from './sceneBridge';
 import { SceneEditor } from './SceneEditor';
 import { measureVideoFrameRate, resolveVideoURL } from './video/media';
+import { createSceneResizeObserver, sceneResizeDisabled } from './observerPolicy';
 
 /** A reusable canvas for generated component scenes; every GPU resource belongs to this mount. */
 export function SceneCanvas({ document, revision, source, instanceId = '', fallback, onUnavailable, height = 480, onReadyChange }: { document?: unknown; revision: SceneRevision; source: SceneSource; instanceId?: string; fallback?: ReactNode; onUnavailable?(): void; height?: string | number; onReadyChange?(ready: boolean): void }) {
@@ -82,8 +83,8 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     const unsubscribeReadiness = bridge.api.onVideoStatus?.(updateReadiness);
     updateReadiness();
     let viewportWidth = 0, viewportHeight = 0, allocated = false, resizeTimer: ReturnType<typeof setTimeout> | undefined;
-    const resize = () => {
-      if (disposed || contextLost) return;
+    const resize = (force = false) => {
+      if (disposed || contextLost || (!force && sceneResizeDisabled())) return;
       const viewport = videoBackdropViewport(renderer.domElement), width = viewport?.width || container.clientWidth || 1, height = viewport?.height || container.clientHeight || 480;
       if (width !== viewportWidth || height !== viewportHeight) {
         viewportWidth = width; viewportHeight = height; camera.aspect = width / height; camera.updateProjectionMatrix();
@@ -94,7 +95,7 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
       wake();
     };
     renderer.domElement.addEventListener(VIDEO_VIEWPORT_EVENT, resize);
-    const observer = new ResizeObserver(resize); observer.observe(container); resize(); setApi(bridge.api);
+    const observer = createSceneResizeObserver(resize); observer?.observe(container); resize(true); setApi(bridge.api);
     const lost = (event: Event) => { event.preventDefault(); contextLost = true; if (resizeTimer) clearTimeout(resizeTimer); readiness.setReady(false); readinessCallback.current?.(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.document.addEventListener('visibilitychange', wake);

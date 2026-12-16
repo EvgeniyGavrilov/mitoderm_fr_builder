@@ -1256,6 +1256,8 @@
     "sourceDir": "src/app/components/Footer",
     "targetDir": "client/src/app/components/Footer",
     "copyPaths": [
+      "BuildVersion.test.tsx",
+      "BuildVersion.tsx",
       "GUIDELINE.md",
       "identity.json",
       "index.template.ts",
