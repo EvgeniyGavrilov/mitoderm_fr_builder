@@ -786,6 +786,7 @@
         "navigationSpeed": "instant",
         "pixelsPerSecond": 300,
         "resetOnAnchor": true,
+        "reverseCatchUp": true,
         "scrollContainer": "",
         "scrollTailFactor": 0.3,
         "smoothingMs": 350,

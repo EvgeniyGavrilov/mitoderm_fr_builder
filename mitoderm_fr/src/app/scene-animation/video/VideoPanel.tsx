@@ -139,6 +139,8 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
           <Numeric label="Максимальная скорость догоняния, ×" value={video.catchUpRate ?? 1} min={0.1} max={10} onChange={catchUpRate => change({ catchUpRate })} />
           <label><input type="checkbox" checked={video.resetOnAnchor ?? false} onChange={e => change({ resetOnAnchor: e.target.checked })} /> Сбрасывать видео на якоре</label>
           <small>Видео играет с ограниченной скоростью, а не ищет кадр для каждого пикселя скролла. При сбросе на якоре текущее время сразу становится таймкодом якоря.</small>
+          <label><input type="checkbox" checked={video.reverseCatchUp ?? false} onChange={e => change({ reverseCatchUp: e.target.checked })} /> Обратное догоняющее воспроизведение</label>
+          <small>При прокрутке назад видео догоняет нужный таймкод от текущего кадра, без сброса на пройденных якорях. Используется та же максимальная скорость догоняния; сброс при движении вперёд сохраняется.</small>
         </>}
       </>}
       <label>Частота рендера<select aria-label="Частота рендера" value={video.renderFpsMode ?? 'video'} onChange={event => {

@@ -14,6 +14,7 @@ export interface SceneVideo {
   catchUp?: boolean;
   catchUpRate?: number;
   resetOnAnchor?: boolean;
+  reverseCatchUp?: boolean;
   sourceFps?: number;
   sourceFrameRateType?: SourceFrameRateType;
   renderFpsMode?: RenderFpsMode;
@@ -42,6 +43,7 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.catchUp !== undefined && typeof v.catchUp !== 'boolean')
     || (v.catchUpRate !== undefined && !finite(v.catchUpRate, .1, 10))
     || (v.resetOnAnchor !== undefined && typeof v.resetOnAnchor !== 'boolean')
+    || (v.reverseCatchUp !== undefined && typeof v.reverseCatchUp !== 'boolean')
     || (v.sourceFps !== undefined && !finite(v.sourceFps, .1, 240))
     || (v.sourceFrameRateType !== undefined && !['constant', 'variable', 'unknown'].includes(v.sourceFrameRateType))
     || (v.renderFpsMode !== undefined && !['video', 'custom', 'adaptive'].includes(v.renderFpsMode))

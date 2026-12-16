@@ -54,6 +54,16 @@ it('enables capped catch-up playback and anchor resets', () => {
   expect(bridge.video!().catchUpRate).toBe(2);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Сбрасывать видео на якоре' }));
   expect(bridge.video!().resetOnAnchor).toBe(true);
+  const reverse = screen.getByRole('checkbox', { name: 'Обратное догоняющее воспроизведение' });
+  expect(reverse).not.toBeChecked();
+  fireEvent.click(reverse);
+  expect(bridge.video!()).toMatchObject({ reverseCatchUp: true, resetOnAnchor: true, catchUpRate: 2 });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Догоняющее воспроизведение' }));
+  expect(screen.queryByRole('checkbox', { name: 'Обратное догоняющее воспроизведение' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Догоняющее воспроизведение' }));
+  expect(screen.getByRole('checkbox', { name: 'Обратное догоняющее воспроизведение' })).toBeChecked();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Обратное догоняющее воспроизведение' }));
+  expect(bridge.video!().reverseCatchUp).toBe(false);
 });
 
 it('selects video, custom and adaptive render FPS independently from the measured source FPS', () => {

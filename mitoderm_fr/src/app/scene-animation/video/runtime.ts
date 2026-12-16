@@ -120,8 +120,11 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     let anchor = 0;
     while (anchor + 1 < config.anchors.length && destination >= config.anchors[anchor + 1].time) anchor++;
     if (anchor !== catchUpAnchor) {
+      // Keep the displayed frame on reverse crossings so the existing capped
+      // reverse seek can catch up, instead of replaying the earlier section.
+      const reverse = config.reverseCatchUp && anchor < catchUpAnchor;
       catchUpAnchor = anchor;
-      if (config.resetOnAnchor) { stop(); video.currentTime = config.anchors[anchor].time; }
+      if (config.resetOnAnchor && !reverse) { stop(); video.currentTime = config.anchors[anchor].time; }
     }
     const current = video.currentTime, tolerance = .02;
     if (destination > current + tolerance) {

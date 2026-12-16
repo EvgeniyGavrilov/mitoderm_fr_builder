@@ -222,6 +222,41 @@ it('plays catch-up video at a capped rate and resets it on each anchor', async (
   } finally { runtime.dispose(); }
 });
 
+it.each([undefined, false, true])('handles reverse anchor crossings with reverseCatchUp=%s', async reverseCatchUp => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, catchUpRate: 2, resetOnAnchor: true, reverseCatchUp, smoothingMs: 0,
+      anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] });
+    tick();
+    scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(100);
+    await Promise.resolve();
+    expect(video.currentTime).toBe(5); // Forward crossings still reset to the anchor.
+    expect(runtime.status().target).toBe(6);
+    video.currentTime = 6;
+    play.mockClear();
+    scroll = 1200; window.dispatchEvent(new Event('scroll')); tick(200);
+    expect(runtime.status().target).toBe(2);
+    if (!reverseCatchUp) {
+      expect(video.currentTime).toBe(0);
+      expect(play).toHaveBeenCalledOnce(); // Existing behavior replays the previous section forward.
+      expect(video.playbackRate).toBe(2);
+    } else {
+      expect(video.currentTime).toBe(6);
+      expect(runtime.status().playing).toBe(false);
+      tick(300); expect(video.currentTime).toBeCloseTo(5.8);
+      tick(400); expect(video.currentTime).toBeCloseTo(5.6);
+      tick(2200); expect(video.currentTime).toBe(2);
+      tick(2300); expect(video.currentTime).toBe(2);
+      expect(play).not.toHaveBeenCalled();
+      expect(frames.size).toBe(0);
+      scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(2400);
+      expect(video.currentTime).toBe(5);
+      expect(play).toHaveBeenCalledOnce();
+    }
+  } finally { runtime.dispose(); }
+});
+
 it('repeats the chosen video range only when the optional loop setting is enabled', async () => {
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();

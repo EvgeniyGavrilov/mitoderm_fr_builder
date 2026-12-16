@@ -278,8 +278,11 @@ it('preserves the optional WebGL renderer flag and rejects non-boolean values', 
 });
 
 it('persists and validates catch-up playback settings', () => {
-  const video = { ...createVideo('/video.mp4', 'Video', 10), catchUp: true, catchUpRate: 2, resetOnAnchor: true };
+  const video = { ...createVideo('/video.mp4', 'Video', 10), catchUp: true, catchUpRate: 2, resetOnAnchor: true, reverseCatchUp: true };
   expect(parseVideo(JSON.parse(JSON.stringify(video)))).toEqual(video);
+  expect(parseVideo({ ...video, reverseCatchUp: false }).reverseCatchUp).toBe(false);
+  expect(parseVideo(createVideo('/video.mp4', 'Video', 10)).reverseCatchUp).toBeUndefined();
+  expect(() => parseVideo({ ...video, reverseCatchUp: 'yes' })).toThrow();
   expect(() => parseVideo({ ...video, catchUp: 'yes' })).toThrow();
   expect(() => parseVideo({ ...video, catchUpRate: 0 })).toThrow();
   expect(() => parseVideo({ ...video, catchUpRate: 11 })).toThrow();
