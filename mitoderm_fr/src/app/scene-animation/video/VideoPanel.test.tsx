@@ -35,6 +35,22 @@ it('keeps repeat disabled by default and saves it as a separate video setting', 
   fireEvent.click(repeat); expect(bridge.video!()!.loop).toBe(true);
   fireEvent.click(repeat); expect(bridge.video!()!.loop).toBe(false);
 });
+it('selects video, custom and adaptive render FPS independently from the measured source FPS', () => {
+  const bridge = api(); bridge.setVideo!({ ...bridge.video!()!, sourceFps: 24, sourceFrameRateType: 'constant' });
+  renderPanel(bridge);
+  const select = screen.getByLabelText('Частота рендера');
+  expect(select).toHaveValue('video');
+  fireEvent.change(select, { target: { value: 'custom' } });
+  expect(bridge.video!()).toMatchObject({ sourceFps: 24, renderFpsMode: 'custom', customFps: 24 });
+  const input = screen.getByLabelText('FPS рендера');
+  fireEvent.change(input, { target: { value: '12' } }); fireEvent.blur(input);
+  expect(bridge.video!().customFps).toBe(12);
+  fireEvent.change(select, { target: { value: 'adaptive' } });
+  expect(bridge.video!()).toMatchObject({ renderFpsMode: 'adaptive', customFps: 12 });
+  fireEvent.change(select, { target: { value: 'video' } });
+  expect(bridge.video!()).toMatchObject({ renderFpsMode: 'video', sourceFps: 24, customFps: 12 });
+});
+
 it('edits a separate route, calculates section heights and allows clearing numeric drafts before committing', () => {
   const bridge = api(); renderPanel(bridge);
   const density = screen.getByLabelText('Пикселей прокрутки на секунду видео');
@@ -72,7 +88,7 @@ it('previews on the canvas and releases manual control on unmount', () => {
   view.unmount(); expect(bridge.previewVideo).toHaveBeenLastCalledWith(null);
 });
 it('loads a permanent URL with metadata and selects the video object', async () => {
-  vi.mocked(videoMetadata).mockResolvedValue(12);
+  vi.mocked(videoMetadata).mockResolvedValue({ duration: 12, sourceFps: 24, sourceFrameRateType: 'constant' });
   const bridge = api(), selected = vi.fn();
   render(<AddVideo api={bridge} source={{ componentId: 'Example', version: 'v1', sourceFile: 'scene.json' }} onSelect={selected} />);
   fireEvent.click(screen.getByRole('button', { name: 'Заменить видео' }));
@@ -397,7 +413,7 @@ it('configures a per-anchor navigation element through the page picker with spee
 
 
 it('replaces the source through the upload menu while keeping named anchors and scroll settings', async () => {
-  vi.mocked(videoMetadata).mockResolvedValue(4);
+  vi.mocked(videoMetadata).mockResolvedValue({ duration: 4, sourceFps: 24, sourceFrameRateType: 'constant' });
   const bridge = api(), before = structuredClone(bridge.video!()!);
   before.anchors[1].selector = '#last'; before.wrapper = '#story'; before.pixelsPerSecond = 800;
   bridge.setVideo!(before);

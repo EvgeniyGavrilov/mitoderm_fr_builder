@@ -23,9 +23,11 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     const readiness = registerSceneReadiness({ ...source, instanceId });
     const container = host.current!;
     let renderer: THREE.WebGLRenderer;
-    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { setUnavailable(true); onUnavailable?.(); return () => readiness.dispose(); }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const videoOnly = !!revision.video?.enabled;
+    try { renderer = new THREE.WebGLRenderer({ antialias: !videoOnly, alpha: true }); } catch { setUnavailable(true); onUnavailable?.(); return () => readiness.dispose(); }
+    renderer.setPixelRatio(videoOnly && window.innerWidth < 768 ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, .1, 1000);
     camera.position.set(0, 2, 8); camera.lookAt(0, 0, 0);
@@ -59,21 +61,24 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     };
     const unsubscribeReadiness = bridge.api.onVideoStatus?.(updateReadiness);
     updateReadiness();
-    let viewportWidth = 0, viewportHeight = 0;
+    let viewportWidth = 0, viewportHeight = 0, allocated = false, resizeTimer: ReturnType<typeof setTimeout> | undefined;
     const resize = () => {
+      if (disposed || contextLost) return;
       const viewport = videoBackdropViewport(renderer.domElement), width = viewport?.width || container.clientWidth || 1, height = viewport?.height || container.clientHeight || 480;
       if (width !== viewportWidth || height !== viewportHeight) {
-        viewportWidth = width; viewportHeight = height;
-        renderer.setSize(width, height); camera.aspect = width / height; camera.updateProjectionMatrix();
+        viewportWidth = width; viewportHeight = height; camera.aspect = width / height; camera.updateProjectionMatrix();
+        const allocate = () => { resizeTimer = undefined; if (!disposed && !contextLost) { allocated = true; renderer.setSize(width, height, false); wake(); } };
+        if (!allocated) allocate();
+        else { if (resizeTimer) clearTimeout(resizeTimer); resizeTimer = setTimeout(allocate, 120); }
       }
       wake();
     };
     renderer.domElement.addEventListener(VIDEO_VIEWPORT_EVENT, resize);
     const observer = new ResizeObserver(resize); observer.observe(container); resize(); setApi(bridge.api);
-    const lost = (event: Event) => { event.preventDefault(); contextLost = true; readiness.setReady(false); readinessCallback.current?.(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
+    const lost = (event: Event) => { event.preventDefault(); contextLost = true; if (resizeTimer) clearTimeout(resizeTimer); readiness.setReady(false); readinessCallback.current?.(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.document.addEventListener('visibilitychange', wake);
-    return () => { unsubscribeReadiness?.(); readiness.dispose(); disposed = true; cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { unsubscribeReadiness?.(); readiness.dispose(); disposed = true; if (resizeTimer) clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
   }, [revision, onUnavailable, source.componentId, source.version, instanceId]);
   const storageKey = `mitoderm:scene:${source.componentId}:${source.version}:${revision.id}:${instanceId}`;
   return <><div ref={host} className="scene-component__canvas" data-scene-canvas={`${source.componentId}/${source.version}/${revision.id}`} style={{ width: '100%', height }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;

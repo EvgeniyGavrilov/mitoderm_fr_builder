@@ -268,3 +268,13 @@ it('preserves and validates video autoplay independently of slide autoplay', () 
   expect(parseVideo({ ...video, loop: true }).loop).toBe(true);
   expect(() => parseVideo({ ...video, loop: 'yes' })).toThrow();
 });
+
+it('preserves measured frame rate and validates independent render FPS settings', () => {
+  const video = { ...createVideo('/video.mp4', 'Video', 10), sourceFps: 24, sourceFrameRateType: 'constant' as const, renderFpsMode: 'custom' as const, customFps: 12 };
+  expect(parseVideo(JSON.parse(JSON.stringify(video)))).toEqual(video);
+  expect(parseVideo({ ...video, renderFpsMode: 'adaptive', customFps: undefined })).toMatchObject({ renderFpsMode: 'adaptive', sourceFps: 24 });
+  expect(parseVideo(createVideo('/video.mp4', 'Video', 10)).renderFpsMode).toBeUndefined();
+  for (const patch of [{ sourceFps: 0 }, { sourceFps: NaN }, { sourceFrameRateType: 'fast' }, { renderFpsMode: 'automatic' }, { renderFpsMode: 'custom', customFps: undefined }, { renderFpsMode: 'custom', customFps: 0 }, { renderFpsMode: 'custom', customFps: 241 }]) {
+    expect(() => parseVideo({ ...video, ...patch })).toThrow();
+  }
+});

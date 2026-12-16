@@ -42,11 +42,11 @@ export function AddVideo({ api, source, onSelect }: { api?: SceneEditorAPI; sour
       if (file && (!/\.(mp4|webm)$/i.test(file.name) || file.size > 200 * 1024 * 1024)) throw new Error('Выберите MP4 или WebM до 200 МБ.');
       const src = file ? (temporary = URL.createObjectURL(file)) : url.trim();
       if (!file && !/^(https?:\/\/|\/(?!\/))/.test(src)) throw new Error('Укажите HTTPS-ссылку или путь от корня сайта.');
-      const duration = await videoMetadata(src, abort.signal);
+      const metadata = await videoMetadata(src, abort.signal, file);
       const saved = file ? await uploadVideo(file, source, abort.signal) : src;
       if (abort.signal.aborted) return;
       const previous = api?.video?.();
-      const next = previous ? replaceVideoSource(previous, saved, duration) : parseVideo(createVideo(saved, file?.name.slice(0, 120) || 'Фоновое видео', duration));
+      const next = previous ? replaceVideoSource(previous, saved, metadata.duration, metadata) : parseVideo(createVideo(saved, file?.name.slice(0, 120) || 'Фоновое видео', metadata.duration, metadata));
       api?.setVideoSource?.(source); api?.setVideo?.(next);
       onSelect(VIDEO_ID); setOpen(false);
     } catch (reason) { if (!abort.signal.aborted) setError(reason instanceof Error ? reason.message : String(reason)); }
@@ -87,7 +87,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
   useEffect(() => api.onObjectsChange?.(() => { const next = api.video?.(); if (next) setVideo(next); }), [api]);
   useEffect(() => api.onVideoStatus?.(() => {
     const next = api.videoStatus?.();
-    setStatus(previous => next?.error === previous?.error && next?.warning === previous?.warning ? previous : next);
+    setStatus(previous => next?.error === previous?.error && next?.warning === previous?.warning && Math.round(next?.renderFps ?? 0) === Math.round(previous?.renderFps ?? 0) && next?.renderFpsLimit === previous?.renderFpsLimit ? previous : next);
   }), [api]);
   useEffect(() => () => api.previewVideo?.(null), [api]);
   function change(patch: Partial<SceneVideo>) {
@@ -131,6 +131,12 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       <label><input type="checkbox" checked={video.autoplay ?? false} onChange={e => change({ autoplay: e.target.checked })} /> Автовоспроизведение видео</label>
       <small>Видео запускается без звука. Компоненты из якорей показываются внутри плеера по таймкоду. Прокрутка страницы не меняет прогресс. В конце остаётся последний кадр.</small>
       <label><input type="checkbox" checked={video.loop ?? false} onChange={e => change({ loop: e.target.checked })} /> Повторять видео</label>
+      <label>Частота рендера<select aria-label="Частота рендера" value={video.renderFpsMode ?? 'video'} onChange={event => {
+        const renderFpsMode = event.target.value as SceneVideo['renderFpsMode'];
+        change({ renderFpsMode, ...(renderFpsMode === 'custom' && video.customFps === undefined ? { customFps: video.sourceFps ?? 24 } : {}) });
+      }}><option value="video">По видео{video.sourceFps ? ` (${video.sourceFps} fps)` : ''}</option><option value="custom">Точное значение</option><option value="adaptive">Адаптивная</option></select></label>
+      {(video.renderFpsMode ?? 'video') === 'custom' && <Numeric label="FPS рендера" value={video.customFps ?? video.sourceFps ?? 24} min={1} max={240} onChange={customFps => change({ customFps })} />}
+      <small>Настройка ограничивает только рендер. Скорость видео и таймкоды якорей не меняются. Значения выше FPS источника не создают новые кадры.{video.sourceFps ? ` Источник: ${video.sourceFps} fps.` : ' FPS источника не определён.'}{status?.renderFps ? ` Рендер: ${status.renderFps.toFixed(1)} fps.` : ''}{video.renderFpsMode === 'adaptive' && status?.renderFpsLimit ? ` Лимит: ${status.renderFpsLimit.toFixed(1)} fps.` : ''}</small>
       <label>Заполнение холста<select aria-label="Заполнение холста" value={video.fit} onChange={e => change({ fit: e.target.value as SceneVideo['fit'] })}><option value="cover">Заполнить — обрезать края</option><option value="contain">Вписать — показать целиком</option></select></label>
       <small>Длительность файла: {video.duration.toFixed(3)} с · без звука</small>
       <div className="scene-video__row">

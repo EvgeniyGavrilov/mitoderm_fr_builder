@@ -9,8 +9,9 @@ vi.mock('three', async importOriginal => {
   const actual = await importOriginal<typeof import('three')>();
   return { ...actual, WebGLRenderer: class {
     domElement = document.createElement('canvas');
+    options: unknown;
     setPixelRatio = vi.fn(); setSize = vi.fn(); render = vi.fn(); dispose = vi.fn();
-    constructor() { renderers.push(this); }
+    constructor(options: unknown) { this.options = options; renderers.push(this); }
   } };
 });
 vi.mock('./SceneEditor', () => ({ SceneEditor: () => null }));
@@ -30,9 +31,37 @@ beforeEach(() => {
     observe(host: Element) { observedHost = host; } disconnect = disconnect;
   });
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
 function tick(now = 0) { act(() => { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback(now)); }); }
 function visibility(isIntersecting: boolean) { act(() => observer([{ target: observedHost, isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver)); }
+it('uses lightweight WebGL for a video scene on a narrow high-DPR viewport', async () => {
+  vi.stubGlobal('devicePixelRatio', 3); vi.stubGlobal('innerWidth', 390);
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const { createVideo } = await import('./video/model');
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video: createVideo('/video.mp4', 'Video', 10) }} />);
+  const renderer = renderers[0];
+  expect(renderer.options).toMatchObject({ antialias: false });
+  expect(renderer.setPixelRatio).toHaveBeenCalledWith(1.5);
+  view.unmount();
+});
+
+it('decouples CSS canvas size from GPU allocation and debounces viewport reallocations', async () => {
+  vi.useFakeTimers();
+  const { VIDEO_VIEWPORT_EVENT } = await import('./video/backdrop');
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [] }} />);
+  const renderer = renderers[0], host = view.container.querySelector('[data-scene-canvas]')!;
+  renderer.setSize.mockClear();
+  Object.defineProperties(host, { clientWidth: { value: 390 }, clientHeight: { value: 700 } });
+  renderer.domElement.dispatchEvent(new Event(VIDEO_VIEWPORT_EVENT));
+  expect(renderer.setSize).not.toHaveBeenCalled();
+  expect(renderer.domElement.style.width).toBe('100%');
+  expect(renderer.domElement.style.height).toBe('100%');
+  act(() => { vi.advanceTimersByTime(120); });
+  expect(renderer.setSize).toHaveBeenCalledWith(390, 700, false);
+  view.unmount();
+});
+
 it('does not redraw static canvases for rapid page scrolling and releases scheduled work on unmount', () => {
   const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [] }} />);
   tick(); const renderer = renderers[0]; renderer.render.mockClear();
@@ -61,6 +90,7 @@ it('coalesces scroll bursts, skips invisible WebGL work and resumes at current s
 });
 
 it('renders and resizes the video backdrop even when its original component slot is offscreen', async () => {
+  vi.useFakeTimers();
   const { createVideo } = await import('./video/model');
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
@@ -70,10 +100,10 @@ it('renders and resizes the video backdrop even when its original component slot
   vi.spyOn(view.container.querySelector('main')!, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 1000, top: 0, bottom: 4000 } as DOMRect);
   vi.spyOn(view.container.querySelector('#a')!, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 3000 } as DOMRect);
   vi.spyOn(view.container.querySelector('#b')!, 'getBoundingClientRect').mockReturnValue({ top: 3000, bottom: 4000 } as DOMRect);
-  visibility(false); tick(); tick();
+  visibility(false); tick(); tick(); act(() => { vi.runAllTimers(); });
   const renderer = renderers[0];
   expect(renderer.domElement.closest('[data-scene-video-backdrop]')).not.toBeNull();
-  expect(renderer.setSize).toHaveBeenCalledWith(1000, window.innerHeight);
+  expect(renderer.setSize).toHaveBeenCalledWith(1000, window.innerHeight, false);
   expect(renderer.render).toHaveBeenCalled();
   view.unmount(); expect(document.querySelector('[data-scene-video-backdrop]')).toBeNull();
   expect(frames.size).toBe(0);

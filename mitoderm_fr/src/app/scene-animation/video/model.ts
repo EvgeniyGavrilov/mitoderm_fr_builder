@@ -4,9 +4,16 @@ export const DEFAULT_NAVIGATION_SPEED = 1200;
 export type NavigationSpeed = number | 'instant';
 export interface AnchorNavigation { selector: string; speed?: NavigationSpeed; freezeVideo: boolean }
 export interface VideoAnchor { id: string; name: string; time: number; selector: string; hold: number; zIndex?: number; maxScrollVideoRate?: number | null; accumulateScroll?: boolean; resetScrollOnEnter?: boolean; autoplay?: boolean; navigation?: AnchorNavigation }
+export type RenderFpsMode = 'video' | 'custom' | 'adaptive';
+export type SourceFrameRateType = 'constant' | 'variable' | 'unknown';
+export type VideoFrameMetadata = Pick<SceneVideo, 'sourceFps' | 'sourceFrameRateType'>;
 export interface SceneVideo {
   autoplay?: boolean;
   loop?: boolean;
+  sourceFps?: number;
+  sourceFrameRateType?: SourceFrameRateType;
+  renderFpsMode?: RenderFpsMode;
+  customFps?: number;
   contentMode?: 'continuous' | 'switch';
   independentContentScroll?: boolean; contentScrollSpeed?: number;
   limitContentWhileVideoWaits?: boolean;
@@ -14,8 +21,8 @@ export interface SceneVideo {
   enabled: boolean; fit: 'cover' | 'contain'; pixelsPerSecond: number; useScrollSpeed: boolean;
   wrapper: string; scrollContainer?: string; smoothingMs?: number; contentSmoothingMs?: number; backdropClass?: string; limitScrollToVideo?: boolean; maxScrollVideoRate?: number; accumulateScroll?: boolean; scrollTailFactor?: number; stickyExit?: boolean; backdropExtendToTop?: boolean; navigationSpeed?: NavigationSpeed; anchors: VideoAnchor[];
 }
-export function createVideo(src: string, name: string, duration: number): SceneVideo {
-  return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0, contentSmoothingMs: DEFAULT_CONTENT_SMOOTHING_MS, contentMode: 'continuous',
+export function createVideo(src: string, name: string, duration: number, metadata: VideoFrameMetadata = {}): SceneVideo {
+  return { version: 1, name, src, duration, start: 0, end: duration, enabled: true, fit: 'cover', pixelsPerSecond: 300, useScrollSpeed: false, wrapper: '', scrollContainer: '', smoothingMs: 0, contentSmoothingMs: DEFAULT_CONTENT_SMOOTHING_MS, contentMode: 'continuous', ...metadata,
     anchors: [{ id: 'video-start', name: 'Начало', time: 0, selector: '', hold: 0 }, { id: 'video-end', name: 'Конец', time: duration, selector: '', hold: 0 }] };
 }
 const finite = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
@@ -27,6 +34,11 @@ export function parseVideo(input: unknown): SceneVideo {
     || !['cover', 'contain'].includes(v.fit) || typeof v.enabled !== 'boolean' || typeof v.useScrollSpeed !== 'boolean'
     || (v.autoplay !== undefined && typeof v.autoplay !== 'boolean')
     || (v.loop !== undefined && typeof v.loop !== 'boolean')
+    || (v.sourceFps !== undefined && !finite(v.sourceFps, .1, 240))
+    || (v.sourceFrameRateType !== undefined && !['constant', 'variable', 'unknown'].includes(v.sourceFrameRateType))
+    || (v.renderFpsMode !== undefined && !['video', 'custom', 'adaptive'].includes(v.renderFpsMode))
+    || (v.customFps !== undefined && !finite(v.customFps, 1, 240))
+    || (v.renderFpsMode === 'custom' && v.customFps === undefined)
     || (v.limitScrollToVideo !== undefined && typeof v.limitScrollToVideo !== 'boolean')
     || (v.maxScrollVideoRate !== undefined && !finite(v.maxScrollVideoRate, .1, 100))
     || (v.accumulateScroll !== undefined && typeof v.accumulateScroll !== 'boolean')
@@ -62,9 +74,10 @@ export function parseVideo(input: unknown): SceneVideo {
 }
 /** Replace media, not the authored route. Full-source ranges follow the new
  * duration; explicit trims are retained where the new source contains them. */
-export function replaceVideoSource(video: SceneVideo, src: string, duration: number): SceneVideo {
+export function replaceVideoSource(video: SceneVideo, src: string, duration: number, metadata: VideoFrameMetadata = {}): SceneVideo {
   const end = video.end === video.duration ? duration : Math.min(video.end, duration);
-  return parseVideo({ ...video, src, duration, end, start: video.start < end ? video.start : 0 });
+  const settings = { ...video, sourceFps: undefined, sourceFrameRateType: undefined };
+  return parseVideo({ ...settings, ...metadata, src, duration, end, start: video.start < end ? video.start : 0 });
 }
 /** Runtime projection only: never persist this filtered list back to scene.json. */
 export function playableVideo(video: SceneVideo): SceneVideo {
