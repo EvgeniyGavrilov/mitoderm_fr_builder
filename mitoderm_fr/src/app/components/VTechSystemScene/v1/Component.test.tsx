@@ -11,6 +11,6 @@ it('connects its own 3D canvas and preserves the section anchor', () => {
 });
 it('fills the viewport with its section and scene', () => {
   const view = render(<Component />);
-  expect(view.container.querySelector('section')).toHaveStyle({ height: '100vh' });
-  expect(screen.getByTestId('canvas')).toHaveStyle({ height: '100vh' });
+  expect(view.container.querySelector('section')).toHaveStyle({ height: `${window.innerHeight}px` });
+  expect(screen.getByTestId('canvas')).toHaveStyle({ height: `${window.innerHeight}px` });
 });

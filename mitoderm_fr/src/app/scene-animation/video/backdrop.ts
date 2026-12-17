@@ -32,7 +32,7 @@ function leaseStyle(element: HTMLElement, key: string, value: string) {
 }
 
 /** The renderer owns canvas. React's component roots and anchor sections never move. */
-export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLElement[], scrollport: HTMLElement | null, className: string, stickyExit = false, extendToTop = false, media?: HTMLVideoElement) {
+export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLElement[], scrollport: HTMLElement | null, className: string, stickyExit = false, extendToTop = false, media?: HTMLVideoElement, fixedViewportHeight?: number) {
   const host = canvas.parentElement;
   if (!host) throw new Error('Canvas видео ещё не подключён к странице.');
   let parent: HTMLElement | null = host;
@@ -72,7 +72,7 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
     return {
       left: Math.max(0, left), right: Math.min(window.innerWidth, left + (scrollport ? scrollport.clientWidth : rect.width)),
       top: Math.max(0, top, extendToTop ? top : blocks[0].getBoundingClientRect().top),
-      bottom: Math.min(window.innerHeight, top + (scrollport ? scrollport.clientHeight : window.innerHeight), blocks.at(-1)!.getBoundingClientRect().bottom),
+      bottom: Math.min((fixedViewportHeight ?? window.innerHeight), top + (scrollport ? scrollport.clientHeight : (fixedViewportHeight ?? window.innerHeight)), blocks.at(-1)!.getBoundingClientRect().bottom),
     };
   };
   // The original host remains owned by React even when the canvas moves to its backdrop.
@@ -84,12 +84,12 @@ export function createVideoBackdrop(canvas: HTMLCanvasElement, blocks: HTMLEleme
       const viewportTop = scrollport ? rect.top + scrollport.clientTop : 0;
       const left = rect.left + (scrollport?.clientLeft ?? 0);
       const width = scrollport ? scrollport.clientWidth : rect.width;
-      const height = scrollport ? scrollport.clientHeight : window.innerHeight;
+      const height = scrollport ? scrollport.clientHeight : (fixedViewportHeight ?? window.innerHeight);
       const first = blocks[0].getBoundingClientRect(), last = blocks.at(-1)!.getBoundingClientRect();
       // Optional sticky travel; otherwise keep the image fixed and clip at the section edges.
       const top = preview || !stickyExit ? viewportTop : Math.min(extendToTop ? viewportTop : Math.max(viewportTop, first.top), last.bottom - height);
       const clipTop = Math.max(0, -top, viewportTop - top, preview || extendToTop ? 0 : first.top - top);
-      const clipBottom = Math.max(0, top + height - window.innerHeight, top - viewportTop, preview ? 0 : top + height - last.bottom);
+      const clipBottom = Math.max(0, top + height - (fixedViewportHeight ?? window.innerHeight), top - viewportTop, preview ? 0 : top + height - last.bottom);
       const clipLeft = Math.max(0, -left), clipRight = Math.max(0, left + width - window.innerWidth);
       const visible = height > clipTop + clipBottom && width > clipLeft + clipRight;
       Object.assign(layer.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${height}px`, clipPath: `inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`, visibility: visible ? 'visible' : 'hidden' });

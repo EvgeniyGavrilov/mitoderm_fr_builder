@@ -32,6 +32,7 @@ afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); vi.unstubA
 function tick(now = 0) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(now)); }
 function setup(initialReadyState = 2) {
   const scene = new THREE.Scene(), cube = new THREE.Mesh(); scene.add(cube); const wake = vi.fn(), runtime = createVideoRuntime(scene, wake);
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
   const config = createVideo('/video.mp4', 'Video', 10); config.anchors[0].selector = '#start'; config.anchors[1].selector = '#end';
   runtime.set(config); Object.defineProperty(videos[0], 'readyState', { value: initialReadyState }); tick(); return { runtime, scene, cube, config, video: videos[0], wake };
 }
@@ -257,49 +258,70 @@ it('does not rewind or restart forward playback for an anchor already passed by 
   } finally { runtime.dispose(); }
 });
 
-it('brakes accumulated forward playback before starting sequential reverse frames', async () => {
+it('brakes ongoing forward playback before starting sequential reverse frames', async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
   try {
-    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, smoothingMs: 1000, contentSmoothingMs: 0 }); tick();
-    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(100); tick(1100); await Promise.resolve();
-    expect(runtime.status().target).toBeGreaterThan(7.5);
-    expect(runtime.status().target).toBeLessThan(8);
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
+    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(100); await Promise.resolve();
     expect(runtime.status().playing).toBe(true);
 
-    video.currentTime = 7.8;
-    scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(1116);
-    expect(runtime.status().target).toBeLessThan(7.8);
+    video.currentTime = 7.8; scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(116);
     expect(runtime.status().playing).toBe(true);
-    expect(video.currentTime).toBe(7.8);
+    scroll = 2000; window.dispatchEvent(new Event('scroll')); tick(196);
     expect(video.playbackRate).toBeLessThan(2);
 
-    video.currentTime = 8; tick(1132);
+    video.currentTime = 8; scroll = 1900; window.dispatchEvent(new Event('scroll')); tick(316);
     expect(runtime.status().playing).toBe(false);
-    tick(1216);
+    tick(416);
     expect(video.currentTime).toBeLessThan(8);
     expect(play).toHaveBeenCalledOnce();
   } finally { runtime.dispose(); }
 });
 
-it('preserves reverse direction across a layout resize instead of playing a future target', () => {
+it('preserves reverse direction across a layout resize without starting forward playback', () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
   try {
     runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
-    video.currentTime = 8; scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(50);
+    video.currentTime = 10; scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(50);
     video.currentTime = 6; scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(100);
     expect(play).not.toHaveBeenCalled();
 
     window.dispatchEvent(new Event('resize')); tick(200);
+    const after = video.currentTime;
+    expect(after).toBeLessThanOrEqual(6);
+    tick(300); expect(video.currentTime).toBe(after);
     expect(play).not.toHaveBeenCalled();
     expect(runtime.status().playing).toBe(false);
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(400); tick(500);
+    expect(video.currentTime).toBeLessThan(after);
+  } finally { runtime.dispose(); }
+});
+
+it('does not rebuild scroll layout when mobile browser chrome changes only viewport height', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.stubGlobal('innerWidth', 390); vi.stubGlobal('innerHeight', 800);
+  const { runtime, config, video } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, smoothingMs: 1000, contentSmoothingMs: 0 }); tick();
+    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(100); tick(1100); await Promise.resolve();
+    video.currentTime = 7.8; scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(1116);
+    const before = runtime.status().target;
+    expect(before).toBeGreaterThan(7);
+
+    vi.stubGlobal('innerHeight', 700); window.dispatchEvent(new Event('resize')); tick(1132);
+    expect(runtime.status().target).toBeGreaterThan(7);
+    expect(runtime.status().target).toBeLessThan(before);
+    expect(play).toHaveBeenCalledOnce();
   } finally { runtime.dispose(); }
 });
 
 it('rejects a late decoded frame ahead of the last known reverse frame', () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video, wake } = setup();
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
   const decoder = mockSlowDecoder(video);
@@ -307,7 +329,9 @@ it('rejects a late decoded frame ahead of the last known reverse frame', () => {
     runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
     video.currentTime = 8; Object.assign(video, { seeking: false });
     scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(50);
-    scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(100); tick(200);
+    scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(100);
+    scroll = 2000; window.dispatchEvent(new Event('scroll')); tick(150);
+    scroll = 1900; window.dispatchEvent(new Event('scroll')); tick(300); tick(400);
     expect(decoder.seeks).toHaveLength(2);
     expect(decoder.seeks[1]).toBeCloseTo(7.9);
     wake.mockClear();
@@ -318,6 +342,26 @@ it('rejects a late decoded frame ahead of the last known reverse frame', () => {
     expect(wake).not.toHaveBeenCalled();
     Object.assign(video, { seeking: false }); video.dispatchEvent(new Event('seeked'));
     expect(wake).toHaveBeenCalledOnce();
+  } finally { runtime.dispose(); }
+});
+
+it('uses a crossed anchor as the reverse origin without chasing the absolute target afterward', () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, resetOnAnchor: true, smoothingMs: 0, contentSmoothingMs: 0,
+      anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] });
+    tick();
+    video.currentTime = 10; scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(50);
+    expect(play).not.toHaveBeenCalled();
+
+    video.currentTime = 8; scroll = 600; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(runtime.status().target).toBe(1);
+    expect(video.currentTime).toBe(5);
+    tick(200); expect(video.currentTime).toBeCloseTo(4.9);
+    tick(300); expect(video.currentTime).toBeCloseTo(4.9);
+    expect(play).not.toHaveBeenCalled();
   } finally { runtime.dispose(); }
 });
 
@@ -345,9 +389,9 @@ it.each([undefined, false, true])('handles reverse anchor crossings with reverse
       expect(video.currentTime).toBe(5);
       expect(runtime.status().playing).toBe(false);
       tick(300); expect(video.currentTime).toBeCloseTo(4.8);
-      tick(400); expect(video.currentTime).toBeCloseTo(4.6);
-      tick(2200); expect(video.currentTime).toBe(2);
-      tick(2300); expect(video.currentTime).toBe(2);
+      tick(400); expect(video.currentTime).toBeCloseTo(4.8);
+      tick(2200); expect(video.currentTime).toBe(4.8);
+      tick(2300); expect(video.currentTime).toBe(4.8);
       expect(play).not.toHaveBeenCalled();
       expect(frames.size).toBe(0);
       scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(2400);
@@ -357,7 +401,7 @@ it.each([undefined, false, true])('handles reverse anchor crossings with reverse
   } finally { runtime.dispose(); }
 });
 
-it('fast reverse across multiple anchors uses the nearest current boundary and reaches the latest target', async () => {
+it('fast reverse across multiple anchors uses the nearest boundary without chasing the latest target', async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
   vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
@@ -375,18 +419,19 @@ it('fast reverse across multiple anchors uses the nearest current boundary and r
     expect(runtime.status().target).toBe(4);
     expect(video.currentTime).toBe(5);
     tick(300); expect(video.currentTime).toBeCloseTo(4.8);
-    tick(400); expect(video.currentTime).toBeCloseTo(4.6);
-    tick(2200); expect(video.currentTime).toBe(4);
-    tick(2300); expect(video.currentTime).toBe(4);
+    tick(400); expect(video.currentTime).toBeCloseTo(4.8);
+    tick(2200); expect(video.currentTime).toBe(4.8);
+    tick(2300); expect(video.currentTime).toBe(4.8);
     expect(play).not.toHaveBeenCalled();
     expect(frames.size).toBe(0);
   } finally { runtime.dispose(); }
 });
 
-it.each([true, false])('waits for reverse decoding and resumes forward playback (WebGL=%s)', async useWebGL => {
+it.each([true, false])('waits for reverse decoding and resumes only on fresh forward input (WebGL=%s)', async useWebGL => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config } = setup();
   try {
+    scroll = 2400;
     runtime.set({ ...config, useWebGL, catchUp: true, reverseCatchUp: true, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
     const video = videos.at(-1)!;
     video.currentTime = 8;
@@ -398,16 +443,13 @@ it.each([true, false])('waits for reverse decoding and resumes forward playback 
     }
     expect(runtime.status().target).toBe(3);
     expect(decoder.seeks).toEqual([7.95]); // Never cancel a pending decode with another seek.
-    decoder.complete();
-    tick(250);
-    expect(decoder.seeks).toHaveLength(2);
-    expect(video.currentTime).toBeCloseTo(7.75);
-    scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(300);
-    expect(play).not.toHaveBeenCalled();
-    decoder.complete(); tick(350); await Promise.resolve();
+    decoder.complete(); tick(250);
+    expect(decoder.seeks).toHaveLength(1);
+    expect(video.currentTime).toBeCloseTo(7.95);
+    scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(300); await Promise.resolve();
     expect(play).toHaveBeenCalledOnce();
     expect(runtime.status()).toMatchObject({ playing: true, target: 9, error: '' });
-    expect(decoder.seeks).toHaveLength(2);
+    expect(decoder.seeks).toHaveLength(1);
   } finally { runtime.dispose(); }
   expect(frames.size).toBe(0);
 });

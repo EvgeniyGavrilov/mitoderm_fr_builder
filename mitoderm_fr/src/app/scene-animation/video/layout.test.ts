@@ -75,6 +75,17 @@ it('retains decoded progress when the viewport or content height changes', () =>
     layout.refresh(); expect(viewport.scrollTop).toBe(0);
   } finally { layout.dispose(); }
 });
+it('keeps video and anchor geometry on a fixed viewport height', () => {
+  const { config, blocks } = setup();
+  vi.stubGlobal('innerHeight', 800);
+  const layout = controlVideoLayout(config, vi.fn(), undefined, undefined, 800);
+  [0, 700, 3100].forEach((top, i) => vi.spyOn(blocks[i], 'getBoundingClientRect').mockReturnValue({ top } as DOMRect));
+  try {
+    expect(layout.tracks[2].style.height).toBe('800px');
+    vi.stubGlobal('innerHeight', 500); layout.refresh();
+    expect(layout.tracks[2].style.height).toBe('800px');
+  } finally { layout.dispose(); }
+});
 it('owns inline heights, updates terminal viewport space and restores original values and priorities', () => {
   const { config, blocks } = setup(); const layout = controlVideoLayout(config, vi.fn());
   expect(blocks[0].style.height).toBe('70px'); expect(blocks[1].style.height).toBe('');

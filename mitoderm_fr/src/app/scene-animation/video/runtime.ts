@@ -11,7 +11,7 @@ import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } fr
 import { createSlidePlayback } from '../slidePlayback';
 import { createFrameScheduler } from './frameScheduler';
 import { advanceCatchUpMotion, type CatchUpMotion } from './catchUpMotion';
-import { createSceneResizeObserver, sceneResizeDisabled } from '../observerPolicy';
+import { createSceneWidthResizeObserver, sceneResizeDisabled } from '../observerPolicy';
 
 export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; native?: boolean; renderFps?: number; renderFpsLimit?: number }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
@@ -33,7 +33,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let catchUpNow: number | undefined, catchUpAnchor = -1, catchUpMotion: CatchUpMotion | undefined, reverseFrameTime: number | undefined;
   let autoplayAttempted = false, playRequest = 0;
   let smoothingNow: number | null = null;
-  let contentNow: number | null = null;
+  let contentNow: number | null = null, viewportWidth = window.innerWidth, viewportHeight = window.innerHeight;
   let navigation: { id: string; speed: NavigationSpeed; freezeVideo: boolean; now: number; position: number } | undefined;
   let heldFrame: THREE.CanvasTexture | undefined, hashRequest: string | null = window.location.hash;
   const listeners = new Set<() => void>();
@@ -48,7 +48,16 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       frame = 0; update(now);
     });
   };
-  const resized = () => { layoutDirty = true; schedule(); };
+  const resized = () => {
+    const width = window.innerWidth, height = window.innerHeight;
+    const heightOnly = width === viewportWidth && height !== viewportHeight;
+    if (width !== viewportWidth) {
+      viewportWidth = width; viewportHeight = height;
+      clearLayout();
+    }
+    if (!heightOnly) layoutDirty = true;
+    schedule();
+  };
   const active = () => !!config?.enabled && enabled;
   const hashChanged = () => { hashRequest = window.location.hash; schedule(); };
   const scroll = (e: Event) => { if (active() && !isSceneEditorScroll(e) && !(e.target instanceof Element && e.target.hasAttribute('data-scene-video-window'))) schedule(); };
@@ -175,6 +184,49 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       } else catchUpNow = undefined;
     }
   }
+  function updateDirectionalCatchUp(now: number, anchorTime: number) {
+    if (!video || !config || !catchUpMotion || video.readyState < 1 || video.seeking) return;
+    let motion = catchUpMotion;
+    const speed = config.catchUpRate ?? 1, turning = !!motion.pendingDirection;
+    const playbackRate = speed * (turning ? Math.max(.1, 1 - Math.min(1, (now - motion.turnStartedAt) / 200)) : 1);
+    let anchor = 0;
+    while (anchor + 1 < config.anchors.length && anchorTime >= config.anchors[anchor + 1].time) anchor++;
+    if (anchor !== catchUpAnchor) {
+      const backward = anchor < catchUpAnchor, forward = catchUpAnchor >= 0 && anchor > catchUpAnchor;
+      const reverseBoundary = backward ? config.anchors[anchor + 1]?.time : undefined;
+      catchUpAnchor = anchor;
+      if (config.resetOnAnchor && reverseBoundary !== undefined) {
+        const resetTime = Math.min(video.currentTime, reverseBoundary);
+        if (video.currentTime - resetTime > .008) {
+          stop(); video.currentTime = resetTime; reverseFrameTime = resetTime;
+          if (video.seeking) return;
+        }
+        motion = { ...motion, direction: -1, pendingDirection: 0, turnStartedAt: 0 }; catchUpMotion = motion;
+      } else if (config.resetOnAnchor && !backward && (!forward || video.currentTime < config.anchors[anchor].time)) {
+        stop(); video.currentTime = config.anchors[anchor].time;
+        if (video.seeking) return;
+      }
+    }
+    if (!motion.direction) { if (playing) stop(); return; }
+    if (motion.direction > 0) {
+      if (video.currentTime >= config.end - .008) { if (playing) stop(); return; }
+      if (!playing) { video.playbackRate = playbackRate; void play(false, true); }
+      else if (video.playbackRate !== playbackRate) video.playbackRate = playbackRate;
+      catchUpNow = undefined;
+      return;
+    }
+    if (playing) stop();
+    const current = video.currentTime;
+    if (current <= config.start + .008) { catchUpNow = undefined; return; }
+    catchUpNow ??= now;
+    const elapsed = now - catchUpNow;
+    const next = Math.max(config.start, current - elapsed / 1000 * playbackRate);
+    const interval = 1000 / (playbackScheduler?.currentLimit() ?? config.sourceFps ?? 30);
+    if (elapsed >= interval - .5 && next < current - .008) {
+      catchUpNow = now; video.currentTime = next;
+    }
+    if (!video.seeking) schedule();
+  }
   function rejectFutureReverseFrame() {
     if (!video || catchUpMotion?.direction !== -1 || reverseFrameTime === undefined || video.currentTime <= reverseFrameTime + .02) return false;
     if (playing) stop();
@@ -199,7 +251,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         if (playerLayout && !playerLayout.valid) clearLayout();
         if (layoutUsesPlayer) {
           if (!playerLayout && canvas) playerLayout = controlVideoOverlayLayout(config, resized, canvas);
-        } else if (!layout && (preview === null || config.anchors.some(anchor => anchor.selector))) layout = controlVideoLayout(config, resized, canvas, config.useWebGL === false ? video : undefined);
+        } else if (!layout && (preview === null || config.anchors.some(anchor => anchor.selector))) layout = controlVideoLayout(config, resized, canvas, config.useWebGL === false ? video : undefined, viewportHeight);
         warning = (playerLayout ?? layout)?.refresh() ?? ''; layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
@@ -229,16 +281,17 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     } else if (scrollLimit) { scrollLimit.dispose(); scrollLimit = undefined; }
     const limiting = scrollLimit?.tick(now) ?? false;
     const catchUpActive = !!config.catchUp && !config.autoplay && preview === null && !navigating;
+    let anchorTime = target;
     if (!catchUpActive || !config.reverseCatchUp) { catchUpMotion = undefined; reverseFrameTime = undefined; }
     if (preview !== null) { target = preview; rate = 0; }
     else if (layout && !config.autoplay) {
       const distance = layout.distance();
       const sample = config.useScrollSpeed && previousDistance !== null ? advanceFromScroll(config, previousDistance, distance, now - previousNow) : { time: timeAtDistance(config, distance), rate: 0 };
+      anchorTime = sample.time;
       if (catchUpActive && config.reverseCatchUp) {
         const position = layout.scrollDriver.read(), wasReverse = catchUpMotion?.direction === -1;
         const canTurn = catchUpMotion?.direction === 1 ? playing : wasReverse && !playing && (video.seeking || catchUpNow !== undefined);
-        const previous = snapToScroll && catchUpMotion && position === catchUpMotion.position ? { ...catchUpMotion, position, time: sample.time } : catchUpMotion;
-        catchUpMotion = advanceCatchUpMotion(previous, position, sample.time, video.currentTime, config.start, config.end, canTurn);
+        catchUpMotion = advanceCatchUpMotion(catchUpMotion, position, now, canTurn);
         if (catchUpMotion.direction === -1) {
           if (!wasReverse || reverseFrameTime === undefined) reverseFrameTime = video.currentTime;
           else if (!video.seeking) reverseFrameTime = Math.min(reverseFrameTime, video.currentTime);
@@ -248,7 +301,10 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       catchingUp = target !== sample.time;
       rate = sample.rate; previousDistance = distance; previousNow = now;
     }
-    if (catchUpActive) updateCatchUp(now, catchUpMotion?.destination ?? target, catchUpMotion?.time ?? target, catchUpMotion);
+    if (catchUpActive) {
+      if (config.reverseCatchUp) { if (catchUpMotion) updateDirectionalCatchUp(now, anchorTime); }
+      else updateCatchUp(now, target);
+    }
     else if (playing) {
       // Native looping can wrap before a RAF observes the source's last frame.
       loopRestarted = looping && video.currentTime < target;
@@ -295,11 +351,13 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (disposed || !active() || event.currentTarget !== video) return;
     if (rejectFutureReverseFrame()) return;
     if (video && video.readyState >= 2) mediaInitialized = true;
-    if (catchUpMotion?.direction === -1) reverseFrameTime = Math.min(reverseFrameTime ?? video.currentTime, video.currentTime);
+    if (catchUpMotion?.direction === -1) {
+      reverseFrameTime = Math.min(reverseFrameTime ?? video.currentTime, video.currentTime);
+      catchUpNow = undefined;
+    }
     if (isReady()) pageInitialized = true;
     if (texture) texture.needsUpdate = true; seek(); wake(); notify();
-    // Render the decoded frame before requesting the next reverse step, or
-    // resume forward playback using the latest target after a direction change.
+    // Render the decoded frame before requesting the next frame in the current direction.
     if (hashRequest !== null || (config?.catchUp && !config.autoplay && preview === null)) schedule();
   };
   const failed = (event: Event) => {
@@ -351,7 +409,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     window.addEventListener('scroll', scroll, true); if (!sceneResizeDisabled()) window.addEventListener('resize', resized);
     window.addEventListener('click', navigate); window.addEventListener('hashchange', hashChanged); window.addEventListener('popstate', hashChanged);
     for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, interruptNavigation, { passive: true });
-    if (canvas) { canvasObserver = createSceneResizeObserver(resized); canvasObserver?.observe(canvas); }
+    if (canvas) { canvasObserver = createSceneWidthResizeObserver(resized); canvasObserver?.observe(canvas); }
     if (typeof MutationObserver !== 'undefined') {
       mutation = new MutationObserver(records => {
         if (records.some(r => !(r.target instanceof Element && r.target.closest('.scene-editor,[data-editor-tools],[data-scene-video-backdrop]')) && [...r.addedNodes, ...r.removedNodes].some(n => n instanceof Element && !n.matches('.scene-editor,[data-editor-tools],[data-scene-video-backdrop]')))) resized();

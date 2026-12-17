@@ -4,7 +4,7 @@ import { createSectionFrame } from './sectionFrame';
 import { smoothContentOffset } from './smoothing';
 import { switchContentAtOffset, switchContentTarget } from './switchContent';
 import type { SceneVideo } from './model';
-import { createSceneResizeObserver } from '../observerPolicy';
+import { createSceneWidthResizeObserver } from '../observerPolicy';
 
 /** Time-driven content clipped to an inline player; no page-scroll ownership. */
 export function controlVideoPlayerLayout(video: SceneVideo, resized: () => void, canvas: HTMLCanvasElement) {
@@ -46,7 +46,7 @@ export function controlVideoPlayerLayout(video: SceneVideo, resized: () => void,
     });
     return offset !== destination;
   }
-  const observer = createSceneResizeObserver(resized);
+  const observer = createSceneWidthResizeObserver(resized);
   observer?.observe(canvas); blocks.forEach(block => observer?.observe(block));
   return {
     blocks, syncContent,

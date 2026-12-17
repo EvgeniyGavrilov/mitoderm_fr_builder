@@ -93,3 +93,17 @@ it.each([false, true])('uses sticky exit only when enabled (%s)', stickyExit => 
   scroll(1000); backdrop.update(); expect(canvas.parentElement!.style.top).toBe('0px');
   backdrop.dispose();
 });
+
+it('keeps the scene backdrop fixed and does not emit resize for browser chrome height changes', () => {
+  vi.stubGlobal('innerHeight', 800);
+  const { canvas, blocks } = setup();
+  const listener = vi.fn(); canvas.addEventListener(VIDEO_VIEWPORT_EVENT, listener);
+  const backdrop = createVideoBackdrop(canvas, blocks, null, '', false, false, undefined, 800);
+  try {
+    backdrop.update(); listener.mockClear();
+    vi.stubGlobal('innerHeight', 700); backdrop.update();
+    expect(canvas.parentElement!.style.height).toBe('800px');
+    expect(videoBackdropViewport(canvas)?.height).toBe(800);
+    expect(listener).not.toHaveBeenCalled();
+  } finally { backdrop.dispose(); vi.unstubAllGlobals(); }
+});

@@ -7,11 +7,11 @@ import type { ScrollTimePoint } from './scrollLimit';
 import { createVideoBackdrop } from './backdrop';
 import { resolvePageTarget } from '../anchors/targets';
 import { playableVideo, videoSegments, type SceneVideo } from './model';
-import { createSceneResizeObserver } from '../observerPolicy';
+import { createSceneWidthResizeObserver } from '../observerPolicy';
 
 /** One owner per DOM section. A bad selector never partially changes page geometry. */
 const owners = new WeakMap<HTMLElement, object>();
-export function controlVideoLayout(video: SceneVideo, resized: () => void, canvas?: HTMLCanvasElement, nativeVideo?: HTMLVideoElement) {
+export function controlVideoLayout(video: SceneVideo, resized: () => void, canvas?: HTMLCanvasElement, nativeVideo?: HTMLVideoElement, fixedViewportHeight?: number) {
   video = playableVideo(video);
   if (!video.anchors.length) throw new Error('Все якоря находятся за концом видео. Переместите точку в доступный диапазон или выберите более длинное видео.');
   const wrapper = video.wrapper ? resolvePageTarget(video.wrapper) : null;
@@ -65,7 +65,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   const finalSegment = segments.length === blocks.length ? segments.at(-1) : undefined;
   const frames: ReturnType<typeof createSectionFrame>[] = [];
   let backdrop: ReturnType<typeof createVideoBackdrop> | undefined;
-  const viewportHeight = () => scrollport?.clientHeight || window.innerHeight;
+  const viewportHeight = () => scrollport?.clientHeight || fixedViewportHeight || window.innerHeight;
   const contentSpeed = video.contentScrollSpeed ?? 1;
   let independentPlans: IndependentSection[] | undefined;
   const resizeFrames = () => {
@@ -80,7 +80,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
   try {
     for (const block of blocks) frames.push(createSectionFrame(block, resized));
     resizeFrames();
-    if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false, video.backdropExtendToTop ?? false, nativeVideo);
+    if (canvas) backdrop = createVideoBackdrop(canvas, frames.map(frame => frame.track), scrollport, video.backdropClass ?? '', video.stickyExit ?? false, video.backdropExtendToTop ?? false, nativeVideo, fixedViewportHeight);
     blocks.forEach(block => owners.set(block, token));
   } catch (error) { backdrop?.dispose(); frames.reverse().forEach(frame => frame.dispose()); throw error; }
   const tracks = frames.map(frame => frame.track);
@@ -144,7 +144,7 @@ export function controlVideoLayout(video: SceneVideo, resized: () => void, canva
     return displayedOffset !== destination;
   };
   syncContent(contentTime);
-  const observer = createSceneResizeObserver(resized);
+  const observer = createSceneWidthResizeObserver(resized);
   observer?.observe(parent); if (scrollport && scrollport !== parent) observer?.observe(scrollport);
   const observed = new Set<HTMLElement>();
   for (const block of blocks) for (let node: HTMLElement | null = block; node && node !== parent; node = node.parentElement) {
