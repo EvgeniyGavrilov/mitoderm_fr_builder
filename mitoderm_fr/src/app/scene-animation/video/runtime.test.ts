@@ -236,6 +236,27 @@ it('plays catch-up video at a capped rate and resets it on each anchor', async (
   } finally { runtime.dispose(); }
 });
 
+it('does not rewind or restart forward playback for an anchor already passed by the video', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, resetOnAnchor: true, smoothingMs: 0, contentSmoothingMs: 0,
+      anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] });
+    tick();
+    scroll = 600; window.dispatchEvent(new Event('scroll')); tick(50); await Promise.resolve();
+    expect(runtime.status().playing).toBe(true);
+    expect(play).toHaveBeenCalledOnce();
+
+    video.currentTime = 5.5;
+    scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(100);
+
+    expect(runtime.status().target).toBe(6);
+    expect(video.currentTime).toBe(5.5);
+    expect(play).toHaveBeenCalledOnce();
+    expect(runtime.status().playing).toBe(true);
+  } finally { runtime.dispose(); }
+});
+
 it.each([undefined, false, true])('handles reverse anchor crossings with reverseCatchUp=%s', async reverseCatchUp => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();

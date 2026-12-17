@@ -137,8 +137,9 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       // Keep the displayed frame on reverse crossings so the existing capped
       // reverse seek can catch up, instead of replaying the earlier section.
       const reverse = config.reverseCatchUp && anchor < catchUpAnchor;
+      const forward = catchUpAnchor >= 0 && anchor > catchUpAnchor;
       catchUpAnchor = anchor;
-      if (config.resetOnAnchor && !reverse) {
+      if (config.resetOnAnchor && !reverse && (!forward || video.currentTime < config.anchors[anchor].time)) {
         stop(); video.currentTime = config.anchors[anchor].time;
         if (video.seeking) return;
       }
