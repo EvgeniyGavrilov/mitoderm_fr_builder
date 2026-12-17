@@ -30,6 +30,7 @@ it.each(footerFixtures.filter(({ viewport }) => viewport.width === 390))(
     for (const version of ["v4", "v1", "v4", "v2", "v4", "v3"]) {
       act(() => setComponentVersion("Footer", version));
       expect(view.component.getByRole("contentinfo")).toHaveAttribute("data-version", version);
+      expect(view.target.querySelector("[data-build-version]")?.closest("p")).toHaveTextContent("Mitoderm Ltd.");
       expect(document.documentElement).toHaveAttribute("lang", locale);
       expect(Array.from(view.target.querySelectorAll("a"), (link) => link.getAttribute("href"))).toEqual(originalLinks);
       if (version === "v4") expect(getFooterDictionary()).toBe(footerDictionary);

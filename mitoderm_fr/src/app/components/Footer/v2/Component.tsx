@@ -105,8 +105,7 @@ export function Component() {
           style={{ borderTop: "1px solid var(--mito-hairline-soft)" }}
         >
           <EditableText as="p"  className="text-[0.8rem]" style={{ color: "var(--mito-text-hush)" }} translationKey="footer.rights" prefix={<>
-            © {new Date().getFullYear()} Mitoderm Ltd. </>} />
-          <BuildVersion />
+            © {new Date().getFullYear()} Mitoderm Ltd. </>} suffix={<BuildVersion />} />
           <div className="flex gap-6">
             {legal.map(({ key, to }) => (
               <EditableText as={Link} translationKey={key}

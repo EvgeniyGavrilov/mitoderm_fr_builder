@@ -12,12 +12,14 @@ VersionControl находится только в общей обёртке, н�
 
 ## Версия сборки
 
-`BuildVersion.tsx` показывает версию из `src/app/build-version.json` во всех версиях footer.
-Файл генерирует `scripts/update-build-version.mjs` из `mitoderm_fr/package.json`.
-`scripts/deploy-vercel.sh` запускает генератор перед подготовкой `client`: последнее
-число версии увеличивается на 1, версии в package.json и package-lock.json синхронизируются.
-Режим `--check` генерирует текущую версию без увеличения. Не менять номер вручную в JSX
-или сгенерированном JSON и не увеличивать его отдельно перед запуском деплой-скрипта.
+`BuildVersion.tsx` импортирует `version` непосредственно из `mitoderm_fr/package.json`
+и показывает её через `suffix` внутри строки copyright во всех версиях footer.
+Промежуточный JSON для отображения не используется.
+`scripts/deploy-vercel.sh` запускает `scripts/update-build-version.mjs` перед подготовкой
+`client`: последнее число версии увеличивается на 1, версии в package.json и package-lock.json
+синхронизируются. Генератор также обновляет `src/app/build-version.json`, но `BuildVersion`
+его не читает. Режим `--check` не увеличивает номер. Не менять номер вручную в JSX
+и не увеличивать его отдельно перед запуском деплой-скрипта.
 
 ## Источники
 

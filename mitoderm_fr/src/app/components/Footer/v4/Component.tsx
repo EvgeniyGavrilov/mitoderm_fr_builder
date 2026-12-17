@@ -110,8 +110,8 @@ export function Component() {
           <EditableText as="p" className="mito-footer-v4__copyright"
             translationKey="footer.rights"
             prefix={<>© {new Date().getFullYear()} Mitoderm Ltd. </>}
+            suffix={<BuildVersion />}
           />
-          <BuildVersion />
           <div className="mito-footer-v4__legal">
             {legal.map(({ key, to }) => (
               <EditableText as={Link} translationKey={key}

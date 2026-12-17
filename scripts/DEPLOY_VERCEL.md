@@ -17,7 +17,8 @@
 1. Проверяет авторизацию Vercel и наличие production-алиаса `www.mitoderm.com`.
 2. Запускает `node scripts/update-build-version.mjs`: увеличивает последнее число
    версии в `mitoderm_fr/package.json` (`0.0.3` → `0.0.4`), синхронизирует
-   `package-lock.json` и записывает `src/app/build-version.json` для всех вариантов Footer.
+   `package-lock.json` и обновляет `src/app/build-version.json`. Все варианты Footer
+   импортируют номер непосредственно из `mitoderm_fr/package.json`.
 3. Запускает `make -C mitoderm_fr_sr prepare-app`, чтобы заново собрать
    `mitoderm_fr/client` из актуальных исходников и используемых версий компонентов.
    Каталог `client` полностью заменяется: не храните в нём ручные правки или локальные
@@ -60,8 +61,9 @@ npx --yes vercel@69.1.0 login
 Этот режим обновляет `client`, устанавливает его зависимости, выполняет тесты и сборку,
 но **не создаёт деплой и не меняет опубликованный сайт**. Production-настройки Vercel
 только проверяются.
-Номер версии в этом режиме не увеличивается, файл версии для Footer обновляется
-из текущего `package.json`. Чтобы отдельно обновить только этот файл, выполните
+Номер версии в этом режиме не увеличивается, `src/app/build-version.json` синхронизируется
+с текущим `package.json`; Footer при этом читает версию непосредственно из `package.json`.
+Чтобы отдельно обновить только сгенерированный JSON, выполните
 `node scripts/update-build-version.mjs --no-bump`.
 
 ## SMTP и контрольная заявка
