@@ -283,9 +283,48 @@ it('brakes accumulated forward playback before starting sequential reverse frame
   } finally { runtime.dispose(); }
 });
 
+it('preserves reverse direction across a layout resize instead of playing a future target', () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
+    video.currentTime = 8; scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(50);
+    video.currentTime = 6; scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(play).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event('resize')); tick(200);
+    expect(play).not.toHaveBeenCalled();
+    expect(runtime.status().playing).toBe(false);
+  } finally { runtime.dispose(); }
+});
+
+it('rejects a late decoded frame ahead of the last known reverse frame', () => {
+  const { runtime, config, video, wake } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  const decoder = mockSlowDecoder(video);
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
+    video.currentTime = 8; Object.assign(video, { seeking: false });
+    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(50);
+    scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(100); tick(200);
+    expect(decoder.seeks).toHaveLength(2);
+    expect(decoder.seeks[1]).toBeCloseTo(7.9);
+    wake.mockClear();
+
+    video.currentTime = 9; Object.assign(video, { seeking: false });
+    video.dispatchEvent(new Event('seeked'));
+    expect(video.currentTime).toBe(8);
+    expect(wake).not.toHaveBeenCalled();
+    Object.assign(video, { seeking: false }); video.dispatchEvent(new Event('seeked'));
+    expect(wake).toHaveBeenCalledOnce();
+  } finally { runtime.dispose(); }
+});
+
 it.each([undefined, false, true])('handles reverse anchor crossings with reverseCatchUp=%s', async reverseCatchUp => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
   try {
     runtime.set({ ...config, catchUp: true, catchUpRate: 2, resetOnAnchor: true, reverseCatchUp, smoothingMs: 0,
       anchors: [config.anchors[0], { ...config.anchors[1], time: 5 }] });
@@ -303,10 +342,10 @@ it.each([undefined, false, true])('handles reverse anchor crossings with reverse
       expect(play).toHaveBeenCalledOnce(); // Existing behavior replays the previous section forward.
       expect(video.playbackRate).toBe(2);
     } else {
-      expect(video.currentTime).toBe(6);
+      expect(video.currentTime).toBe(5);
       expect(runtime.status().playing).toBe(false);
-      tick(300); expect(video.currentTime).toBeCloseTo(5.8);
-      tick(400); expect(video.currentTime).toBeCloseTo(5.6);
+      tick(300); expect(video.currentTime).toBeCloseTo(4.8);
+      tick(400); expect(video.currentTime).toBeCloseTo(4.6);
       tick(2200); expect(video.currentTime).toBe(2);
       tick(2300); expect(video.currentTime).toBe(2);
       expect(play).not.toHaveBeenCalled();
@@ -315,6 +354,32 @@ it.each([undefined, false, true])('handles reverse anchor crossings with reverse
       expect(video.currentTime).toBe(5);
       expect(play).toHaveBeenCalledOnce();
     }
+  } finally { runtime.dispose(); }
+});
+
+it('fast reverse across multiple anchors uses the nearest current boundary and reaches the latest target', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  const middle = document.createElement('section'); middle.id = 'middle';
+  const middleFixture = document.createElement('div'); middleFixture.append(middle); addComponentZoneFixtures(middleFixture);
+  document.querySelector('#end')!.closest('[data-component-scroll-zone]')!.before(middleFixture.firstElementChild!);
+  vi.spyOn(middle, 'getBoundingClientRect').mockImplementation(() => ({ top: 1500 - scroll } as DOMRect));
+  try {
+    runtime.set({ ...config, catchUp: true, catchUpRate: 2, resetOnAnchor: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0,
+      anchors: [config.anchors[0], { ...config.anchors[1], id: 'middle', selector: '#middle', time: 5 }, config.anchors[1]] });
+    tick();
+    scroll = 3300; window.dispatchEvent(new Event('scroll')); tick(100); await Promise.resolve();
+    video.currentTime = 9; play.mockClear();
+    scroll = 1200; window.dispatchEvent(new Event('scroll')); tick(200);
+    expect(runtime.status().target).toBe(4);
+    expect(video.currentTime).toBe(5);
+    tick(300); expect(video.currentTime).toBeCloseTo(4.8);
+    tick(400); expect(video.currentTime).toBeCloseTo(4.6);
+    tick(2200); expect(video.currentTime).toBe(4);
+    tick(2300); expect(video.currentTime).toBe(4);
+    expect(play).not.toHaveBeenCalled();
+    expect(frames.size).toBe(0);
   } finally { runtime.dispose(); }
 });
 
