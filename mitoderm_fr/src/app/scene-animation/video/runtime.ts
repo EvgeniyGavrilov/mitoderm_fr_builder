@@ -10,6 +10,7 @@ import { smoothVideoTime } from './smoothing';
 import { anchorHash, findHashAnchor, findNavigationAnchor, stepAnchorScroll } from './anchorNavigation';
 import { createSlidePlayback } from '../slidePlayback';
 import { createFrameScheduler } from './frameScheduler';
+import { advanceCatchUpMotion, type CatchUpMotion } from './catchUpMotion';
 import { createSceneResizeObserver, sceneResizeDisabled } from '../observerPolicy';
 
 export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; native?: boolean; renderFps?: number; renderFpsLimit?: number }
@@ -29,7 +30,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
   let frame = 0, frameGeneration = 0, disposed = false, enabled = true, layoutDirty = true, layoutError = '', mediaError = '', warning = '';
   let preview: number | null = null, playing = false, looping = false, playbackPreview = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
-  let catchUpNow: number | undefined, catchUpAnchor = -1;
+  let catchUpNow: number | undefined, catchUpAnchor = -1, catchUpMotion: CatchUpMotion | undefined;
   let autoplayAttempted = false, playRequest = 0;
   let smoothingNow: number | null = null;
   let contentNow: number | null = null;
@@ -96,7 +97,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     cancelNavigation();
   }
-  function clearLayout() { navigation = undefined; releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
+  function clearLayout() { navigation = undefined; catchUpMotion = undefined; releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
   function seek(now = performance.now()) {
     if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo || (config?.catchUp && !config.autoplay && preview === null && !navigation)) return;
     const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target)), nativeForward = config?.useWebGL === false && clamped > video.currentTime;
@@ -122,7 +123,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       mediaError = 'Браузер не разрешил воспроизведение. Нажмите Play ещё раз.'; notify();
     }
   }
-  function updateCatchUp(now: number, destination: number) {
+  function updateCatchUp(now: number, destination: number, anchorTime = destination, motion?: CatchUpMotion) {
     if (!video || !config) return;
     // Invalidate a pending play before waiting for decoding, so its late
     // rejection cannot become the error of the new reverse playback intent.
@@ -130,31 +131,33 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     // A new currentTime assignment aborts an unfinished seek. Let the decoder
     // finish and wake us through seeked; the scroll target can still change.
     if (video.readyState < 1 || video.seeking) return;
-    const speed = config.catchUpRate ?? 1;
+    const speed = config.catchUpRate ?? 1, turning = !!motion?.pendingDirection;
+    const brakingRate = (remaining: number) => speed * (turning ? Math.max(.1, Math.min(1, remaining / Math.max(.001, speed * .2))) : 1);
     let anchor = 0;
-    while (anchor + 1 < config.anchors.length && destination >= config.anchors[anchor + 1].time) anchor++;
+    while (anchor + 1 < config.anchors.length && anchorTime >= config.anchors[anchor + 1].time) anchor++;
     if (anchor !== catchUpAnchor) {
       // Keep the displayed frame on reverse crossings so the existing capped
       // reverse seek can catch up, instead of replaying the earlier section.
-      const reverse = config.reverseCatchUp && anchor < catchUpAnchor;
+      const reverse = config.reverseCatchUp && (anchor < catchUpAnchor || motion?.direction === -1);
       const forward = catchUpAnchor >= 0 && anchor > catchUpAnchor;
       catchUpAnchor = anchor;
-      if (config.resetOnAnchor && !reverse && (!forward || video.currentTime < config.anchors[anchor].time)) {
+      if (config.resetOnAnchor && !reverse && !turning && (!forward || video.currentTime < config.anchors[anchor].time)) {
         stop(); video.currentTime = config.anchors[anchor].time;
         if (video.seeking) return;
       }
     }
     const current = video.currentTime, tolerance = .02;
     if (destination > current + tolerance) {
-      if (!playing) { video.playbackRate = speed; void play(false, true); }
-      else if (video.playbackRate !== speed) video.playbackRate = speed;
+      const playbackRate = brakingRate(destination - current);
+      if (!playing) { video.playbackRate = playbackRate; void play(false, true); }
+      else if (video.playbackRate !== playbackRate) video.playbackRate = playbackRate;
       catchUpNow = undefined;
     } else {
       if (playing) stop();
       if (destination < current - tolerance) {
         catchUpNow ??= now;
         const elapsed = now - catchUpNow;
-        const next = Math.max(destination, current - elapsed / 1000 * speed);
+        const next = Math.max(destination, current - elapsed / 1000 * brakingRate(current - destination));
         const interval = 1000 / (playbackScheduler?.currentLimit() ?? config.sourceFps ?? 30);
         // Accumulate small steps on high-refresh displays instead of dropping
         // them every RAF; do not seek faster than the selected video frame rate.
@@ -210,16 +213,21 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       scrollLimit ??= createVideoScrollLimit(layout.scrollDriver, schedule, config.maxScrollVideoRate ?? 1, config.accumulateScroll ?? true, config.scrollTailFactor ?? 0);
     } else if (scrollLimit) { scrollLimit.dispose(); scrollLimit = undefined; }
     const limiting = scrollLimit?.tick(now) ?? false;
+    const catchUpActive = !!config.catchUp && !config.autoplay && preview === null && !navigating;
+    if (!catchUpActive || !config.reverseCatchUp) catchUpMotion = undefined;
     if (preview !== null) { target = preview; rate = 0; }
     else if (layout && !config.autoplay) {
       const distance = layout.distance();
       const sample = config.useScrollSpeed && previousDistance !== null ? advanceFromScroll(config, previousDistance, distance, now - previousNow) : { time: timeAtDistance(config, distance), rate: 0 };
+      if (catchUpActive && config.reverseCatchUp) {
+        const canTurn = catchUpMotion?.direction === 1 ? playing : catchUpMotion?.direction === -1 && !playing && (video.seeking || catchUpNow !== undefined);
+        catchUpMotion = advanceCatchUpMotion(snapToScroll ? undefined : catchUpMotion, layout.scrollDriver.read(), sample.time, video.currentTime, config.start, config.end, canTurn);
+      }
       target = navigating || snapToScroll || config.limitScrollToVideo ? sample.time : smoothVideoTime(target, sample.time, smoothingNow === null ? 0 : now - smoothingNow, config.smoothingMs ?? 0);
       catchingUp = target !== sample.time;
       rate = sample.rate; previousDistance = distance; previousNow = now;
     }
-    const catchUpActive = !!config.catchUp && !config.autoplay && preview === null && !navigating;
-    if (catchUpActive) updateCatchUp(now, target);
+    if (catchUpActive) updateCatchUp(now, catchUpMotion?.destination ?? target, target, catchUpMotion);
     else if (playing) {
       // Native looping can wrap before a RAF observes the source's last frame.
       loopRestarted = looping && video.currentTime < target;

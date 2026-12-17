@@ -257,6 +257,32 @@ it('does not rewind or restart forward playback for an anchor already passed by 
   } finally { runtime.dispose(); }
 });
 
+it('brakes accumulated forward playback before starting sequential reverse frames', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scroll);
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, smoothingMs: 1000, contentSmoothingMs: 0 }); tick();
+    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(100); tick(1100); await Promise.resolve();
+    expect(runtime.status().target).toBeGreaterThan(7.5);
+    expect(runtime.status().target).toBeLessThan(8);
+    expect(runtime.status().playing).toBe(true);
+
+    video.currentTime = 7.8;
+    scroll = 2100; window.dispatchEvent(new Event('scroll')); tick(1116);
+    expect(runtime.status().target).toBeLessThan(7.8);
+    expect(runtime.status().playing).toBe(true);
+    expect(video.currentTime).toBe(7.8);
+    expect(video.playbackRate).toBeLessThan(2);
+
+    video.currentTime = 8; tick(1132);
+    expect(runtime.status().playing).toBe(false);
+    tick(1216);
+    expect(video.currentTime).toBeLessThan(8);
+    expect(play).toHaveBeenCalledOnce();
+  } finally { runtime.dispose(); }
+});
+
 it.each([undefined, false, true])('handles reverse anchor crossings with reverseCatchUp=%s', async reverseCatchUp => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();
