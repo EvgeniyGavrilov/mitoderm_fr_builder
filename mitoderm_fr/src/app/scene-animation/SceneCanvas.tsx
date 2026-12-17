@@ -58,13 +58,18 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
       setUnavailable(true); onUnavailable?.(); return () => readiness.dispose();
     }
     const metadataController = new AbortController();
+    let unsubscribeMetadata: (() => void) | undefined;
     if (revision.video?.enabled && revision.video.sourceFps === undefined) {
       const initial = revision.video;
+      unsubscribeMetadata = bridge.api.onObjectsChange?.(() => {
+        const current = bridge.api.video?.();
+        if (!current?.enabled || current.src !== initial.src || current.duration !== initial.duration || current.sourceFps !== undefined) metadataController.abort();
+      });
       void measureVideoFrameRate(resolveVideoURL(initial.src, source), metadataController.signal).then(metadata => {
         if (metadataController.signal.aborted || metadata.sourceFps === undefined) return;
         const current = bridge.api.video?.();
         if (current?.src === initial.src && current.duration === initial.duration && current.sourceFps === undefined) bridge.api.setVideo?.({ ...current, ...metadata });
-      }).catch(() => {});
+      }).catch(() => {}).finally(() => unsubscribeMetadata?.());
     }
     const slidePlayback = (event: Event) => {
       const detail = (event as CustomEvent<ScenePlaybackEventDetail>).detail;
@@ -99,7 +104,7 @@ export function SceneCanvas({ document, revision, source, instanceId = '', fallb
     const lost = (event: Event) => { event.preventDefault(); contextLost = true; if (resizeTimer) clearTimeout(resizeTimer); readiness.setReady(false); readinessCallback.current?.(false); cancelAnimationFrame(frame); frame = 0; setUnavailable(true); onUnavailable?.(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     window.document.addEventListener('visibilitychange', wake);
-    return () => { metadataController.abort(); unsubscribeReadiness?.(); readiness.dispose(); disposed = true; if (resizeTimer) clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { metadataController.abort(); unsubscribeMetadata?.(); unsubscribeReadiness?.(); readiness.dispose(); disposed = true; if (resizeTimer) clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); visibility.dispose(); renderer.domElement.removeEventListener(VIDEO_VIEWPORT_EVENT, resize); window.document.removeEventListener('visibilitychange', wake); window.removeEventListener(SCENE_PLAYBACK_EVENT, slidePlayback); bridge.dispose(); renderer.domElement.removeEventListener('webglcontextlost', lost); renderer.dispose(); renderer.domElement.remove(); };
   }, [revision, onUnavailable, source.componentId, source.version, instanceId]);
   const storageKey = `mitoderm:scene:${source.componentId}:${source.version}:${revision.id}:${instanceId}`;
   return <><div ref={host} className="scene-component__canvas" data-scene-canvas={`${source.componentId}/${source.version}/${revision.id}`} data-scene-height={typeof height === 'number' ? `${height}px` : height} style={{ width: '100%', height, position: 'relative', overflow: 'hidden' }} aria-label={`3D-сцена ${source.componentId}`} /><div ref={setLauncherHost} />{unavailable ? fallback ?? <p>3D недоступно в этом браузере.</p> : launcherHost && <SceneEditor document={document} api={api} launcherHost={launcherHost} storageKey={storageKey} sceneId={`${source.componentId}/${source.version}/${revision.id}/${instanceId}`} source={source} initialProject={revision.animations} />}</>;

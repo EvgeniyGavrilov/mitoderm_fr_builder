@@ -6,7 +6,7 @@ import { createVideo } from './model';
 import type { SceneEditorAPI } from '../sceneBridge';
 import { uploadVideo, videoMetadata } from './media';
 vi.mock('./media', () => ({ uploadVideo: vi.fn(), videoMetadata: vi.fn() }));
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function api() {
   let config = createVideo('/video.mp4', 'Test', 10);
   return { video: () => config, setVideo: vi.fn(value => { config = value; }), previewVideo: vi.fn(), playVideo: vi.fn(), setVideoSource: vi.fn(),
@@ -127,6 +127,44 @@ it('loads a permanent URL with metadata and selects the video object', async () 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Загрузить по ссылке' })));
   expect(bridge.video!()!.duration).toBe(12); expect(bridge.video!()!.src).toBe('/test.mp4'); expect(selected).toHaveBeenCalledWith('scene-video');
   expect(uploadVideo).not.toHaveBeenCalled();
+});
+
+it('aborts loading when the component changes and ignores late completion while a newer load is pending', async () => {
+  let finishOld!: (value: { duration: number }) => void, finishNew!: (value: { duration: number }) => void;
+  vi.mocked(videoMetadata).mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))
+    .mockImplementationOnce(() => new Promise(resolve => { finishNew = resolve; }));
+  const bridge = api(), selected = vi.fn(), source = { componentId: 'Example', version: 'v1', sourceFile: 'scene.json' };
+  const view = render(<AddVideo api={bridge} source={source} onSelect={selected} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Заменить видео' }));
+  fireEvent.change(screen.getByLabelText('Ссылка на видео'), { target: { value: '/old.mp4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Загрузить по ссылке' }));
+  const signal = vi.mocked(videoMetadata).mock.calls.at(-1)![1]!;
+  view.rerender(<AddVideo api={bridge} source={{ ...source, version: 'v2' }} onSelect={selected} />);
+  expect(signal.aborted).toBe(true);
+  fireEvent.change(screen.getByLabelText('Ссылка на видео'), { target: { value: '/new.mp4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Загрузить по ссылке' }));
+  await act(async () => finishOld({ duration: 4 }));
+  expect(bridge.setVideo).not.toHaveBeenCalled();
+  expect(screen.getByRole('status')).toHaveTextContent('Читаем и сохраняем видео');
+  await act(async () => finishNew({ duration: 12 }));
+  expect(bridge.video!().src).toBe('/new.mp4');
+  expect(selected).toHaveBeenCalledOnce();
+});
+
+it('does not start an upload when metadata completes after unmount', async () => {
+  let finish!: (value: { duration: number }) => void;
+  vi.mocked(videoMetadata).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  vi.mocked(uploadVideo).mockClear();
+  vi.stubGlobal('URL', class extends URL { static createObjectURL = vi.fn(() => 'blob:test'); static revokeObjectURL = vi.fn(); });
+  const bridge = api(), selected = vi.fn();
+  const view = render(<AddVideo api={bridge} source={{ componentId: 'Example', version: 'v1', sourceFile: 'scene.json' }} onSelect={selected} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Заменить видео' }));
+  fireEvent.change(screen.getByLabelText('Файл видео'), { target: { files: [new File(['video'], 'test.webm')] } });
+  view.unmount();
+  await act(async () => finish({ duration: 12 }));
+  expect(uploadVideo).not.toHaveBeenCalled();
+  expect(bridge.setVideo).not.toHaveBeenCalled();
+  expect(selected).not.toHaveBeenCalled();
 });
 
 it('marks anchors on the sticky timeline, selects their settings and prevents duplicate timestamps', () => {

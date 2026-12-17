@@ -771,7 +771,7 @@
         ],
         "backdropExtendToTop": true,
         "catchUp": true,
-        "catchUpRate": 1,
+        "catchUpRate": 2,
         "contentMode": "switch",
         "contentScrollSpeed": 1,
         "contentSmoothingMs": 0,

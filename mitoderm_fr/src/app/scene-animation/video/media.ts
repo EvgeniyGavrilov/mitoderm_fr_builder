@@ -11,35 +11,47 @@ export function resolveVideoURL(src: string, source?: SceneSource) {
   return `${import.meta.env.BASE_URL}scene-media/${source.componentId}/${source.version}/${src.slice(8)}`;
 }
 export async function uploadVideo(file: File, source: SceneSource, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   if (!/\.(mp4|webm)$/i.test(file.name) || file.size > 200 * 1024 * 1024 || file.size === 0) throw new Error('Выберите MP4 или WebM до 200 МБ.');
   const query = new URLSearchParams({ componentId: source.componentId, version: source.version });
   const response = await editorFetch(`/ui-builder/components/scene/video?${query}`, { method: 'POST', body: file, signal, headers: { 'Content-Type': 'application/octet-stream' } });
+  signal?.throwIfAborted();
   if (!response.ok) throw new Error(`Не удалось сохранить видео в компонент (${response.status}).`);
   const result = await response.json();
+  signal?.throwIfAborted();
   if (typeof result.src !== 'string' || !/^\.\/media\/[a-f0-9]+\.(mp4|webm)$/.test(result.src)) throw new Error('Некорректный ответ загрузки видео.');
   return result.src as string;
 }
 export interface VideoMetadata extends VideoFrameMetadata { duration: number }
 export async function videoMetadata(src: string, signal?: AbortSignal, file?: File): Promise<VideoMetadata> {
+  signal?.throwIfAborted();
   let measured: VideoFrameMetadata = {};
   if (file && /\.mp4$/i.test(file.name)) {
-    const frameRate = parseMp4FrameRate(await file.arrayBuffer());
+    const bytes = await file.arrayBuffer();
+    signal?.throwIfAborted();
+    const frameRate = parseMp4FrameRate(bytes);
     if (frameRate) measured = { sourceFps: frameRate.fps, sourceFrameRateType: frameRate.type };
   }
   const metadata = await readVideoMetadata(src, signal, measured.sourceFps === undefined);
+  signal?.throwIfAborted();
   return { ...metadata, ...measured };
 }
 export async function measureVideoFrameRate(src: string, signal?: AbortSignal): Promise<VideoFrameMetadata> {
+  signal?.throwIfAborted();
   if (/\.mp4(?:$|[?#])/i.test(src)) {
     try {
       const response = await fetch(src, { signal, credentials: 'same-origin', cache: 'force-cache' });
+      signal?.throwIfAborted();
       if (response.ok) {
-        const frameRate = parseMp4FrameRate(await response.arrayBuffer());
+        const bytes = await response.arrayBuffer();
+        signal?.throwIfAborted();
+        const frameRate = parseMp4FrameRate(bytes);
         if (frameRate) return { sourceFps: frameRate.fps, sourceFrameRateType: frameRate.type };
       }
     } catch (error) { if (signal?.aborted) throw error; }
   }
   const { sourceFps, sourceFrameRateType } = await readVideoMetadata(src, signal, true);
+  signal?.throwIfAborted();
   return { sourceFps, sourceFrameRateType };
 }
 function readVideoMetadata(src: string, signal: AbortSignal | undefined, measureFps: boolean): Promise<VideoMetadata> {
@@ -63,6 +75,7 @@ function readVideoMetadata(src: string, signal: AbortSignal | undefined, measure
     }
     signal?.addEventListener('abort', abort, { once: true });
     video.onloadedmetadata = () => {
+      if (done) return;
       if (!measureFps || typeof video.requestVideoFrameCallback !== 'function') { finish(); return; }
       const measure = (_now: number, metadata: VideoFrameCallbackMetadata) => {
         if (done) return;

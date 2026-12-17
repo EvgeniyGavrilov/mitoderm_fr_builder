@@ -29,6 +29,21 @@ it('renders every real frame in video mode', () => {
   scheduler.dispose();
 });
 
+it.each(['stop', 'reset', 'dispose'] as const)('ignores an already queued callback after %s', action => {
+  const { scheduler, update } = setup({ mode: 'video', sourceFps: 24 });
+  scheduler.schedule();
+  const stale = [...callbacks.values()][0].callback;
+  scheduler[action]();
+  if (action !== 'dispose') scheduler.schedule();
+  stale(50, { mediaTime: .05 });
+  expect(update).not.toHaveBeenCalled();
+  if (action !== 'dispose') {
+    expect(callbacks.size).toBe(1);
+    fire(100); expect(update).toHaveBeenCalledOnce();
+  }
+  scheduler.dispose(); expect(callbacks.size).toBe(0);
+});
+
 it('caps custom FPS without duplicating frames above the source rate', () => {
   const settings: FrameSchedulerSettings = { mode: 'custom', sourceFps: 24, customFps: 12 };
   const { scheduler, update } = setup(settings);

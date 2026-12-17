@@ -8,9 +8,10 @@ interface FrameVideo {
   cancelVideoFrameCallback?: (id: number) => void;
 }
 export function createFrameScheduler(video: FrameVideo, getSettings: () => FrameSchedulerSettings, update: (now: number) => void) {
-  let disposed = false, scheduled = false, handle = 0, lastUpdate: number | undefined, lastMediaTime: number | undefined, mode: RenderFpsMode | undefined, source = 30;
+  let disposed = false, scheduled = false, handle = 0, generation = 0, lastUpdate: number | undefined, lastMediaTime: number | undefined, mode: RenderFpsMode | undefined, source = 30;
   let adaptive = createAdaptiveFrameRate(source), history: number[] = [];
   const cancel = () => {
+    generation++;
     if (!scheduled) return;
     if (typeof video.cancelVideoFrameCallback === 'function') video.cancelVideoFrameCallback(handle);
     else cancelAnimationFrame(handle);
@@ -26,8 +27,10 @@ export function createFrameScheduler(video: FrameVideo, getSettings: () => Frame
   function schedule() {
     if (disposed || scheduled) return;
     configure(); scheduled = true;
-    if (typeof video.requestVideoFrameCallback === 'function') handle = video.requestVideoFrameCallback(onFrame);
-    else handle = requestAnimationFrame(onFrame);
+    const request = ++generation;
+    const deliver = (now: number) => { if (!disposed && request === generation) onFrame(now); };
+    if (typeof video.requestVideoFrameCallback === 'function') handle = video.requestVideoFrameCallback(deliver);
+    else handle = requestAnimationFrame(deliver);
   }
   function onFrame(now: number) {
     scheduled = false; handle = 0;

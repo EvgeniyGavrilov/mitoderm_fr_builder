@@ -74,6 +74,23 @@ it('enriches legacy video FPS metadata without reloading the media', async () =>
   view.unmount();
 });
 
+it('aborts obsolete metadata even if the editor later returns to the same video URL', async () => {
+  let finish!: (value: { sourceFps: number }) => void;
+  metadataProbe.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const { createVideo } = await import('./video/model');
+  const initial = createVideo('/video.mp4', 'Video', 10);
+  const view = render(<SceneCanvas source={source} revision={{ id: 's', name: 'Scene', htmlVersion: 'v1', htmlFingerprint: '', objects: [], video: initial }} />);
+  const api = editorApis.at(-1), signal = metadataProbe.mock.calls[0][1];
+  act(() => api.setVideo({ ...initial, src: '/new.mp4' }));
+  expect(signal.aborted).toBe(true);
+  act(() => api.setVideo(initial));
+  await act(async () => finish({ sourceFps: 99 }));
+  expect(api.video().sourceFps).toBeUndefined();
+  view.unmount();
+});
+
 it('decouples CSS canvas size from GPU allocation and debounces viewport reallocations', async () => {
   vi.useFakeTimers();
   const { VIDEO_VIEWPORT_EVENT } = await import('./video/backdrop');

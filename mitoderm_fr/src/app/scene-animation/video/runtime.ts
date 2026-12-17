@@ -27,7 +27,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let layoutUsesPlayer = false;
   const slidePlayback = createSlidePlayback();
   let scrollLimit: ReturnType<typeof createVideoScrollLimit> | undefined;
-  let frame = 0, disposed = false, enabled = true, layoutDirty = true, layoutError = '', mediaError = '', warning = '';
+  let frame = 0, frameGeneration = 0, disposed = false, enabled = true, layoutDirty = true, layoutError = '', mediaError = '', warning = '';
   let preview: number | null = null, playing = false, looping = false, playbackPreview = false, target = 0, rate = 0, previousDistance: number | null = null, previousNow = 0;
   let catchUpNow: number | undefined, catchUpAnchor = -1;
   let autoplayAttempted = false, playRequest = 0;
@@ -38,7 +38,15 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   const listeners = new Set<() => void>();
   const isReady = () => !disposed && active() && (!!config?.autoplay || preview !== null || !!layout) && !mediaError && !layoutError && mediaInitialized;
   const notify = () => listeners.forEach(fn => fn());
-  const schedule = () => { if (!disposed && !frame && active()) frame = requestAnimationFrame(update); };
+  const cancelFrame = () => { frameGeneration++; cancelAnimationFrame(frame); frame = 0; };
+  const schedule = () => {
+    if (disposed || frame || !active()) return;
+    const request = ++frameGeneration;
+    frame = requestAnimationFrame(now => {
+      if (disposed || request !== frameGeneration) return;
+      frame = 0; update(now);
+    });
+  };
   const resized = () => { layoutDirty = true; schedule(); };
   const active = () => !!config?.enabled && enabled;
   const hashChanged = () => { hashRequest = window.location.hash; schedule(); };
@@ -99,7 +107,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     if (!video.seeking) releaseFrame();
   }
-  function stop() { playRequest++; playing = false; looping = false; catchUpNow = undefined; playbackScheduler?.stop(); if (video) { video.loop = false; video.playbackRate = 1; } video?.pause(); }
+  function stop() { playRequest++; cancelFrame(); playing = false; looping = false; catchUpNow = undefined; playbackScheduler?.stop(); if (video) { video.loop = false; video.playbackRate = 1; } video?.pause(); }
   async function play(loop = config?.loop ?? false, preserveLayout = false) {
     if (!video || !config || !active() || disposed) return;
     const media = video, request = ++playRequest;
@@ -107,7 +115,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (media.currentTime >= config.end || media.currentTime < config.start) media.currentTime = config.start;
     scrollLimit?.dispose(); scrollLimit = undefined; preview = preserveLayout ? null : media.currentTime;
     playing = true; looping = loop; playbackPreview = !preserveLayout; media.loop = loop; mediaError = '';
-    try { await media.play(); if (request === playRequest) schedule(); }
+    try { await media.play(); if (request === playRequest && video === media && !disposed && active()) schedule(); }
     catch {
       if (request !== playRequest || video !== media || disposed) return;
       playing = false; looping = false; media.loop = false;
@@ -116,6 +124,12 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   function updateCatchUp(now: number, destination: number) {
     if (!video || !config) return;
+    // Invalidate a pending play before waiting for decoding, so its late
+    // rejection cannot become the error of the new reverse playback intent.
+    if (playing && destination <= video.currentTime + .02) stop();
+    // A new currentTime assignment aborts an unfinished seek. Let the decoder
+    // finish and wake us through seeked; the scroll target can still change.
+    if (video.readyState < 1 || video.seeking) return;
     const speed = config.catchUpRate ?? 1;
     let anchor = 0;
     while (anchor + 1 < config.anchors.length && destination >= config.anchors[anchor + 1].time) anchor++;
@@ -124,7 +138,10 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       // reverse seek can catch up, instead of replaying the earlier section.
       const reverse = config.reverseCatchUp && anchor < catchUpAnchor;
       catchUpAnchor = anchor;
-      if (config.resetOnAnchor && !reverse) { stop(); video.currentTime = config.anchors[anchor].time; }
+      if (config.resetOnAnchor && !reverse) {
+        stop(); video.currentTime = config.anchors[anchor].time;
+        if (video.seeking) return;
+      }
     }
     const current = video.currentTime, tolerance = .02;
     if (destination > current + tolerance) {
@@ -134,15 +151,21 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     } else {
       if (playing) stop();
       if (destination < current - tolerance) {
-        const elapsed = catchUpNow === undefined ? 0 : now - catchUpNow;
+        catchUpNow ??= now;
+        const elapsed = now - catchUpNow;
         const next = Math.max(destination, current - elapsed / 1000 * speed);
-        if (next < current - .008) video.currentTime = next;
-        catchUpNow = now; schedule();
+        const interval = 1000 / (playbackScheduler?.currentLimit() ?? config.sourceFps ?? 30);
+        // Accumulate small steps on high-refresh displays instead of dropping
+        // them every RAF; do not seek faster than the selected video frame rate.
+        if (elapsed >= interval - .5 && next < current - .008) {
+          catchUpNow = now; video.currentTime = next;
+        }
+        if (!video.seeking) schedule();
       } else catchUpNow = undefined;
     }
   }
   function update(now: number) {
-    frame = 0; if (disposed || !active() || !config || !video) return;
+    if (disposed || !active() || !config || !video) return;
     if (video.readyState >= 2) mediaInitialized = true;
     const snapToScroll = layoutDirty || previousDistance === null;
     let catchingUp = false, loopRestarted = false;
@@ -203,7 +226,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         if (looping) { video.currentTime = config.start; loopRestarted = true; }
         else { stop(); preview = playbackPreview || config.autoplay ? config.end : null; target = config.end; }
       } else if (looping && video.currentTime < config.start) video.currentTime = config.start;
-      if (playing) { target = video.currentTime; preview = playbackPreview ? target : null; playbackScheduler?.schedule(); }
+      if (playing) { target = video.currentTime; preview = playbackPreview ? target : null; }
     }
     const timedPresentation = !!config.autoplay || preview !== null;
     layout?.updateBackdrop(timedPresentation);
@@ -217,7 +240,9 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     slidePlayback.prepare(playerLayout?.autoplayBlocks ?? []);
     slidePlayback.sync(playerLayout ? playerLayout.autoplaySlide() : layout?.autoplaySlide(), !!playerLayout);
     contentNow = contentMoving ? now : null;
-    seek(now); updateFit(); if (playing && config.useWebGL !== false) wake(); notify();
+    seek(now); updateFit();
+    if (playing) { playbackScheduler?.schedule(); if (config.useWebGL !== false) wake(); }
+    notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
     smoothingNow = catchingUp ? now : null;
     if (navigating || catchingUp || contentMoving || limiting || rate !== 0) schedule();
@@ -232,13 +257,23 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);
     if (heldFrame) { heldFrame.repeat.copy(texture.repeat); heldFrame.offset.copy(texture.offset); }
   }
-  const ready = () => { mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule(); };
-  const decoded = () => {
+  const ready = (event: Event) => {
+    if (disposed || !active() || event.currentTarget !== video) return;
+    mediaError = ''; if (video && config && Math.abs(video.duration - config.duration) > .1) mediaError = 'Длительность файла изменилась. Загрузите видео заново, чтобы обновить диапазон.'; schedule();
+  };
+  const decoded = (event: Event) => {
+    if (disposed || !active() || event.currentTarget !== video) return;
     if (video && video.readyState >= 2) mediaInitialized = true;
     if (isReady()) pageInitialized = true;
-    if (texture) texture.needsUpdate = true; seek(); if (hashRequest !== null) schedule(); wake(); notify();
+    if (texture) texture.needsUpdate = true; seek(); wake(); notify();
+    // Render the decoded frame before requesting the next reverse step, or
+    // resume forward playback using the latest target after a direction change.
+    if (hashRequest !== null || (config?.catchUp && !config.autoplay && preview === null)) schedule();
   };
-  const failed = () => { mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify(); };
+  const failed = (event: Event) => {
+    if (disposed || !active() || event.currentTarget !== video) return;
+    mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify();
+  };
   function disposeMedia() {
     autoplayAttempted = false;
     mediaInitialized = false; pageInitialized = false;
@@ -277,7 +312,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     window.removeEventListener('scroll', scroll, true); window.removeEventListener('resize', resized);
     window.removeEventListener('click', navigate); window.removeEventListener('hashchange', hashChanged); window.removeEventListener('popstate', hashChanged);
     for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(event, interruptNavigation);
-    cancelAnimationFrame(frame); frame = 0; smoothingNow = null; contentNow = null;
+    cancelFrame(); smoothingNow = null; contentNow = null;
   }
   function connect() {
     disconnect(); if (!active()) return; connected = true;

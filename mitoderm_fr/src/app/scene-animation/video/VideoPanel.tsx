@@ -32,28 +32,48 @@ function SmoothingControl({ value, onChange }: { value: number; onChange(value: 
 export function AddVideo({ api, source, onSelect }: { api?: SceneEditorAPI; source?: SceneSource; onSelect(id: string): void }) {
   const [open, setOpen] = useState(false), [url, setURL] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const controller = useRef<AbortController>();
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    setBusy(false); setError('');
+    return () => { controller.current?.abort(); controller.current = undefined; };
+  }, [api, source?.componentId, source?.version, source?.sourceFile]);
   if (!api?.setVideo || !source) return null;
   async function add(file?: File) {
     if (busy || !source) return;
+    controller.current?.abort();
     const abort = new AbortController(); controller.current = abort; setBusy(true); setError('');
+    const relevant = () => controller.current === abort && !abort.signal.aborted;
+    const initial = api?.video?.();
+    const unsubscribe = api?.onObjectsChange?.(() => {
+      const current = api.video?.();
+      if (current?.src !== initial?.src || current?.duration !== initial?.duration || current?.enabled !== initial?.enabled) {
+        if (relevant()) setBusy(false);
+        abort.abort();
+      }
+    });
+    if (unsubscribe) abort.signal.addEventListener('abort', unsubscribe, { once: true });
     let temporary = '';
     try {
       if (file && (!/\.(mp4|webm)$/i.test(file.name) || file.size > 200 * 1024 * 1024)) throw new Error('Выберите MP4 или WebM до 200 МБ.');
       const src = file ? (temporary = URL.createObjectURL(file)) : url.trim();
       if (!file && !/^(https?:\/\/|\/(?!\/))/.test(src)) throw new Error('Укажите HTTPS-ссылку или путь от корня сайта.');
       const metadata = await videoMetadata(src, abort.signal, file);
+      if (!relevant()) return;
       const saved = file ? await uploadVideo(file, source, abort.signal) : src;
-      if (abort.signal.aborted) return;
+      if (!relevant()) return;
       const previous = api?.video?.();
       const next = previous ? replaceVideoSource(previous, saved, metadata.duration, metadata) : parseVideo(createVideo(saved, file?.name.slice(0, 120) || 'Фоновое видео', metadata.duration, metadata));
+      unsubscribe?.();
       api?.setVideoSource?.(source); api?.setVideo?.(next);
       onSelect(VIDEO_ID); setOpen(false);
-    } catch (reason) { if (!abort.signal.aborted) setError(reason instanceof Error ? reason.message : String(reason)); }
-    finally { if (temporary) URL.revokeObjectURL(temporary); if (!abort.signal.aborted) setBusy(false); }
+    } catch (reason) { if (relevant()) setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally {
+      unsubscribe?.(); if (unsubscribe) abort.signal.removeEventListener('abort', unsubscribe);
+      if (temporary) URL.revokeObjectURL(temporary);
+      if (relevant()) { controller.current = undefined; setBusy(false); }
+    }
   }
   return <div className="scene-video__add">
-    <button type="button" disabled={busy} aria-expanded={open} onClick={() => setOpen(!open)}><Film size={15} />{api.video?.() ? 'Заменить видео' : 'Добавить видео'}</button>
+    <button type="button" aria-expanded={open} onClick={() => { if (open) { controller.current?.abort(); controller.current = undefined; setBusy(false); } setOpen(!open); }}><Film size={15} />{api.video?.() ? 'Заменить видео' : 'Добавить видео'}</button>
     {open && <div><small>MP4 / WebM, до 200 МБ. Файл сохраняется в папке media компонента. При замене якоря и настройки сохраняются. Точки за концом нового видео станут неактивными.</small>
       <label>Файл видео<input aria-label="Файл видео" type="file" accept="video/mp4,video/webm,.mp4,.webm" disabled={busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void add(file); }} /></label>
       <label>Ссылка на видео<input aria-label="Ссылка на видео" value={url} disabled={busy} onChange={e => setURL(e.target.value)} /></label>
