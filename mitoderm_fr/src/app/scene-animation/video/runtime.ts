@@ -12,6 +12,7 @@ import { createSlidePlayback } from '../slidePlayback';
 import { createFrameScheduler } from './frameScheduler';
 import { advanceCatchUpMotion, type CatchUpMotion } from './catchUpMotion';
 import { createSceneWidthResizeObserver, sceneResizeDisabled } from '../observerPolicy';
+import { createReversePresentation } from './reversePresentation';
 
 export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; native?: boolean; renderFps?: number; renderFpsLimit?: number }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
@@ -36,6 +37,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let contentNow: number | null = null, viewportWidth = window.innerWidth, viewportHeight = window.innerHeight;
   let navigation: { id: string; speed: NavigationSpeed; freezeVideo: boolean; now: number; position: number } | undefined;
   let heldFrame: THREE.CanvasTexture | undefined, hashRequest: string | null = window.location.hash;
+  let reversePresentation: ReturnType<typeof createReversePresentation>, reverseTexture: THREE.CanvasTexture | undefined;
   const listeners = new Set<() => void>();
   const isReady = () => !disposed && active() && (!!config?.autoplay || preview !== null || !!layout) && !mediaError && !layoutError && mediaInitialized;
   const notify = () => listeners.forEach(fn => fn());
@@ -64,8 +66,33 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   const contentResponse = () => preview !== null || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : config?.contentSmoothingMs ?? DEFAULT_CONTENT_SMOOTHING_MS;
   function releaseFrame() {
     if (!heldFrame) return;
-    if (mesh) { mesh.material.map = texture ?? null; mesh.material.needsUpdate = true; }
+    if (mesh) { mesh.material.map = reverseTexture ?? texture ?? null; mesh.material.needsUpdate = true; }
     heldFrame.dispose(); heldFrame = undefined; wake();
+  }
+  function releaseReversePresentation() {
+    reversePresentation?.dispose(); reversePresentation = undefined;
+    if (mesh && reverseTexture) { mesh.material.map = heldFrame ?? texture ?? null; mesh.material.needsUpdate = true; }
+    reverseTexture?.dispose(); reverseTexture = undefined;
+  }
+  function requestReverseTime(time: number) {
+    if (!video || !config) return;
+    if (!reversePresentation) {
+      reversePresentation = createReversePresentation(video, () => 1 / (config?.sourceFps ?? 30), time => {
+        reverseFrameTime = time;
+        if (reverseTexture) reverseTexture.needsUpdate = true;
+        wake(); notify(); schedule();
+      });
+      if (reversePresentation) {
+        if (config.useWebGL === false) video.after(reversePresentation.image);
+        else if (mesh && texture) {
+          reverseTexture = new THREE.CanvasTexture(reversePresentation.image); reverseTexture.colorSpace = texture.colorSpace;
+          mesh.material.map = reverseTexture; mesh.material.needsUpdate = true;
+        }
+        updateFit(); wake();
+      }
+    }
+    reversePresentation?.request(time);
+    video.currentTime = time;
   }
   function holdFrame() {
     if (heldFrame || !video || !texture || !mesh || video.readyState < 2 || !video.videoWidth) return;
@@ -74,7 +101,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     const image = document.createElement('canvas'); image.width = video.videoWidth; image.height = video.videoHeight;
     try {
       const context = image.getContext('2d'); if (!context) return;
-      context.drawImage(video, 0, 0);
+      context.drawImage(reversePresentation?.image ?? video, 0, 0);
       heldFrame = new THREE.CanvasTexture(image); heldFrame.colorSpace = texture.colorSpace;
       heldFrame.repeat.copy(texture.repeat); heldFrame.offset.copy(texture.offset);
       mesh.material.map = heldFrame; mesh.material.needsUpdate = true; wake();
@@ -106,7 +133,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     cancelNavigation();
   }
-  function clearLayout() { navigation = undefined; catchUpMotion = undefined; reverseFrameTime = undefined; releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
+  function clearLayout() { navigation = undefined; catchUpMotion = undefined; reverseFrameTime = undefined; releaseReversePresentation(); releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
   function seek(now = performance.now()) {
     if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo || (config?.catchUp && !config.autoplay && preview === null && !navigation)) return;
     const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target)), nativeForward = config?.useWebGL === false && clamped > video.currentTime;
@@ -121,7 +148,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   async function play(loop = config?.loop ?? false, preserveLayout = false) {
     if (!video || !config || !active() || disposed) return;
     const media = video, request = ++playRequest;
-    cancelNavigation(); releaseFrame(); playbackScheduler?.reset();
+    cancelNavigation(); releaseReversePresentation(); releaseFrame(); playbackScheduler?.reset();
     if (media.currentTime >= config.end || media.currentTime < config.start) media.currentTime = config.start;
     scrollLimit?.dispose(); scrollLimit = undefined; preview = preserveLayout ? null : media.currentTime;
     playing = true; looping = loop; playbackPreview = !preserveLayout; media.loop = loop; mediaError = '';
@@ -132,6 +159,27 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       mediaError = 'Браузер не разрешил воспроизведение. Нажмите Play ещё раз.'; notify();
     }
   }
+  function seekReverse(now: number, destination: number, speed: number) {
+    if (!video || !config) return;
+    catchUpNow ??= now;
+    // Native playback presents sourceFps * playbackRate frames per second.
+    // Use the same cadence in reverse, respecting an explicit render limit.
+    const sourceRate = (config.sourceFps ?? 30) * speed;
+    const fps = (config.renderFpsMode ?? 'video') === 'video' ? sourceRate
+      : Math.min(sourceRate, playbackScheduler?.currentLimit() ?? sourceRate);
+    const interval = 1000 / fps;
+    const steps = Math.floor((now - catchUpNow) / interval + 1e-6);
+    if (steps > 0) {
+      // Keep the fractional interval across RAFs and include decoding time.
+      // At 24 FPS on a 60 Hz screen, resetting to now would cap us at 20 FPS.
+      const elapsed = steps * interval;
+      const next = Math.max(destination, video.currentTime - elapsed / 1000 * speed);
+      if (next < video.currentTime - .008) {
+        catchUpNow += elapsed; requestReverseTime(next);
+      }
+    }
+    if (!video.seeking) schedule();
+  }
   function updateCatchUp(now: number, destination: number, anchorTime = destination, motion?: CatchUpMotion) {
     if (!video || !config) return;
     // Invalidate a pending play before waiting for decoding, so its late
@@ -139,7 +187,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (playing && destination <= video.currentTime + .02) stop();
     // A new currentTime assignment aborts an unfinished seek. Let the decoder
     // finish and wake us through seeked; the scroll target can still change.
-    if (video.readyState < 1 || video.seeking) return;
+    if (video.readyState < 1 || video.seeking || reversePresentation?.ready === false) return;
     const speed = config.catchUpRate ?? 1, turning = !!motion?.pendingDirection;
     const brakingRate = (remaining: number) => speed * (turning ? Math.max(.1, Math.min(1, remaining / Math.max(.001, speed * .2))) : 1);
     let anchor = 0;
@@ -153,7 +201,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       if (config.resetOnAnchor && !turning && reverseBoundary !== undefined) {
         const resetTime = Math.min(video.currentTime, reverseBoundary);
         if (video.currentTime - resetTime > .008) {
-          stop(); video.currentTime = resetTime; reverseFrameTime = resetTime;
+          stop(); requestReverseTime(resetTime); reverseFrameTime = resetTime;
           destination = Math.min(destination, resetTime);
           if (video.seeking) return;
         }
@@ -171,21 +219,15 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     } else {
       if (playing) stop();
       if (destination < current - tolerance) {
-        catchUpNow ??= now;
-        const elapsed = now - catchUpNow;
-        const next = Math.max(destination, current - elapsed / 1000 * brakingRate(current - destination));
-        const interval = 1000 / (playbackScheduler?.currentLimit() ?? config.sourceFps ?? 30);
-        // Accumulate small steps on high-refresh displays instead of dropping
-        // them every RAF; do not seek faster than the selected video frame rate.
-        if (elapsed >= interval - .5 && next < current - .008) {
-          catchUpNow = now; video.currentTime = next;
-        }
-        if (!video.seeking) schedule();
+        seekReverse(now, destination, brakingRate(current - destination));
       } else catchUpNow = undefined;
     }
   }
   function updateDirectionalCatchUp(now: number, anchorTime: number) {
-    if (!video || !config || !catchUpMotion || video.readyState < 1 || video.seeking) return;
+    if (!video || !config || !catchUpMotion) return;
+    if (!catchUpMotion.direction) catchUpNow = undefined;
+    if (playing && catchUpMotion.direction <= 0) stop();
+    if (video.readyState < 1 || video.seeking || reversePresentation?.ready === false) return;
     let motion = catchUpMotion;
     const speed = config.catchUpRate ?? 1, turning = !!motion.pendingDirection;
     const playbackRate = speed * (turning ? Math.max(.1, 1 - Math.min(1, (now - motion.turnStartedAt) / 200)) : 1);
@@ -198,7 +240,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       if (config.resetOnAnchor && reverseBoundary !== undefined) {
         const resetTime = Math.min(video.currentTime, reverseBoundary);
         if (video.currentTime - resetTime > .008) {
-          stop(); video.currentTime = resetTime; reverseFrameTime = resetTime;
+          stop(); requestReverseTime(resetTime); reverseFrameTime = resetTime;
           if (video.seeking) return;
         }
         motion = { ...motion, direction: -1, pendingDirection: 0, turnStartedAt: 0 }; catchUpMotion = motion;
@@ -207,7 +249,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         if (video.seeking) return;
       }
     }
-    if (!motion.direction) { if (playing) stop(); return; }
+    if (!motion.direction) { if (playing) stop(); catchUpNow = undefined; return; }
     if (motion.direction > 0) {
       if (video.currentTime >= config.end - .008) { if (playing) stop(); return; }
       if (!playing) { video.playbackRate = playbackRate; void play(false, true); }
@@ -218,20 +260,13 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (playing) stop();
     const current = video.currentTime;
     if (current <= config.start + .008) { catchUpNow = undefined; return; }
-    catchUpNow ??= now;
-    const elapsed = now - catchUpNow;
-    const next = Math.max(config.start, current - elapsed / 1000 * playbackRate);
-    const interval = 1000 / (playbackScheduler?.currentLimit() ?? config.sourceFps ?? 30);
-    if (elapsed >= interval - .5 && next < current - .008) {
-      catchUpNow = now; video.currentTime = next;
-    }
-    if (!video.seeking) schedule();
+    seekReverse(now, config.start, playbackRate);
   }
   function rejectFutureReverseFrame() {
     if (!video || catchUpMotion?.direction !== -1 || reverseFrameTime === undefined || video.currentTime <= reverseFrameTime + .02) return false;
     if (playing) stop();
     catchUpNow = undefined;
-    video.currentTime = reverseFrameTime;
+    requestReverseTime(reverseFrameTime);
     return true;
   }
   function update(now: number) {
@@ -281,6 +316,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     } else if (scrollLimit) { scrollLimit.dispose(); scrollLimit = undefined; }
     const limiting = scrollLimit?.tick(now) ?? false;
     const catchUpActive = !!config.catchUp && !config.autoplay && preview === null && !navigating;
+    if (!catchUpActive) releaseReversePresentation();
     let anchorTime = target;
     if (!catchUpActive || !config.reverseCatchUp) { catchUpMotion = undefined; reverseFrameTime = undefined; }
     if (preview !== null) { target = preview; rate = 0; }
@@ -334,7 +370,14 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (navigating || catchingUp || contentMoving || limiting || rate !== 0) schedule();
   }
   function updateFit() {
-    if (config?.useWebGL === false && video) { video.style.objectFit = config.fit; return; }
+    if (config?.useWebGL === false && video) {
+      video.style.objectFit = config.fit;
+      if (reversePresentation) {
+        reversePresentation.image.style.objectFit = config.fit;
+        if (reversePresentation.image.parentNode !== video.parentNode) video.after(reversePresentation.image);
+      }
+      return;
+    }
     if (!texture || !video || !canvas || !config) return;
     const displayAspect = (canvas.clientWidth || canvas.width || 1) / (canvas.clientHeight || canvas.height || 1);
     const videoAspect = (video.videoWidth || 1) / (video.videoHeight || 1), ratio = displayAspect / videoAspect;
@@ -342,6 +385,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     else { mesh!.scale.set(Math.min(1, 1 / ratio), Math.min(1, ratio), 1); texture.repeat.set(1, 1); }
     texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);
     if (heldFrame) { heldFrame.repeat.copy(texture.repeat); heldFrame.offset.copy(texture.offset); }
+    if (reverseTexture) { reverseTexture.repeat.copy(texture.repeat); reverseTexture.offset.copy(texture.offset); }
   }
   const ready = (event: Event) => {
     if (disposed || !active() || event.currentTarget !== video) return;
@@ -351,9 +395,12 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (disposed || !active() || event.currentTarget !== video) return;
     if (rejectFutureReverseFrame()) return;
     if (video && video.readyState >= 2) mediaInitialized = true;
+    if (reversePresentation) {
+      reversePresentation.decoded();
+      if (!reversePresentation.ready) return;
+    }
     if (catchUpMotion?.direction === -1) {
       reverseFrameTime = Math.min(reverseFrameTime ?? video.currentTime, video.currentTime);
-      catchUpNow = undefined;
     }
     if (isReady()) pageInitialized = true;
     if (texture) texture.needsUpdate = true; seek(); wake(); notify();
@@ -367,7 +414,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   function disposeMedia() {
     autoplayAttempted = false;
     mediaInitialized = false; pageInitialized = false;
-    navigation = undefined; releaseFrame();
+    navigation = undefined; releaseReversePresentation(); releaseFrame();
     playbackScheduler?.dispose(); playbackScheduler = undefined;
     if (video) { stop(); video.removeEventListener('loadeddata', decoded); video.removeEventListener('loadedmetadata', ready); video.removeEventListener('seeked', decoded); video.removeEventListener('error', failed); video.removeAttribute('src'); video.load(); video.remove(); }
     texture?.dispose(); mesh?.geometry.dispose(); mesh?.material.dispose(); mesh?.removeFromParent(); mesh = undefined; texture = undefined; video = undefined;

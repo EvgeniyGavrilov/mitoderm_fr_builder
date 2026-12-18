@@ -434,18 +434,19 @@ it.each([true, false])('waits for reverse decoding and resumes only on fresh for
     scroll = 2400;
     runtime.set({ ...config, useWebGL, catchUp: true, reverseCatchUp: true, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
     const video = videos.at(-1)!;
-    video.currentTime = 8;
+    video.currentTime = 8; tick(-100);
     const decoder = mockSlowDecoder(video);
-    scroll = 1500; tick(0); tick(50);
-    expect(decoder.seeks).toEqual([7.95]);
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(0); tick(50);
+    expect(decoder.seeks).toHaveLength(1);
+    expect(decoder.seeks[0]).toBeCloseTo(8 - 1 / 24);
     for (let now = 60; now <= 200; now += 10) {
       scroll = 900; window.dispatchEvent(new Event('scroll')); tick(now);
     }
     expect(runtime.status().target).toBe(3);
-    expect(decoder.seeks).toEqual([7.95]); // Never cancel a pending decode with another seek.
+    expect(decoder.seeks).toHaveLength(1); // Never cancel a pending decode with another seek.
     decoder.complete(); tick(250);
     expect(decoder.seeks).toHaveLength(1);
-    expect(video.currentTime).toBeCloseTo(7.95);
+    expect(video.currentTime).toBeCloseTo(8 - 1 / 24);
     scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(300); await Promise.resolve();
     expect(play).toHaveBeenCalledOnce();
     expect(runtime.status()).toMatchObject({ playing: true, target: 9, error: '' });
@@ -454,17 +455,125 @@ it.each([true, false])('waits for reverse decoding and resumes only on fresh for
   expect(frames.size).toBe(0);
 });
 
+it.each([
+  { sourceFps: 24, rate: 1, refresh: 60, expectedFps: 24 },
+  { sourceFps: 24, rate: 2, refresh: 60, expectedFps: 48 },
+  { sourceFps: 24, rate: .5, refresh: 120, expectedFps: 12 },
+  { sourceFps: 30, rate: 1, refresh: 60, expectedFps: 30 },
+  { sourceFps: 60, rate: 1, refresh: 120, expectedFps: 60 },
+  { sourceFps: 24, rate: 2, refresh: 60, expectedFps: 20, customFps: 20 },
+])('maintains reverse cadence through seeked at $expectedFps FPS ($sourceFps source, $rate x, $refresh Hz)', ({ sourceFps, rate, refresh, expectedFps, customFps }) => {
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: rate, sourceFps,
+      renderFpsMode: customFps ? 'custom' : 'video', customFps, smoothingMs: 0, contentSmoothingMs: 0 });
+    video.currentTime = 8; scroll = 2400; tick(-100);
+    const decoder = mockSlowDecoder(video);
+    scroll = 2300; window.dispatchEvent(new Event('scroll')); tick(0);
+    // Complete decoding between RAFs, within the frame budget. Deliver an actual
+    // seeked event; a synchronous currentTime mock hides the timing reset bug.
+    for (let i = 1; i <= refresh; i++) {
+      if (video.seeking) decoder.complete();
+      scroll -= 1; window.dispatchEvent(new Event('scroll')); tick(i * 1000 / refresh);
+    }
+    expect(decoder.seeks).toHaveLength(expectedFps);
+    expect(video.currentTime).toBeCloseTo(8 - rate, 6);
+    // Each seek must select a different source frame, including half speed.
+    expect(new Set(decoder.seeks.map(time => Math.round(time * sourceFps))).size).toBe(expectedFps);
+  } finally { runtime.dispose(); }
+});
+
 it('accumulates reverse progress at 120 Hz and limits seeks to the video frame rate', () => {
   const { runtime, config, video } = setup();
   try {
     runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: .5, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
-    video.currentTime = 8; scroll = 1500;
+    video.currentTime = 8; scroll = 2400; tick(-100);
     const seek = vi.spyOn(video, 'currentTime', 'set');
-    tick(0);
-    for (let i = 1; i <= 120; i++) tick(i * 1000 / 120);
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(0);
+    for (let i = 1; i <= 120; i++) {
+      scroll -= 1; window.dispatchEvent(new Event('scroll')); tick(i * 1000 / 120);
+    }
     expect(video.currentTime).toBeCloseTo(7.5, 1);
     expect(seek.mock.calls.length).toBeLessThanOrEqual(24);
     expect(seek.mock.calls.length).toBeGreaterThan(0);
+  } finally { runtime.dispose(); }
+});
+
+it('includes slow decoding in reverse time without interrupting the pending seek', () => {
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, sourceFps: 30, contentSmoothingMs: 0 });
+    video.currentTime = 8; scroll = 2400; tick(-100);
+    const decoder = mockSlowDecoder(video);
+    scroll = 2300; window.dispatchEvent(new Event('scroll')); tick(0); tick(100 / 3);
+    for (let now = 50; now <= 200; now += 50) {
+      scroll -= 1; window.dispatchEvent(new Event('scroll')); tick(now);
+    }
+    expect(decoder.seeks).toHaveLength(1);
+    decoder.complete(); tick(200);
+    expect(decoder.seeks).toHaveLength(2);
+    expect(video.currentTime).toBeCloseTo(7.8);
+  } finally { runtime.dispose(); }
+});
+
+it.each([false, true])('holds the accepted reverse image through stale compositor frames (WebGL=%s)', useWebGL => {
+  const { runtime, config, scene } = setup();
+  bindPlayer(runtime);
+  const drawImage = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D);
+  const callbacks = new Map<number, VideoFrameRequestCallback>(); let nextId = 0;
+  try {
+    runtime.set({ ...config, useWebGL, catchUp: true, reverseCatchUp: true, sourceFps: 24, contentSmoothingMs: 0 });
+    const video = videos.at(-1)!;
+    Object.defineProperties(video, { videoWidth: { value: 640 }, videoHeight: { value: 360 } });
+    video.requestVideoFrameCallback = vi.fn(fn => { callbacks.set(++nextId, fn); return nextId; });
+    video.cancelVideoFrameCallback = vi.fn(id => { callbacks.delete(id); });
+    const presented = (mediaTime: number) => {
+      const pending = [...callbacks.values()]; callbacks.clear();
+      pending.forEach(fn => fn(100, { mediaTime } as VideoFrameCallbackMetadata));
+    };
+    video.currentTime = 8; scroll = 2400; tick(-100);
+    const decoder = mockSlowDecoder(video);
+    scroll = 2300; window.dispatchEvent(new Event('scroll')); tick(0); tick(50);
+    expect(decoder.seeks).toHaveLength(1);
+    expect(drawImage).toHaveBeenCalledOnce();
+    const surface = useWebGL
+      ? (scene.children.find(child => (child as THREE.Mesh).renderOrder === 100000) as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>).material.map!.image
+      : document.querySelector('canvas[data-scene-video-backdrop="reverse"]');
+    expect(surface).toBeInstanceOf(HTMLCanvasElement);
+    if (!useWebGL) expect(video.nextElementSibling).toBe(surface);
+    decoder.complete(); presented(8.1);
+    scroll -= 1; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(decoder.seeks).toHaveLength(1); // seeked alone cannot release the next request.
+    expect(drawImage).toHaveBeenCalledOnce(); // Future pixels never reach the visible surface.
+    presented(8 - 1 / 24);
+    expect(drawImage).toHaveBeenCalledTimes(2);
+    // A late seeked can arrive before the next RAF updates the runtime clock.
+    // Restore the newly accepted frame, not the older reverse origin at 8.
+    video.currentTime = 9; decoder.complete();
+    expect(video.currentTime).toBeCloseTo(8 - 1 / 24);
+    decoder.complete();
+    tick(110); tick(160); expect(decoder.seeks).toHaveLength(4);
+    runtime.enable(false);
+    expect(document.querySelector('canvas[data-scene-video-backdrop="reverse"]')).toBeNull();
+    expect(callbacks.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
+
+it('starts a fresh reverse clock after scrolling has stopped', () => {
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, sourceFps: 30, contentSmoothingMs: 0 });
+    video.currentTime = 8; scroll = 2400; tick(-100);
+    const decoder = mockSlowDecoder(video);
+    scroll = 2300; window.dispatchEvent(new Event('scroll')); tick(0); tick(100 / 3);
+    decoder.complete(); tick(200);
+    expect(frames.size).toBe(0);
+    scroll = 2200; window.dispatchEvent(new Event('scroll')); tick(2000);
+    expect(decoder.seeks).toHaveLength(1);
+    tick(2000 + 100 / 3);
+    expect(decoder.seeks).toHaveLength(2);
+    expect(video.currentTime).toBeCloseTo(8 - 2 / 30);
   } finally { runtime.dispose(); }
 });
 
@@ -481,15 +590,17 @@ it('keeps requesting decoded frames after reverse catch-up switches to forward p
   };
   try {
     runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0 });
-    video.currentTime = 8; scroll = 1500; tick(0); tick(100);
+    video.currentTime = 8; scroll = 2400; tick(-100);
+    scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(0); tick(100);
     expect(video.currentTime).toBeCloseTo(7.9);
-    scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(200); await Promise.resolve(); tick(220);
+    scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(200);
+    scroll = 2800; window.dispatchEvent(new Event('scroll')); tick(400); await Promise.resolve();
     expect(decodedFrames.size).toBe(1);
     wake.mockClear();
-    video.currentTime = 8.5; decodedFrame(300);
+    video.currentTime = 8.5; decodedFrame(416);
     expect(wake).toHaveBeenCalled();
     expect(decodedFrames.size).toBe(1);
-    video.currentTime = 9; decodedFrame(400);
+    video.currentTime = 9; decodedFrame(600);
     expect(runtime.status().playing).toBe(false);
     expect(decodedFrames.size).toBe(0);
   } finally { runtime.dispose(); }
@@ -501,16 +612,19 @@ it('defers anchor resets until the pending reverse frame is decoded and uses the
   const { runtime, config, video } = setup();
   try {
     runtime.set({ ...config, catchUp: true, reverseCatchUp: true, resetOnAnchor: true, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
-    tick(); video.currentTime = 8;
+    scroll = 2400; tick(); video.currentTime = 8;
     const decoder = mockSlowDecoder(video);
     scroll = 1500; window.dispatchEvent(new Event('scroll')); tick(100); tick(150);
     expect(decoder.seeks).toHaveLength(1);
     scroll = 3000; window.dispatchEvent(new Event('scroll')); tick(200);
     expect(decoder.seeks).toHaveLength(1);
     scroll = 2700; window.dispatchEvent(new Event('scroll')); tick(250);
-    decoder.complete(); tick(300); await Promise.resolve();
+    scroll = 2701; window.dispatchEvent(new Event('scroll')); tick(350);
+    scroll = 2702; window.dispatchEvent(new Event('scroll')); tick(500);
+    decoder.complete(); tick(550); await Promise.resolve();
     expect(decoder.seeks).toHaveLength(1); // The abandoned anchor at 10 seconds must not reset the video.
-    expect(runtime.status()).toMatchObject({ playing: true, target: 9 });
+    expect(runtime.status().playing).toBe(true);
+    expect(runtime.status().target).toBeCloseTo(9, 1);
     expect(play).toHaveBeenCalledOnce();
   } finally { runtime.dispose(); }
 });
@@ -570,7 +684,7 @@ it('ignores a pending autoplay rejection after the runtime is disabled', async (
   } finally { runtime.dispose(); }
 });
 
-it('invalidates pending play immediately on a direction change even while decoding', async () => {
+it('invalidates pending play when the direction change finishes even while decoding', async () => {
   let reject!: (error: Error) => void;
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => new Promise((_yes, no) => { reject = no; }));
   const { runtime, config, video } = setup();
@@ -580,6 +694,7 @@ it('invalidates pending play immediately on a direction change even while decodi
     expect(runtime.status().playing).toBe(true);
     video.currentTime = 6; Object.assign(video, { seeking: true });
     scroll = 900; window.dispatchEvent(new Event('scroll')); tick(200);
+    scroll = 800; window.dispatchEvent(new Event('scroll')); tick(400);
     expect(runtime.status().playing).toBe(false);
     reject(new Error('old play failed')); await Promise.resolve();
     expect(runtime.status().error).toBe('');
