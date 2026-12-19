@@ -38,13 +38,6 @@
     "props": {}
   },
   {
-    "componentId": "BiospiculeSceneEmpty",
-    "key": "component_8fa6e71abdf4e26cdb436041fb39e89b",
-    "label": "Новая секция",
-    "props": {},
-    "version": "v1"
-  },
-  {
     "componentId": "SpotlightImageMask",
     "key": "spotlight",
     "label": "Spotlight",

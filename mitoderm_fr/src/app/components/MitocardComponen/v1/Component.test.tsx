@@ -1,9 +1,30 @@
-import { cleanup, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, screen, fireEvent, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderWithLanguage } from '@test/renderWithLanguage';
 import { Component } from './Component';
+import { Component as PublicComponent } from '../index';
+import { checkEditPermission, clearToken, TOKEN_KEY } from '@app/auth/api';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+it.each([['direct', Component], ['public facade', PublicComponent]] as const)('opens both footer translations through the %s implementation', async (_name, Card) => {
+  vi.stubEnv('MODE', 'versions');
+  vi.stubEnv('DEV', true);
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ canEdit: true })));
+  localStorage.setItem(TOKEN_KEY, 'test-editor-token');
+  await act(async () => { await checkEditPermission(); });
+  try {
+    const view = renderWithLanguage(<Card />, { lang: 'ru' });
+    for (const label of ['Условия клуба', 'Проверить статус карты']) {
+      const button = within(view.target).getByRole('button', { name: label });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      await view.user.dblClick(button);
+      expect(screen.getByRole('dialog', { name: 'Редактирование перевода' })).toBeInTheDocument();
+      await view.user.keyboard('{Escape}');
+    }
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally { act(() => clearToken()); }
+});
 
 async function completeForm(view: ReturnType<typeof renderWithLanguage>) {
   await view.user.type(screen.getByLabelText(/^Имя/), 'Анна');

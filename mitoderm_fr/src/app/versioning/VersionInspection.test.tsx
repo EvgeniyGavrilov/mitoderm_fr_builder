@@ -15,6 +15,7 @@ import { Home } from "@pages/Home";
 import { ProductShowcase } from "@components/ProductShowcase";
 import { products } from "@data/products";
 import { Trust } from "@components/Trust";
+import { Component as Mitocard } from "@components/MitocardComponen";
 
 beforeEach(async () => {
   applyVersionConfig({ ...configuredVersions, Footer: "v3", Form: "v1", Fields: "v1", PageWithoutEditor: "v1" });
@@ -36,6 +37,17 @@ function inspect(node: HTMLElement) {
   fireEvent.keyDown(window, { code: "KeyE", key: "e", ctrlKey: true });
   fireEvent.keyUp(window, { key: "Control" });
 }
+
+it("opens both MitoCard footer translations while the component is selected", async () => {
+  const view = renderWithLanguage(<Mitocard />, { lang: "ru" });
+  const buttons = ["Условия клуба", "Проверить статус карты"].map(name => view.component.getByRole("button", { name }));
+  inspect(buttons[0]);
+  for (const button of buttons) {
+    await view.user.dblClick(button);
+    expect(screen.getByRole("dialog", { name: "Редактирование перевода" })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Редактирование перевода" }), { key: "Escape" });
+  }
+});
 
 it("selects Trust rather than its BeforeAfter control, while retaining text selection", async () => {
   const view = renderWithLanguage(<Trust />);

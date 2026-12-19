@@ -7,7 +7,7 @@
   },
   "objectSettings": {},
   "objects": [],
-  "runtimeEnabled": false,
+  "runtimeEnabled": true,
   "version": 2,
   "video": {
     "anchors": [
@@ -22,7 +22,7 @@
         "hold": 0,
         "id": "video-end",
         "name": "Конец",
-        "selector": "[id=\"root\"] [data-scene-node~=\"node-35lfwt084fv9i\"]",
+        "selector": "",
         "time": 4
       }
     ],

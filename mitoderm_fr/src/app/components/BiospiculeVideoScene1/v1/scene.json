@@ -30,7 +30,7 @@
         "hold": 0,
         "id": "video-end",
         "name": "End",
-        "selector": "[id=\"root\"] [data-scene-node~=\"node-cdwx5vcz4fg1\"]",
+        "selector": "[id=\"root\"] [data-scene-node~=\"node-iwb84mwzzwyr\"]",
         "time": 9.5
       }
     ],
