@@ -114,6 +114,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
   const captureRuntime = (): RuntimeState => ({ player, playback, enabled, cameras: new Map(cameraViews), hidden: new Set(hidden), soloId });
   function restoreRuntime(state: RuntimeState) {
     restoreBase(); player = state.player; playback = state.playback; enabled = state.enabled;
+    videoRuntime.enable(enabled);
     cameraViews.clear(); state.cameras.forEach((view, id) => cameraViews.set(id, view)); hidden = state.hidden; soloId = state.soloId;
     pending = {}; pin = null; playbackGuide = undefined; highlighted = null; axesTarget = null; gizmoId = null;
     outline.visible = false; axes.visible = false; pathGuide.visible = false; gizmo?.select(null, gizmoMode); wake();
@@ -255,7 +256,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     editSession(active) {
       if (active && !pageRuntime) {
         restoreBase(); pageRuntime = captureRuntime();
-        player = new AnimationPlayer(); player.setProject(pageRuntime.player.project); playback = null; enabled = true; wake();
+        player = new AnimationPlayer(); player.setProject(pageRuntime.player.project); playback = null; enabled = true; videoRuntime.enable(true); wake();
       } else if (!active && pageRuntime) {
         const saved = pageRuntime; pageRuntime = null; playback?.reset(); restoreRuntime(saved);
       }
@@ -369,6 +370,7 @@ export function createSceneBridge(scene: THREE.Scene, roots: SceneRoot[], wake: 
     setEnabled(value) {
       if (enabled === value) return;
       restoreBase(); enabled = value; gizmo?.select(value ? gizmoId : null, gizmoMode);
+      videoRuntime.enable(value);
       player.setProject(player.project);
       playback?.reset();
       pending = {}; pin = null; highlighted = null; playbackGuide = undefined;

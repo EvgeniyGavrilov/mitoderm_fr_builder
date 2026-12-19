@@ -365,6 +365,21 @@ it('uses a crossed anchor as the reverse origin without chasing the absolute tar
   } finally { runtime.dispose(); }
 });
 
+it('continues reverse to video start after fast scroll reaches the page top', () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    scroll = 3300;
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
+    tick(); video.currentTime = 10;
+    scroll = 0; window.dispatchEvent(new Event('scroll')); tick(100);
+    for (let now = 200; now <= 6000; now += 100) tick(now);
+    expect(video.currentTime).toBeCloseTo(0, 8);
+    expect(play).not.toHaveBeenCalled();
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
+
 it.each([undefined, false, true])('handles reverse anchor crossings with reverseCatchUp=%s', async reverseCatchUp => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();

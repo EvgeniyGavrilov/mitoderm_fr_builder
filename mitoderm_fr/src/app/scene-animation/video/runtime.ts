@@ -325,9 +325,10 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       const sample = config.useScrollSpeed && previousDistance !== null ? advanceFromScroll(config, previousDistance, distance, now - previousNow) : { time: timeAtDistance(config, distance), rate: 0 };
       anchorTime = sample.time;
       if (catchUpActive && config.reverseCatchUp) {
-        const position = layout.scrollDriver.read(), wasReverse = catchUpMotion?.direction === -1;
+        const driver = layout.scrollDriver, position = driver.read(), wasReverse = catchUpMotion?.direction === -1;
         const canTurn = catchUpMotion?.direction === 1 ? playing : wasReverse && !playing && (video.seeking || catchUpNow !== undefined);
-        catchUpMotion = advanceCatchUpMotion(catchUpMotion, position, now, canTurn);
+        const boundary = position <= 0 ? -1 : driver.max() > 0 && position >= driver.max() ? 1 : 0;
+        catchUpMotion = advanceCatchUpMotion(catchUpMotion, position, now, canTurn, boundary);
         if (catchUpMotion.direction === -1) {
           if (!wasReverse || reverseFrameTime === undefined) reverseFrameTime = video.currentTime;
           else if (!video.seeking) reverseFrameTime = Math.min(reverseFrameTime, video.currentTime);

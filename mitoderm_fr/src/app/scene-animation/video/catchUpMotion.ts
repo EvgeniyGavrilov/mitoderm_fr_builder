@@ -8,7 +8,7 @@ export interface CatchUpMotion {
   turnStartedAt: number;
 }
 
-export function advanceCatchUpMotion(previous: CatchUpMotion | undefined, position: number, now: number, allowTurn = true): CatchUpMotion {
+export function advanceCatchUpMotion(previous: CatchUpMotion | undefined, position: number, now: number, allowTurn = true, boundary: CatchUpDirection = 0): CatchUpMotion {
   if (!previous) return { position, direction: 0, pendingDirection: 0, lastInputAt: now, turnStartedAt: 0 };
   const input = Math.sign(position - previous.position) as CatchUpDirection;
   let direction = previous.direction, pendingDirection = previous.pendingDirection;
@@ -24,6 +24,6 @@ export function advanceCatchUpMotion(previous: CatchUpMotion | undefined, positi
   if (pendingDirection && now - turnStartedAt >= 200) {
     direction = pendingDirection; pendingDirection = 0; turnStartedAt = 0;
   }
-  if (!pendingDirection && now - lastInputAt >= 120) direction = 0;
+  if (!pendingDirection && direction !== boundary && now - lastInputAt >= 120) direction = 0;
   return { position, direction, pendingDirection, lastInputAt, turnStartedAt };
 }

@@ -37,3 +37,12 @@ it('cancels braking when the user resumes the current direction', () => {
   state = advanceCatchUpMotion(state, 100, 50, true);
   expect(state).toMatchObject({ direction: 1, pendingDirection: 0 });
 });
+
+
+it('keeps reverse active at the top boundary until the video start', () => {
+  let state = advanceCatchUpMotion(undefined, 1000, 0, false);
+  state = advanceCatchUpMotion(state, 900, 0, false);
+  expect(state.direction).toBe(-1);
+  state = advanceCatchUpMotion(state, 900, 1000, false, -1);
+  expect(state.direction).toBe(-1);
+});

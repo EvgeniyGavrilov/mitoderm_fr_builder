@@ -2,6 +2,27 @@ import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { createSceneBridge, sceneAnimation } from './sceneBridge';
 import { emptyProject } from './model';
+import { createVideo } from './video/model';
+
+it('immediately disables and restores video playback when page runtime changes without a render frame', () => {
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const { bridge } = fixture();
+  const config = createVideo('/video.mp4', 'Video', 4);
+  config.useWebGL = false;
+  bridge.api.setVideo!(config);
+  expect(bridge.videoActive()).toBe(true);
+  bridge.api.setEnabled(false);
+  expect(bridge.videoActive()).toBe(false);
+  bridge.api.editSession!(true);
+  bridge.api.setPageRuntime!({ project: emptyProject(), playback: null, enabled: false, cameraViews: {}, hidden: [] });
+  bridge.api.editSession!(false);
+  expect(bridge.videoActive()).toBe(false);
+  bridge.api.setEnabled(true);
+  expect(bridge.videoActive()).toBe(true);
+  bridge.dispose();
+  load.mockRestore(); pause.mockRestore();
+});
 
 function fixture() {
   const scene = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ color: '#ccaa44' }));
