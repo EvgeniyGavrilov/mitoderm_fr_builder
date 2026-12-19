@@ -10,6 +10,7 @@ import type { SceneGenerationRequest } from '../scene-animation/sceneDocument';
 import type { TranslationAgentContext } from "./translationContext";
 
 export type AgentOpenContext = {
+  warningDraft?: string;
   sceneObject?: SceneObjectReference;
   sceneGeneration?: SceneGenerationRequest;
   translation?: TranslationAgentContext;

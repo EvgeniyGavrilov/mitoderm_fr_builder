@@ -1,0 +1,7 @@
+{
+  "componentId": "MitocardComponen",
+  "componentPath": "MitocardComponen/v1",
+  "guidelinePath": "src/app/components/GUIDELINES.md",
+  "prompts": [],
+  "version": "v1"
+}

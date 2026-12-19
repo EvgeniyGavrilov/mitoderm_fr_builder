@@ -55,6 +55,7 @@ export function AgentChat() {
   const awaitingPublication = useRef<string | null>(null);
   const copyVersionLabel = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [chatActivation, setChatActivation] = useState(0);
   const [state, setState] = useState<AgentState>(initial);
   const latestPrepared = useRef<RequestContextData | null>(null);
   latestPrepared.current = state.preparedVersion?.context ?? null;
@@ -106,6 +107,12 @@ export function AgentChat() {
   useEffect(() => {
     const show = (event: Event) => {
       const detail = (event as CustomEvent<AgentOpenContext>).detail;
+      if (detail?.warningDraft) {
+        setOpen(true);
+        setChatActivation(value => value + 1);
+        setDraft(previous => previous ? `${previous}\n\n${detail.warningDraft}` : detail.warningDraft!);
+        return;
+      }
       copyOperation.current = null;
       copyVersionLabel.current = null;
       setOpen(true);
@@ -256,7 +263,7 @@ export function AgentChat() {
   const contextReady = !context || (contextDraft?.source === context && contextDraft.ready);
   const imageControlsDisabled=pending||uploadingImages||offline||state.busy||!!state.addingAccount||!state.connected;
   if (!open) return <button className="agent-launch" aria-label="Открыть чат Codex" onClick={() => setOpen(true)}><Bot size={20} /> Codex</button>;
-  return <ChatSections initialSection="Чат"><aside className="agent-chat" aria-label="Чат Codex" dir="ltr" data-translation-context={context?.translation ? "true" : undefined}>
+  return <ChatSections initialSection="Чат" activateChat={chatActivation}><aside className="agent-chat" aria-label="Чат Codex" dir="ltr" data-translation-context={context?.translation ? "true" : undefined}>
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
     {context?.preparedVersion && <p role="status" className="agent-note">Черновик {context.version}: следующие сообщения дополняют эту версию.</p>}
     {offline && <p role="alert">Go-сервисы недоступны. Запустите <code>make -C mitoderm_fr_sr dev</code> из корня проекта.</p>}

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Bot, Trash2 } from "lucide-react";
 import { editorFetch } from "../auth/api";
 import { VersionToolsPopover } from './VersionToolsPopover';
 
@@ -28,6 +28,9 @@ export function ComponentDelete({componentId,onDeleted,disabled=false,onBusyChan
     <button type="button" className="focus-ring" aria-label={`Подтвердить удаление ${componentId}`} disabled={busy || disabled} onClick={()=>void remove()}>{busy?"Удаляем…":"Удалить"}</button>
     <button type="button" className="focus-ring" data-popover-autofocus disabled={busy || disabled} onClick={()=>{setConfirm(false);setError("");}}>Отмена</button>
    </div>
-  {error&&<p role="alert">{error}</p>}
+  {error&&<div><p role="alert">{error}</p><button type="button" className="focus-ring" aria-label="Спросить агента об ошибке удаления" title="Спросить агента об ошибке удаления" onClick={()=>{
+   window.dispatchEvent(new CustomEvent("mitoderm-agent-open",{detail:{warningDraft:`При удалении компонента ${componentId} появилось предупреждение:\n${error}\n\nЧто это значит?`}}));
+   setConfirm(false);
+  }}><Bot size={18} aria-hidden="true"/></button></div>}
  </VersionToolsPopover>;
 }

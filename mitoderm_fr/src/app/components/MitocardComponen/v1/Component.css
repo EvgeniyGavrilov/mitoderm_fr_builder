@@ -1,0 +1,246 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap');
+/* Scope the shared chrome override to the page containing this component. */
+.mito-site:has(.mitocard) > [data-component-scroll-zone]:has([data-scene-scroll-anchor="site-header"]),
+.mito-site:has(.mitocard) > [data-component-scroll-zone]:has(footer) { display: var(--mitocard-shared-chrome-display, none) !important; }
+.mito-site:has(.mitocard) > [data-scene-scroll-anchor="site-header"],
+.mito-site:has(.mitocard) > footer { display: var(--mitocard-shared-chrome-display, none) !important; }
+.mitocard { --mc-gold: #cda95e; --mc-ink: #25211d; --mc-paper: #faf7f2; color: var(--mc-ink); background: var(--mc-paper); font-family: Arial, sans-serif; text-align: center; }
+.mitocard * { box-sizing: border-box; }
+.mitocard a { color: inherit; text-decoration: none; }
+.mitocard button { cursor: pointer; }
+.mitocard__header { height: 76px; padding: 0 clamp(20px, 5vw, 72px); display: flex; align-items: center; justify-content: space-between; gap: 24px; color: #eee5d5; background: #111013; border-bottom: 1px solid #6b573c66; }
+.mitocard__logo { font-size: 18px; letter-spacing: .24em; font-weight: 600; }
+.mitocard__languages { display: flex; gap: 3px; direction: ltr; }
+.mitocard__languages button { background: transparent; border: 0; color: #c4bcae; font-size: 11px; padding: 8px; }
+.mitocard__languages button[aria-pressed="true"] { color: #e5c57f; border-bottom: 1px solid #e5c57f; }
+.mitocard__menu-button { display: none; color: #e6d4aa; background: none; border: 0; }
+.mitocard__mobile-nav { position: absolute; z-index: 10; inset-inline: 0; display: grid; gap: 22px; padding: 32px; background: #161517; color: #eee5d5; text-align: start; box-shadow: 0 20px 40px #0007; }
+.mitocard__hero { min-height: 760px; padding: 96px 24px 70px; color: #e9ddc8; background: radial-gradient(ellipse at 50% 55%, #514331 0, #1e1b1a 30%, #09090c 72%); }
+.mitocard__eyebrow { color: #b58e4b; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+.mitocard h1, .mitocard h2, .mitocard h3, .mitocard__card strong { font-family: Georgia, serif; font-weight: 400; }
+.mitocard h1 { color: #dfc48d; font-size: clamp(64px, 9vw, 105px); line-height: 1; margin: 18px 0; }
+.mitocard__hero h2 { font-size: clamp(19px, 2vw, 26px); margin: 0; }
+.mitocard__hero-copy { color: #aaa39a; margin: 18px auto 42px; max-width: 420px; line-height: 1.6; }
+.mitocard__card { position: relative; margin: 0 auto 46px; width: min(380px, 85%); aspect-ratio: 1.64; border: 1px solid #af8c53; border-radius: 17px; box-shadow: 0 22px 35px #0009, inset 0 0 55px #c4a36a1c; background: linear-gradient(125deg, #292722, #09090b 60%, #5a503d); text-align: start; padding: 27px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.mitocard__card:after { content: ''; position: absolute; width: 75%; height: 180%; border: 1px solid #c7ac7444; border-radius: 50%; right: -25%; top: -40%; box-shadow: 0 0 0 12px #c7ac7410, 0 0 0 24px #c7ac7410, 0 0 0 36px #c7ac7410; }
+.mitocard__card span, .mitocard__card small { font-size: 9px; letter-spacing: .2em; }
+.mitocard__card strong { font-size: 36px; color: #d7b873; }
+.mitocard__button { display: inline-flex; align-items: center; justify-content: center; min-height: 55px; padding: 0 38px; border: 0; border-radius: 40px; background: linear-gradient(110deg, #b88a3a, #f3d78c, #ba8b3a); color: #302316 !important; font-weight: 600; font-size: 14px; }
+.mitocard__button:disabled { cursor: not-allowed; opacity: .6; }
+.mitocard__hero-note { color: #a99b80; font-size: 11px; margin-top: 20px; }
+.mitocard__light, .mitocard__registration { padding: 100px 24px; }
+.mitocard__heading { font-size: clamp(34px, 5vw, 55px); line-height: 1.12; max-width: 640px; margin: 18px auto 40px; }
+.mitocard__cashback { max-width: 780px; margin: auto; padding: 48px; background: white; border: 1px solid #ede3d4; border-radius: 8px; box-shadow: 0 15px 50px #684e2510; }
+.mitocard__percent { font: 80px Georgia, serif; color: #c99c47; }
+.mitocard__cashback h3, .mitocard__form h3 { font-size: 25px; margin: 20px 0; }
+.mitocard__cashback > p:not(.mitocard__eyebrow) { max-width: 500px; margin: auto; color: #827a70; line-height: 1.7; }
+.mitocard__calculator { margin-top: 40px; padding: 30px; background: #faf7f2; text-align: start; }
+.mitocard__calculator h3 { margin: 0 0 8px; }
+.mitocard__calculator p { color: #8c8378; font-size: 13px; }
+.mitocard__calculator label { display: flex; justify-content: space-between; margin-top: 24px; font-size: 13px; }
+.mitocard__calculator input { width: 100%; accent-color: #c59a4b; margin: 20px 0; }
+.mitocard__presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.mitocard__presets button { padding: 8px 14px; border: 1px solid #e8dfd1; border-radius: 20px; background: white; font-size: 12px; }
+.mitocard__presets button[aria-pressed="true"] { background: #dbb96f; }
+.mitocard__result { margin-top: 25px; padding: 25px; color: #d7c8aa; background: #1a1919; border-radius: 12px; font-size: 12px; }
+.mitocard__result strong { font: 45px Georgia, serif; color: #e0c58c; }
+.mitocard__benefits { max-width: 1050px; margin: 90px auto 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; }
+.mitocard__benefits span { display: inline-grid; place-items: center; width: 62px; height: 62px; border: 1px solid #dfc99c; border-radius: 50%; color: #bf9853; }
+.mitocard__benefits p { line-height: 1.6; font-family: Georgia, serif; }
+.mitocard__registration { background: #f4efe8; }
+.mitocard__registration > p:not(.mitocard__eyebrow) { color: #8b8278; line-height: 1.6; }
+.mitocard__form { max-width: 560px; margin: 50px auto 0; padding: 40px; background: white; text-align: start; border: 1px solid #ede3d4; border-radius: 8px; }
+.mitocard__form > p, .mitocard__form form > p { color: #8b8278; font-size: 12px; }
+.mitocard__form form { display: grid; gap: 18px; margin-top: 28px; }
+.mitocard__form label { font-size: 13px; }
+.mitocard__form label:not(.mitocard__check) input { width: 100%; display: block; margin-top: 8px; height: 48px; padding: 10px; border: 1px solid #e7dfd2; border-radius: 4px; background: #faf7f2; }
+.mitocard__check { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; }
+.mitocard__check input { accent-color: #bf9853; }
+.mitocard__footer { padding: 70px 24px; background: #111013; color: #a69e91; font-size: 13px; line-height: 1.7; }
+.mitocard__footer p { max-width: 580px; margin: 35px auto; }
+.mitocard__footer span, .mitocard__diamond { color: #c7a45e; }
+@media (max-width: 700px) { .mitocard__header { height: 65px; } .mitocard__logo { font-size: 14px; } .mitocard__menu-button { display: block; } .mitocard__hero { min-height: 820px; padding-top: 95px; } .mitocard__light, .mitocard__registration { padding: 80px 16px; } .mitocard__cashback, .mitocard__form { padding: 28px 20px; } .mitocard__calculator { margin-inline: -8px; padding: 20px 12px; } .mitocard__benefits { grid-template-columns: 1fr; gap: 60px; max-width: 270px; } }
+
+/* Typography, imagery and proportions follow the supplied MitoCard design. */
+.mitocard { font-family: 'Manrope', 'Jost', sans-serif; }
+.mitocard h1, .mitocard h2, .mitocard h3, .mitocard__card strong, .mitocard__percent, .mitocard__result strong { font-family: 'Cormorant Garamond', Georgia, serif; }
+.mitocard__header { position: absolute; z-index: 5; inset-inline: 0; background: #09090cb3; }
+.mitocard { position: relative; }
+.mitocard__hero { min-height: 884px; padding-top: 160px; background: linear-gradient(to bottom, #09090cd9, transparent 22%, #09090c33 85%, #09090cb3), url('./assets/hero.png') center / cover no-repeat #09090c; }
+.mitocard__hero > .mitocard__eyebrow { display: flex; justify-content: center; align-items: center; gap: 16px; color: #f6dfa4e6; font: italic 20px/30px 'Cormorant Garamond', Georgia, serif; letter-spacing: 0; text-transform: none; }
+.mitocard__hero > .mitocard__eyebrow:before, .mitocard__hero > .mitocard__eyebrow:after { content: ''; width: 40px; height: 1px; background: linear-gradient(90deg, transparent, #c6a15bb3); }
+.mitocard__hero > .mitocard__eyebrow:after { transform: rotate(180deg); }
+.mitocard h1 { font-size: clamp(70px, 7vw, 96px); line-height: .92; margin: 12px 0 20px; letter-spacing: -.015em; background: linear-gradient(126deg,#f8f5f0,#f6dfa4,#fffaf0,#d9ae5f,#f8f5f0); background-clip: text; color: transparent; }
+.mitocard__hero h2 { font: 600 11.5px/1.5 'Manrope', 'Jost', sans-serif; letter-spacing: .34em; text-transform: uppercase; color: #f6dfa4; }
+.mitocard__hero-copy { color: #f8f5f0e6; font-size: 15.5px; line-height: 25px; margin: 16px auto 90px; max-width: 362px; }
+.mitocard__card-wrap { position: relative; width: min(303px, 85%); margin: 0 auto 80px; }
+.mitocard__card { width: 100%; margin: 0; aspect-ratio: 303 / 190; padding: 20px; border-radius: 13px; background: linear-gradient(126deg, transparent 42%, #fff0d221 50%, transparent 58%), url('./assets/helix.svg') 84% 48% / 110px auto no-repeat, linear-gradient(#111014cc,#111014cc), url('./assets/card-texture.png') left top / 60% auto no-repeat, radial-gradient(at top left, #25232b, #07070a); }
+.mitocard__card:after { display: none; }
+.mitocard__card strong { font-size: 44px; line-height: .9; margin-top: 32px; color: #e5c67e; }
+.mitocard__card small { font-size: 8px; letter-spacing: .3em; margin-bottom: 30px; }
+.mitocard__seal { position: absolute; z-index: 1; left: -36px; top: -47px; width: 98px; height: 98px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px; color: #3d2a0c; background: url('./assets/seal.svg') center / contain no-repeat; font: 600 10px/.98 'Cormorant Garamond', Georgia, serif; }
+.mitocard__seal small { margin-top: 4px; font: bold 6px/1.2 'Jost', sans-serif; }
+.mitocard__hero .mitocard__button { min-width: 259px; min-height: 56px; box-shadow: 0 16px 36px -16px #b88732d9; }
+.mitocard__hero-note { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; }
+.mitocard__light, .mitocard__registration { background: #faf7f2; padding-top: 96px; padding-bottom: 96px; }
+.mitocard__heading { font-size: clamp(36px, 4.5vw, 52px); line-height: 1.04; font-weight: 500; }
+.mitocard__heading:after { content: ''; display: block; width: 192px; height: 8px; margin: 28px auto 0; background: url('./assets/divider.svg') center no-repeat; }
+.mitocard__cashback { border-color: #c6a15b59; border-radius: 30px; box-shadow: 0 40px 90px -50px #5a3c1473, 0 2px 6px -2px #5a3c1414; }
+.mitocard__percent { font-size: 104px; line-height: .8; color: #d9ae5f; }
+.mitocard__cashback h3 { font-size: 28px; line-height: 1.1; }
+.mitocard__cashback > p:not(.mitocard__eyebrow) { font-size: 16px; line-height: 26px; color: #6e655c; }
+.mitocard__calculator { border-radius: 22px; }
+.mitocard__result { min-height: 200px; padding: 28px; background: linear-gradient(#141315dc,#141315dc), url('./assets/card-texture.png') left top / 56% auto no-repeat, #141315; }
+.mitocard__result strong { font-size: 52px; }
+.mitocard__benefits p { font: 500 15.5px/25px 'Manrope', 'Jost', sans-serif; }
+.mitocard__form { border-radius: 30px; border-color: #c6a15b4d; box-shadow: 0 44px 90px -55px #5a3c148c; }
+.mitocard__form > p { padding-bottom: 26px; border-bottom: 1px solid #c6a15b33; }
+.mitocard__form label:not(.mitocard__check) input { height: 54px; border-radius: 12px; }
+.mitocard__footer { background: linear-gradient(#09090cd9,#09090ce6), url('./assets/footer.png') center / cover no-repeat #09090c; }
+@media (max-width: 700px) {
+  .mitocard__hero { min-height: 884px; padding: 150px 20px 70px; }
+  .mitocard__cashback { padding: 48px 20px 20px; }
+  .mitocard__calculator { margin: 40px -4px 0; padding: 24px 12px; }
+  .mitocard__benefits { margin-top: 40px; gap: 0; max-width: 100%; }
+  .mitocard__benefits > div { min-height: 266px; padding: 44px 24px 36px; position: relative; }
+  .mitocard__benefits > div + div:before { content: ''; display: block; height: 1px; position: absolute; top: 0; left: 10%; right: 10%; background: linear-gradient(90deg, transparent, #c6a15b66, transparent); }
+  .mitocard__benefits p { max-width: 272px; margin: 24px auto 0; }
+  .mitocard__registration { padding-inline: 16px; }
+  .mitocard__form { margin-top: 56px; padding: 32px 20px; }
+  .mitocard__footer { min-height: 422px; padding: 64px 24px; }
+}
+
+/* Card geometry follows the 437 × 274 Figma face at any viewport width. */
+.mitocard__card-wrap { width: min(440px, 85%); container-type: inline-size; }
+.mitocard__card { display: block; position: relative; width: 100%; aspect-ratio: 440 / 277; padding: 0; border: 1px solid #9e8050; border-radius: 4.6cqw; overflow: hidden; background: linear-gradient(127deg, transparent 41.7%, #fff0d20f 47.5%, #fff0d221 50%, #fff0d20f 52.5%, transparent 58.3%), linear-gradient(#111014cc, #111014cc), url('./assets/card-texture.png') left top / 41.2% auto no-repeat, radial-gradient(at 15% 0%, #25232b, #111014 46%, #07070a); box-shadow: 0 34px 70px #000e; }
+.mitocard__card-helix { position: absolute; left: 64.5%; top: -19.3%; width: 27.5%; height: 149.9%; transform: rotate(-24deg); background: url('./assets/card-helix.svg') center / 100% 100% no-repeat; pointer-events: none; }
+.mitocard__card-face { position: absolute; inset: 0; padding: 6.55%; display: flex; flex-direction: column; text-align: left; background: url("./assets/mitocard-background.webp") center / cover no-repeat #09090c; }
+.mitocard__card-top { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; color: #f6dfa4cc; }
+.mitocard__card-logo { display: block; width: 31%; height: auto; }
+.mitocard__contactless { position: relative; z-index: 10; width: 5.43cqw; height: 5.43cqw; background: url('./assets/card-contactless.svg') center / contain no-repeat; }
+.mitocard__card-title { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-top: 3%; }
+.mitocard__card-title strong { margin: 0; font: 500 14.6cqw/.9 'Cormorant Garamond', Georgia, serif; background: linear-gradient(127deg,#b88732 6%,#f6dfa4 24%,#d9ae5f 41%,#fff4d6 50%,#c99a48 61%,#f1d28e 76%,#b88732 94%); background-clip: text; color: transparent; }
+.mitocard__card-rule { display: block; width: 16cqw; height: 1px; margin: 2.6cqw 0; background: linear-gradient(90deg, #d9ae5fcc, transparent); }
+.mitocard__card-title small { margin: 0; color: #f8f5f0b3; font: 500 2.62cqw/1.5 'Manrope', 'Jost', sans-serif; letter-spacing: .3em; text-transform: uppercase; }
+.mitocard__seal { width: 32%; height: auto; aspect-ratio: 1; left: -11.9%; top: -23.7%; padding: 7%; font-size: 3cqw; }
+.mitocard__seal small { font-size: 1.7cqw; }
+@media (max-width: 700px) { .mitocard__card-wrap { width: min(303px, 85%); } }
+
+/* Cashback panel and calculator: desktop grid with a stacked mobile layout. */
+.mitocard__cashback { max-width: 974px; padding: 0; overflow: hidden; text-align: start; position: relative; }
+.mitocard__cashback-intro { position: relative; display: grid; grid-template-columns: 175px minmax(0, 1fr); align-items: center; gap: 96px; min-height: 299px; padding: 56px 48px; }
+.mitocard__cashback-intro::before { content: ''; position: absolute; top: -85px; right: -95px; width: 520px; height: 148px; background: url('./assets/benefits-helix.svg') center / contain no-repeat; transform: rotate(-14deg); pointer-events: none; }
+.mitocard__cashback-rate { position: relative; }
+.mitocard__cashback-rate::after { content: ''; position: absolute; inset-block: 0; inset-inline-end: -48px; width: 1px; background: linear-gradient(transparent, #c6a15bb3, transparent); }
+.mitocard__percent { font-size: 168px; line-height: 1.2; letter-spacing: -.03em; background: linear-gradient(140deg, #f6dfa4, #d9ae5f, #b88732); background-clip: text; color: transparent; }
+.mitocard__cashback-rate .mitocard__percent { position: relative; z-index: 1; }
+.mitocard__cashback-rate .mitocard__eyebrow { position: relative; margin: -48px 0 0; white-space: nowrap; letter-spacing: .32em; }
+.mitocard__cashback-description { position: relative; }
+.mitocard__cashback-description h3 { font-size: 38.4px; line-height: 1.1; margin: 0 0 16px; }
+.mitocard__cashback-description p { color: #6e655c; font-size: 16px; line-height: 26px; margin: 0; }
+.mitocard__calculator { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 40px; margin: 0; padding: 44px 48px; border-top: 1px solid #c6a15b40; border-radius: 0; background: #f5f0e699; }
+.mitocard__calculator-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.mitocard__calculator-heading h3 { font-size: 26px; line-height: 1.25; margin: 0; }
+.mitocard__calculator-heading p { margin: 4px 0 0; color: #6e655c; font-size: 13.5px; line-height: 1.5; }
+.mitocard__calculator-heading label { display: flex; flex-direction: column; align-items: end; gap: 2px; margin: 0; text-align: end; white-space: nowrap; }
+.mitocard__calculator-heading label span { color: #6e655ccc; font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; }
+.mitocard__calculator-heading label strong { color: #1a1816; font: 34px/1 'Cormorant Garamond', Georgia, serif; }
+.mitocard__presets { gap: 10px; margin-top: 24px; }
+.mitocard__presets button { min-height: 44px; padding: 0 20px; border: 1px solid #c6a15b59; border-radius: 50px; color: #1a1816; font-size: 14px; font-weight: 600; }
+.mitocard__presets button[aria-pressed="true"] { border-color: transparent; background: linear-gradient(155deg, #f6dfa4, #d9ae5f, #b88732); box-shadow: 0 10px 12px #b8873280, inset 0 1px #ffffff8c; }
+.mitocard__calculator input[type="range"] { display: block; width: 100%; margin: 28px 0 4px; accent-color: #b88732; }
+.mitocard__range-labels { display: flex; justify-content: space-between; color: #6e655ccc; font-size: 12px; }
+.mitocard__result { min-height: 216px; margin: 0; padding: 28px; border-radius: 22px; color: #f8f5f0b3; background: radial-gradient(circle at 86% 12%, #c6a15b33, transparent 45%), linear-gradient(#09090ce0, #09090ce0), url('./assets/card-texture.png') left top / 180px auto no-repeat, #09090c; box-shadow: 0 24px 50px -28px #09090ce6; }
+.mitocard__result-label { color: #f6dfa4cc; font-size: 11px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; }
+.mitocard__result-points { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; padding-bottom: 18px; border-bottom: 1px solid #c6a15b55; color: #f8f5f0d9; font: 24px 'Cormorant Garamond', Georgia, serif; }
+.mitocard__result-points strong { font-size: 64px; line-height: .95; font-weight: 400; color: #e8c980; }
+.mitocard__result-value { margin-top: 18px; font-size: 15px; line-height: 1.6; }
+.mitocard__result-value b { color: #f6dfa4; }
+@media (max-width: 700px) {
+  .mitocard__cashback-intro { display: block; min-height: 0; padding: 48px 20px 40px; text-align: center; }
+  .mitocard__cashback-intro::before { display: none; }
+  .mitocard__cashback-rate::after { display: none; }
+  .mitocard__percent { font-size: 104px; }
+  .mitocard__cashback-rate .mitocard__eyebrow { margin-top: -30px; }
+  .mitocard__cashback-description h3 { margin: 32px 0 16px; font-size: 28px; }
+  .mitocard__calculator { grid-template-columns: 1fr; gap: 28px; margin: 0; padding: 28px 20px; }
+  .mitocard__calculator-heading { align-items: start; flex-wrap: wrap; }
+  .mitocard__calculator-heading label { width: 100%; align-items: start; text-align: start; }
+  .mitocard__presets { margin-top: 20px; }
+  .mitocard__presets button { padding-inline: 14px; }
+}
+
+/* Privilege items: proportions and decoration from the Figma benefits row. */
+.mitocard__benefits { max-width: 1152px; margin: 90px auto 0; padding: 0 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+.mitocard__benefits > div { position: relative; min-width: 0; min-height: 333px; padding: 52px 24px 44px; display: flex; flex-direction: column; align-items: center; }
+.mitocard__benefits > div + div::before { content: ''; position: absolute; inset-block: 40px; inset-inline-start: 0; width: 1px; background: linear-gradient(transparent, #c6a15b73, transparent); }
+.mitocard__benefits .mitocard__benefit-icon { position: relative; flex: none; display: grid; place-items: center; width: 76px; height: 76px; border: 1px solid #c6a15b8c; border-radius: 50%; }
+.mitocard__benefit-icon::after { content: ''; position: absolute; inset: 5px; border: 1px solid #c6a15b33; border-radius: 50%; }
+.mitocard__benefit-icon img { display: block; width: 28px; height: 28px; }
+.mitocard__benefits p { flex: 1; max-width: 210px; margin: 28px auto 0; color: #1a1816; font: 500 15.5px/25.188px 'Manrope', 'Jost', sans-serif; text-align: center; text-wrap: pretty; }
+.mitocard__benefits > div::after { content: ''; flex: none; width: 32px; height: 2px; margin-top: 28px; border-radius: 2px; background: linear-gradient(176deg, #f6dfa4, #d9ae5f, #b88732); }
+@media (max-width: 700px) {
+  .mitocard__benefits { max-width: 100%; margin-top: 40px; padding: 0; grid-template-columns: 1fr; }
+  .mitocard__benefits > div { min-height: 266px; padding: 44px 24px 36px; }
+  .mitocard__benefits > div + div::before { inset: 0 10% auto; width: auto; height: 1px; background: linear-gradient(90deg, transparent, #c6a15b66, transparent); }
+  .mitocard__benefits p { max-width: 272px; margin: 28px auto 0; }
+}
+
+/* Registration form */
+.mitocard__form { position: relative; max-width: 712px; margin: 56px auto 0; padding: 44px 48px; }
+.mitocard__form::before { content: ''; position: absolute; top: 0; inset-inline: 48px; height: 1px; background: linear-gradient(90deg, transparent, #c6a15b, transparent); }
+.mitocard__form-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid #c6a15b33; }
+.mitocard__form-heading h3 { margin: 0; color: #1a1816; font: 26px/1 'Cormorant Garamond', Georgia, serif; }
+.mitocard__form-heading p { margin: 0; color: #6e655c; font-size: 12.5px; line-height: 1.5; }
+.mitocard__form form { display: block; margin-top: 32px; }
+.mitocard__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+.mitocard__field { display: block; min-width: 0; color: #1a1816; font: 600 13.5px/20.25px 'Manrope', 'Jost', sans-serif; }
+.mitocard__field--social, .mitocard__field--address { grid-column: 1 / -1; }
+.mitocard__field-label b, .mitocard__check b { color: #b88732; }
+.mitocard__field-control { display: block; position: relative; margin-top: 8px; }
+.mitocard__field-control::before { content: ''; position: absolute; z-index: 1; inset-inline-start: 16px; top: 18px; width: 18px; height: 18px; background: var(--field-icon) center / contain no-repeat; pointer-events: none; }
+.mitocard__field--firstName, .mitocard__field--lastName { --field-icon: url('./assets/form-user.svg'); }
+.mitocard__field--phone { --field-icon: url('./assets/form-phone.svg'); }
+.mitocard__field--email { --field-icon: url('./assets/form-email.svg'); }
+.mitocard__field--birth { --field-icon: url('./assets/form-date.svg'); }
+.mitocard__field--clinic { --field-icon: url('./assets/form-clinic.svg'); }
+.mitocard__field--social { --field-icon: url('./assets/form-link.svg'); }
+.mitocard__field--address { --field-icon: url('./assets/form-address.svg'); }
+.mitocard__form label:not(.mitocard__check) input { width: 100%; height: 54px; margin: 0; padding: 0 16px; padding-inline-start: 44px; border: 1px solid #c6a15b59; border-radius: 14px; background: #f5f0e68c; color: #1a1816; font: 400 15px 'Manrope', 'Jost', sans-serif; }
+.mitocard__field input::placeholder { color: #6e655c8c; opacity: 1; }
+.mitocard__field input:focus-visible { outline: 2px solid #b88732; outline-offset: 2px; }
+.mitocard__field-hint { display: block; margin-top: 8px; color: #6e655c; font: 400 12.5px/1.38 'Manrope', 'Jost', sans-serif; }
+.mitocard__consents { display: grid; gap: 16px; margin-top: 36px; padding-top: 32px; border-top: 1px solid #c6a15b33; }
+.mitocard__check { display: flex; gap: 14px; align-items: flex-start; color: #1a1816d9; font: 400 14px/22.75px 'Manrope', 'Jost', sans-serif; }
+.mitocard__check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #b88732; }
+.mitocard__check b { margin-inline-start: -10px; }
+.mitocard__form form > .mitocard__button { width: 100%; min-height: 58px; margin-top: 32px; gap: 14px; font-size: 16px; box-shadow: 0 16px 36px -16px #b88732d9; }
+.mitocard__form .mitocard__form-status { margin: 16px 0 0; text-align: center; color: #6e655c; font-size: 12px; }
+.mitocard__trap { position: absolute; inset-inline-start: -10000px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 700px) {
+  .mitocard__form { padding: 32px 20px; }
+  .mitocard__form::before { inset-inline: 28px; }
+  .mitocard__form-heading { display: block; }
+  .mitocard__form-heading p { margin-top: 4px; }
+  .mitocard__fields { grid-template-columns: minmax(0, 1fr); }
+  .mitocard__field--social, .mitocard__field--address { grid-column: auto; }
+}
+
+/* Footer layout and background from the MitoCard design. */
+.mitocard__footer { position: relative; min-height: 0; overflow: hidden; padding: 80px 24px 40px; color: #f8f5f08c; background: radial-gradient(ellipse 380px 112px at 50% 0, #d9ae5f33, transparent), linear-gradient(to bottom, #09090c, #09090c8c 50%, #09090cd9), url('./assets/footer.png') center / cover no-repeat #09090c; }
+.mitocard__footer-inner { position: relative; max-width: 976px; margin: 0 auto; }
+.mitocard__diamond { display: flex; align-items: center; justify-content: center; gap: 16px; height: 10px; }
+.mitocard__diamond::before, .mitocard__diamond::after { content: ''; flex: 1; max-width: 260px; height: 1px; background: linear-gradient(90deg, transparent, #c6a15bb3); }
+.mitocard__diamond::after { transform: rotate(180deg); }
+.mitocard__diamond span { width: 10px; height: 10px; border: 1px solid #f6dfa4cc; transform: rotate(45deg); }
+.mitocard__footer .mitocard__footer-disclaimer { max-width: 576px; margin: 40px auto 0; color: #f8f5f08c; font: 400 13.5px/21.938px 'Manrope', 'Jost', sans-serif; }
+.mitocard__footer-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px; margin-top: 32px; }
+.mitocard__footer-nav button { padding: 0; border: 0; background: none; color: #f8f5f0b3; font: 400 13px/19.5px 'Manrope', 'Jost', sans-serif; text-decoration: underline; cursor: not-allowed; }
+.mitocard__footer-nav > span { width: 4px; height: 4px; background: #c6a15b99; transform: rotate(45deg); }
+.mitocard__footer-rule { height: 1px; max-width: 768px; margin: 56px auto 0; background: linear-gradient(90deg, transparent, #ffffff1f, transparent); }
+.mitocard__footer-brand { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 36px; }
+.mitocard__footer-brand span:first-child { color: #f8f5f0; font: 500 12.5px/18.75px 'Manrope', 'Jost', sans-serif; letter-spacing: .5em; }
+.mitocard__footer-brand span:nth-child(2) { color: #c6a15b; font-size: 16px; }
+.mitocard__footer-brand span:last-child { color: #e0c386; font: 22px/1 'Cormorant Garamond', Georgia, serif; }
+.mitocard__footer .mitocard__footer-copyright { margin: 16px auto 0; color: #f8f5f066; font: 400 12px/18px 'Manrope', 'Jost', sans-serif; }
+@media (max-width: 700px) { .mitocard__footer { padding: 64px 24px 40px; } .mitocard__footer-nav { gap: 16px; } }

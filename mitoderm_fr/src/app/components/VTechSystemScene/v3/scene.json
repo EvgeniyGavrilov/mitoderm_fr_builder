@@ -783,7 +783,7 @@
         "limitScrollToVideo": false,
         "maxScrollVideoRate": 50,
         "name": "v-tech.mp4",
-        "navigationSpeed": "instant",
+        "navigationSpeed": 1200,
         "pixelsPerSecond": 300,
         "resetOnAnchor": true,
         "reverseCatchUp": true,

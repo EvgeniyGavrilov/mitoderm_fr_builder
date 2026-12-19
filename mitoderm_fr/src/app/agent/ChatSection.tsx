@@ -10,8 +10,9 @@ type SectionState = {
 const SectionsContext=createContext<SectionState|null>(null);
 
 /** One transient panel plus pinned panels; state belongs to this chat instance. */
-export function ChatSections({children,initialSection="Аккаунт OpenAI"}:{children:ReactNode;initialSection?:string}) {
+export function ChatSections({children,initialSection="Аккаунт OpenAI",activateChat=0}:{children:ReactNode;initialSection?:string;activateChat?:number}) {
  const [active,setActive]=useState<string|null>(initialSection);
+ useEffect(()=>{if(activateChat) setActive("Чат");},[activateChat]);
  const [pinned,setPinned]=useState<ReadonlySet<string>>(()=>new Set());
  const [navigation,setNavigation]=useState<HTMLElement|null>(null);
  const value=useMemo(()=>({active,pinned,navigation,setNavigation,

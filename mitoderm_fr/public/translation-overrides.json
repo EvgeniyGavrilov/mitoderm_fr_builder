@@ -1,4 +1,10 @@
 {
   "format": 1,
-  "entries": {}
+  "entries": {
+    "[\"hero.cta1\",\"Discover the Collection\",\"Смотреть коллекцию\",\"גלו את הקולקציה\"]": {
+      "en": "Discover the Collection",
+      "he": "גלו את הקולקציה",
+      "ru": "Смотреть коллекцию"
+    }
+  }
 }

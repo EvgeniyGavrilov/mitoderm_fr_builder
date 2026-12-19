@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="192" height="8" viewBox="0 0 192 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="TaperedDivider">
+<path id="Vector" d="M0 4C64 2.8 128 2.8 192 4C128 5.2 64 5.2 0 4Z" fill="url(#paint0_linear_0_218)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_218" x1="0" y1="3.1" x2="192" y2="3.1" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D9AE5F" stop-opacity="0"/>
+<stop offset="0.5" stop-color="#B88732"/>
+<stop offset="1" stop-color="#D9AE5F" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

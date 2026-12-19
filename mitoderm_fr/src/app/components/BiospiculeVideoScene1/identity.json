@@ -1,0 +1,11 @@
+{
+  "id": "BiospiculeVideoScene1",
+  "kind": "component",
+  "nextVersionNumber": 3,
+  "recommendedVersion": "v1",
+  "schemaVersion": 1,
+  "versions": [
+    "v1",
+    "v2"
+  ]
+}

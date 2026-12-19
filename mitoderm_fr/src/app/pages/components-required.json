@@ -1,4 +1,52 @@
 {
+  "BiospiculeScene1": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/BiospiculeScene1/prepare.go",
+    "sourceDir": "src/app/components/BiospiculeScene1",
+    "targetDir": "client/src/app/components/BiospiculeScene1",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "BiospiculeScene2": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/BiospiculeScene2/prepare.go",
+    "sourceDir": "src/app/components/BiospiculeScene2",
+    "targetDir": "client/src/app/components/BiospiculeScene2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "BiospiculeSceneEmpty": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/BiospiculeSceneEmpty/prepare.go",
+    "sourceDir": "src/app/components/BiospiculeSceneEmpty",
+    "targetDir": "client/src/app/components/BiospiculeSceneEmpty",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
   "BiospiculeSerumDefense1": {
     "versions": [
       "v1"
@@ -278,6 +326,22 @@
     "prepareScript": "src/app/components/BiospiculeSerumRenewScene/prepare.go",
     "sourceDir": "src/app/components/BiospiculeSerumRenewScene",
     "targetDir": "client/src/app/components/BiospiculeSerumRenewScene",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
+  "BiospiculeVideoScene1": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/BiospiculeVideoScene1/prepare.go",
+    "sourceDir": "src/app/components/BiospiculeVideoScene1",
+    "targetDir": "client/src/app/components/BiospiculeVideoScene1",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",
@@ -1363,6 +1427,22 @@
       "v1"
     ]
   },
+  "MitocardComponen": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/MitocardComponen/prepare.go",
+    "sourceDir": "src/app/components/MitocardComponen",
+    "targetDir": "client/src/app/components/MitocardComponen",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
   "Mitopen1": {
     "versions": [
       "v1"
@@ -2151,125 +2231,13 @@
       "v1"
     ]
   },
-  "component_667f635acb3e3f15f917d172c5e605f1": {
+  "BiospiculeVideoScene2": {
     "versions": [
       "v1"
     ],
-    "prepareScript": "src/app/components/component_667f635acb3e3f15f917d172c5e605f1/prepare.go",
-    "sourceDir": "src/app/components/component_667f635acb3e3f15f917d172c5e605f1",
-    "targetDir": "client/src/app/components/component_667f635acb3e3f15f917d172c5e605f1",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_795dc1bf59a73c6de32f79a7809c323b": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_795dc1bf59a73c6de32f79a7809c323b/prepare.go",
-    "sourceDir": "src/app/components/component_795dc1bf59a73c6de32f79a7809c323b",
-    "targetDir": "client/src/app/components/component_795dc1bf59a73c6de32f79a7809c323b",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_8fa6e71abdf4e26cdb436041fb39e89b": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_8fa6e71abdf4e26cdb436041fb39e89b/prepare.go",
-    "sourceDir": "src/app/components/component_8fa6e71abdf4e26cdb436041fb39e89b",
-    "targetDir": "client/src/app/components/component_8fa6e71abdf4e26cdb436041fb39e89b",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_9f45597652492ec48b6f8213c2f6d19d": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_9f45597652492ec48b6f8213c2f6d19d/prepare.go",
-    "sourceDir": "src/app/components/component_9f45597652492ec48b6f8213c2f6d19d",
-    "targetDir": "client/src/app/components/component_9f45597652492ec48b6f8213c2f6d19d",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_b3d3be2854411ac40086d6eb9a6289e2": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_b3d3be2854411ac40086d6eb9a6289e2/prepare.go",
-    "sourceDir": "src/app/components/component_b3d3be2854411ac40086d6eb9a6289e2",
-    "targetDir": "client/src/app/components/component_b3d3be2854411ac40086d6eb9a6289e2",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_b6d79b303bd637757baa2071a36d8d28": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_b6d79b303bd637757baa2071a36d8d28/prepare.go",
-    "sourceDir": "src/app/components/component_b6d79b303bd637757baa2071a36d8d28",
-    "targetDir": "client/src/app/components/component_b6d79b303bd637757baa2071a36d8d28",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_babe6af105a79f0a0c15fbd0867b4801": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_babe6af105a79f0a0c15fbd0867b4801/prepare.go",
-    "sourceDir": "src/app/components/component_babe6af105a79f0a0c15fbd0867b4801",
-    "targetDir": "client/src/app/components/component_babe6af105a79f0a0c15fbd0867b4801",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "component_d9f63bbd6281a36b612e96fa1d147069": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/component_d9f63bbd6281a36b612e96fa1d147069/prepare.go",
-    "sourceDir": "src/app/components/component_d9f63bbd6281a36b612e96fa1d147069",
-    "targetDir": "client/src/app/components/component_d9f63bbd6281a36b612e96fa1d147069",
+    "prepareScript": "src/app/components/BiospiculeVideoScene2/prepare.go",
+    "sourceDir": "src/app/components/BiospiculeVideoScene2",
+    "targetDir": "client/src/app/components/BiospiculeVideoScene2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",

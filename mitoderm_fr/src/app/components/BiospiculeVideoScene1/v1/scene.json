@@ -1,0 +1,57 @@
+{
+  "cameraViews": {},
+  "editorVersion": "2",
+  "hierarchy": {
+    "placements": [],
+    "version": 1
+  },
+  "objectSettings": {},
+  "objects": [],
+  "runtimeEnabled": true,
+  "version": 2,
+  "video": {
+    "anchors": [
+      {
+        "hold": 0,
+        "id": "video-start",
+        "name": "Start",
+        "selector": "[id=\"root\"] [data-scene-node~=\"node-2tkj3taj439tp\"]",
+        "time": 0
+      },
+      {
+        "hold": 0,
+        "id": "video-b391c27b-94d3-4f77-b1c9-52890b7a6bfa",
+        "name": "EmptyScene",
+        "selector": "[id=\"root\"] [data-scene-node~=\"node-1wtkkp0svz9e1\"]",
+        "time": 2.6
+      },
+      {
+        "autoplay": true,
+        "hold": 0,
+        "id": "video-end",
+        "name": "End",
+        "selector": "[id=\"root\"] [data-scene-node~=\"node-cdwx5vcz4fg1\"]",
+        "time": 9.5
+      }
+    ],
+    "autoplay": true,
+    "contentMode": "switch",
+    "contentSmoothingMs": 0,
+    "duration": 9.666667,
+    "enabled": true,
+    "end": 9.666667,
+    "fit": "cover",
+    "name": "splash-wide.mp4",
+    "pixelsPerSecond": 300,
+    "scrollContainer": "",
+    "smoothingMs": 0,
+    "sourceFps": 24,
+    "sourceFrameRateType": "constant",
+    "src": "./media/93f15eaa010e1f06ba0e358f9b5261f249c9fb25a652d82ff0d127255f57d608.mp4",
+    "start": 0,
+    "useScrollSpeed": false,
+    "useWebGL": false,
+    "version": 1,
+    "wrapper": ""
+  }
+}

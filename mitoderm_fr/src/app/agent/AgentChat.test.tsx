@@ -533,3 +533,15 @@ it("saves a dropped video in Images and inserts its chip",async()=>{
  await waitFor(()=>expect(screen.getByRole("textbox",{name:"Запрос Codex"}).querySelector('[data-template-key="image_video"]')).toHaveTextContent("ocean"));
  expect(mock.mock.calls.some(([url,init])=>url.endsWith("/images")&&init?.method==="POST")).toBe(true);
 });
+
+it('opens a deletion warning in the chat while preserving an existing draft', async () => {
+ render(<AgentChat />);
+ const user = userEvent.setup();
+ await user.click(screen.getByRole('button',{name:'Открыть чат Codex'}));
+ setMessage('Мой вопрос');
+ await user.click(screen.getByRole('button',{name:'Figma'}));
+ act(() => window.dispatchEvent(new CustomEvent('mitoderm-agent-open',{detail:{warningDraft:'Ошибка удаления: ссылка в Component.css\nЧто это значит?'}})));
+ expect(screen.getByRole('textbox',{name:'Запрос Codex'})).toHaveTextContent('Мой вопрос');
+ expect(screen.getByRole('textbox',{name:'Запрос Codex'})).toHaveTextContent('Ошибка удаления: ссылка в Component.css');
+ expect(screen.getByRole('textbox',{name:'Запрос Codex'})).toHaveTextContent('Что это значит?');
+});

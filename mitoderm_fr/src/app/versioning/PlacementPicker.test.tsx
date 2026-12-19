@@ -129,3 +129,20 @@ it("accepts an externally published placement and uses it for the next confirmat
   expect(body.sourceVersion).toBe("v3");expect(body.placement.expectedVersion).toBe("v3");
  } finally {components[0].versions.pop();view.unmount();}
 });
+
+it('offers to ask the agent about a deletion error without retrying deletion', async () => {
+ const fetch=vi.fn(async()=>new Response('сначала уберите ссылку из src/app/components/MitocardComponen/v1/Component.css',{status:409}));
+ vi.stubGlobal('fetch',fetch);
+ const listener=vi.fn(); window.addEventListener('mitoderm-agent-open',listener);
+ try {
+  render(<PlacementPicker componentId="Current" versions={["v1","v2"]} placement={placement} onSaved={vi.fn()}/>);
+  fireEvent.click(screen.getByRole('button',{name:'Удалить компонент везде'}));
+  fireEvent.click(screen.getByRole('button',{name:'Подтвердить удаление Current'}));
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button',{name:'Спросить агента об ошибке удаления'}));
+  expect(listener).toHaveBeenCalledOnce();
+  expect((listener.mock.calls[0][0] as CustomEvent).detail.warningDraft).toContain('сначала уберите ссылку из src/app/components/MitocardComponen/v1/Component.css');
+  expect((listener.mock.calls[0][0] as CustomEvent).detail.warningDraft).toContain('Current');
+  expect(fetch).toHaveBeenCalledTimes(1);
+ } finally { window.removeEventListener('mitoderm-agent-open',listener); vi.unstubAllGlobals(); }
+});

@@ -98,5 +98,12 @@
     "key": "VTechSceneKit",
     "label": "Новая секция",
     "props": {}
+  },
+  {
+    "componentId": "Trust",
+    "key": "component_e7713d9606a4d88435f714542529173a",
+    "label": "Новая секция",
+    "props": {},
+    "version": "v1"
   }
 ]
