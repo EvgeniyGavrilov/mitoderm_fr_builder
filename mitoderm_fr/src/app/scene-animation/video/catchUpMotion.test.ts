@@ -46,3 +46,12 @@ it('keeps reverse active at the top boundary until the video start', () => {
   state = advanceCatchUpMotion(state, 900, 1000, false, -1);
   expect(state.direction).toBe(-1);
 });
+
+it.each([-1, 1] as const)('keeps direction %s outside the block despite bounce or no input', boundary => {
+  let state = advanceCatchUpMotion(undefined, 1000, 0, false);
+  state = advanceCatchUpMotion(state, 1000 + boundary * 100, 50, false, boundary);
+  state = advanceCatchUpMotion(state, 1000 + boundary * 80, 100, true, boundary);
+  expect(state).toMatchObject({ direction: boundary, pendingDirection: 0 });
+  state = advanceCatchUpMotion(state, state.position, 500, true, boundary);
+  expect(state.direction).toBe(boundary);
+});

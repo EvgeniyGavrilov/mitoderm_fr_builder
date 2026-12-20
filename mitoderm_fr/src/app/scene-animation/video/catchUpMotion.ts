@@ -10,7 +10,9 @@ export interface CatchUpMotion {
 
 export function advanceCatchUpMotion(previous: CatchUpMotion | undefined, position: number, now: number, allowTurn = true, boundary: CatchUpDirection = 0): CatchUpMotion {
   if (!previous) return { position, direction: 0, pendingDirection: 0, lastInputAt: now, turnStartedAt: 0 };
-  const input = Math.sign(position - previous.position) as CatchUpDirection;
+  // Outside the video's scroll range, finish the corresponding endpoint even
+  // without fresh input. Elastic overscroll must not reverse that intent.
+  const input = boundary || (Math.sign(position - previous.position) as CatchUpDirection);
   let direction = previous.direction, pendingDirection = previous.pendingDirection;
   let lastInputAt = previous.lastInputAt, turnStartedAt = previous.turnStartedAt;
   if (input) {

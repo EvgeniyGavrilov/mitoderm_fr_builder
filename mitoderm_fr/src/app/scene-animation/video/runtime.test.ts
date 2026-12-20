@@ -380,6 +380,146 @@ it('continues reverse to video start after fast scroll reaches the page top', ()
   } finally { runtime.dispose(); }
 });
 
+it('finishes reverse to video start at the page top when forward playback ends during braking', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
+    video.currentTime = 9.8;
+    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(50); await Promise.resolve();
+    expect(runtime.status().playing).toBe(true);
+
+    scroll = 0; window.dispatchEvent(new Event('scroll')); tick(100);
+    // Native playback reaches the end before the 200 ms direction change completes.
+    video.currentTime = 10; tick(150);
+    for (let now = 200; now <= 6500; now += 50) tick(now);
+
+    expect(video.currentTime, 'At the page top, a pending reverse must continue to time 0 after forward playback ends').toBeCloseTo(0, 8);
+    expect(runtime.status().playing).toBe(false);
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
+
+it('continues reverse to video start when top overscroll bounces back to zero', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const { runtime, config, video } = setup();
+  try {
+    scroll = 3300;
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
+    tick(); video.currentTime = 8;
+    scroll = -20; window.dispatchEvent(new Event('scroll')); tick(100); tick(150);
+    expect(video.currentTime).toBeLessThan(8);
+
+    // Returning from negative overscroll is a boundary bounce, not forward input.
+    scroll = 0; window.dispatchEvent(new Event('scroll')); tick(200);
+    for (let now = 250; now <= 6500; now += 50) { tick(now); await Promise.resolve(); }
+
+    expect(video.currentTime, 'Returning from negative scrollY to 0 must preserve reverse catch-up until time 0').toBeCloseTo(0, 8);
+    expect(play).not.toHaveBeenCalled();
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
+
+it('continues to video end when fast scroll stops at the bottom with playback behind', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 4000 });
+  const { runtime, config, video } = setup();
+  try {
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, catchUpRate: 2, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
+    video.currentTime = 8; scroll = 3199.5; window.dispatchEvent(new Event('scroll')); tick(100); await Promise.resolve();
+    expect(play).toHaveBeenCalledOnce();
+    expect(video.playbackRate).toBe(2);
+    video.currentTime = 9.8; tick(5000);
+    expect(runtime.status().playing).toBe(true);
+    video.currentTime = 10; tick(5100);
+    expect(video.currentTime).toBe(10);
+    expect(runtime.status().playing).toBe(false);
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); delete (document.documentElement as any).scrollHeight; }
+});
+
+it.each([
+  { position: 1000.5, endTime: 0 },
+  { position: 600, endTime: 0 },
+  { position: 3999.5, endTime: 10 },
+  { position: 4500, endTime: 10 },
+].flatMap(test => [false, true].map(nested => ({ ...test, nested }))))(
+  'finishes catch-up to $endTime at block position $position (nested scroller: $nested)',
+  async ({ position, endTime, nested }) => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(10000);
+    const { runtime, config, video } = setup();
+    try {
+      runtime.enable(false);
+      const start = document.querySelector<HTMLElement>('#start')!, end = document.querySelector<HTMLElement>('#end')!;
+      const scroller = start.closest('[data-component-scroll-zone]')!.parentElement!;
+      if (nested) {
+        scroller.id = 'scroll'; scroller.style.overflowY = 'auto';
+        Object.defineProperties(scroller, { clientHeight: { value: 400 }, scrollHeight: { value: 10000 } });
+        vi.spyOn(scroller, 'scrollTop', 'get').mockImplementation(() => scroll);
+        vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({ top: 80 } as DOMRect);
+      }
+      const viewportTop = nested ? 80 : 0;
+      vi.mocked(start.getBoundingClientRect).mockImplementation(() => ({ top: viewportTop + 1000 - scroll } as DOMRect));
+      vi.mocked(end.getBoundingClientRect).mockImplementation(() => ({ top: viewportTop + 4000 - scroll } as DOMRect));
+      scroll = 2500;
+      runtime.set({ ...config, scrollContainer: nested ? '#scroll' : '', catchUp: true, reverseCatchUp: true, catchUpRate: 2, sourceFps: 24, smoothingMs: 0, contentSmoothingMs: 0 });
+      runtime.enable(true); tick(); video.currentTime = 5;
+      scroll = position; (nested ? scroller : window).dispatchEvent(new Event('scroll')); tick(100); await Promise.resolve();
+      for (let now = 150; now <= 3500; now += 50) {
+        // jsdom does not advance native playback; emulate it only while playing.
+        if (runtime.status().playing) video.currentTime = Math.min(10, video.currentTime + video.playbackRate * .05);
+        tick(now); await Promise.resolve();
+      }
+      expect(runtime.status().error).toBe('');
+      expect(video.currentTime).toBeCloseTo(endTime, 8);
+      expect(runtime.status().playing).toBe(false);
+      expect(frames.size).toBe(0);
+    } finally { runtime.dispose(); }
+  },
+);
+
+it.each([
+  { position: 0, currentTime: 2.005, endpoint: 2 },
+  { position: 4000, currentTime: 7.995, endpoint: 8 },
+])('settles exactly at trimmed endpoint $endpoint beyond the block', ({ position, currentTime, endpoint }) => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(10000);
+  const { runtime, config, video } = setup();
+  try {
+    scroll = 1500;
+    runtime.set({ ...config, start: 2, end: 8, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0,
+      anchors: [{ ...config.anchors[0], time: 2 }, { ...config.anchors[1], time: 5 }] }); tick();
+    video.currentTime = currentTime;
+    scroll = position; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(video.currentTime).toBe(endpoint);
+    expect(play).not.toHaveBeenCalled();
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
+
+it('resumes scroll direction when returning inside the block before catch-up finishes', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(10000);
+  const { runtime, config, video } = setup();
+  try {
+    scroll = 1500;
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0 }); tick();
+    video.currentTime = 5;
+    scroll = 3500; window.dispatchEvent(new Event('scroll')); tick(100); await Promise.resolve();
+    tick(500); expect(runtime.status().playing).toBe(true);
+    scroll = 2500; window.dispatchEvent(new Event('scroll')); tick(550);
+    scroll = 2400; window.dispatchEvent(new Event('scroll')); tick(700);
+    tick(750); tick(800);
+    expect(runtime.status().playing).toBe(false);
+    expect(video.currentTime).toBeLessThan(5);
+    const stopped = video.currentTime;
+    tick(1000); tick(2000);
+    expect(video.currentTime).toBe(stopped);
+    expect(frames.size).toBe(0);
+  } finally { runtime.dispose(); }
+});
+
 it.each([undefined, false, true])('handles reverse anchor crossings with reverseCatchUp=%s', async reverseCatchUp => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   const { runtime, config, video } = setup();

@@ -251,7 +251,11 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     if (!motion.direction) { if (playing) stop(); catchUpNow = undefined; return; }
     if (motion.direction > 0) {
-      if (video.currentTime >= config.end - .008) { if (playing) stop(); return; }
+      if (video.currentTime >= config.end - .008) {
+        if (playing) stop();
+        if (video.currentTime !== config.end) video.currentTime = config.end;
+        return;
+      }
       if (!playing) { video.playbackRate = playbackRate; void play(false, true); }
       else if (video.playbackRate !== playbackRate) video.playbackRate = playbackRate;
       catchUpNow = undefined;
@@ -259,7 +263,11 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     if (playing) stop();
     const current = video.currentTime;
-    if (current <= config.start + .008) { catchUpNow = undefined; return; }
+    if (current <= config.start + .008) {
+      if (current !== config.start) requestReverseTime(config.start);
+      catchUpNow = undefined; reverseFrameTime = config.start;
+      return;
+    }
     seekReverse(now, config.start, playbackRate);
   }
   function rejectFutureReverseFrame() {
@@ -327,8 +335,13 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       if (catchUpActive && config.reverseCatchUp) {
         const driver = layout.scrollDriver, position = driver.read(), wasReverse = catchUpMotion?.direction === -1;
         const canTurn = catchUpMotion?.direction === 1 ? playing : wasReverse && !playing && (video.seeking || catchUpNow !== undefined);
-        const boundary = position <= 0 ? -1 : driver.max() > 0 && position >= driver.max() ? 1 : 0;
-        catchUpMotion = advanceCatchUpMotion(catchUpMotion, position, now, canTurn, boundary);
+        const max = driver.max(), route = driver.route();
+        // Timing endpoints belong to this video, which can occupy only part of
+        // the page or a nested scrollport. Physical edges may be reached sooner.
+        const start = Math.max(0, route[0].scroll);
+        const end = max > 0 ? Math.min(max, route.at(-1)!.scroll) : route.at(-1)!.scroll;
+        const scrollBoundary = position <= start + .5 ? -1 : position >= end - .5 ? 1 : 0;
+        catchUpMotion = advanceCatchUpMotion(catchUpMotion, position, now, canTurn, scrollBoundary);
         if (catchUpMotion.direction === -1) {
           if (!wasReverse || reverseFrameTime === undefined) reverseFrameTime = video.currentTime;
           else if (!video.seeking) reverseFrameTime = Math.min(reverseFrameTime, video.currentTime);
@@ -368,7 +381,9 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     notify();
     // Clear speed after a quiet frame; never keep a permanent render loop for a still video.
     smoothingNow = catchingUp ? now : null;
-    if (navigating || catchingUp || contentMoving || limiting || rate !== 0) schedule();
+    // Reaching a media endpoint may stop the playback scheduler while a turn
+    // is still braking. Keep updating until the new direction can take over.
+    if (navigating || catchingUp || contentMoving || limiting || rate !== 0 || (catchUpActive && catchUpMotion?.pendingDirection)) schedule();
   }
   function updateFit() {
     if (config?.useWebGL === false && video) {
