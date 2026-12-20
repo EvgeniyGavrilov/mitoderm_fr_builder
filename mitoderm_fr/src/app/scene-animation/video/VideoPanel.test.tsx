@@ -527,3 +527,11 @@ it('rejects a reverse clip of a different duration before uploading it', async (
   expect(uploadVideo).not.toHaveBeenCalled();
   expect(bridge.setVideo).not.toHaveBeenCalled();
 });
+
+it('saves the full video loading gate as an optional setting', () => {
+  const bridge = api(); renderPanel(bridge);
+  const option = screen.getByRole('checkbox', { name: 'Дождаться загрузки видео перед прокруткой' });
+  expect(option).not.toBeChecked();
+  fireEvent.click(option); expect(bridge.video!()!.waitForVideoLoad).toBe(true);
+  fireEvent.click(option); expect(bridge.video!()!.waitForVideoLoad).toBe(false);
+});

@@ -142,3 +142,45 @@ it('finishes a pending decoder handoff during a scroll pause without losing dire
     expect(player.moving).toBe(true);
   } finally { player.dispose(); }
 });
+
+it('holds the first frame at the top without starting the reverse file at its end', () => {
+  const { player, forward, reverse, frame } = setup();
+  try {
+    forward.currentTime = 0; frame(forward, 0);
+    vi.mocked(reverse.play).mockClear();
+    const seek = vi.spyOn(reverse, 'currentTime', 'set');
+    player.drive(-1, 1, 0, 10);
+    expect(seek).not.toHaveBeenCalled();
+    expect(player.time).toBe(0);
+    expect(reverse.play).not.toHaveBeenCalled();
+    player.drive(1, 1, 0, 10);
+    expect(player.moving).toBe(true);
+    expect(player.direction).toBe(1);
+  } finally { player.dispose(); }
+});
+it('does not restart an ended reverse video when its last frame callback arrives late', () => {
+  const { player, reverse, frame } = setup();
+  try {
+    player.drive(-1, 1, 0, 10); frame(reverse, 4);
+    reverse.currentTime = 10;
+    reverse.dispatchEvent(new Event('ended'));
+    vi.mocked(reverse.play).mockClear();
+    frame(reverse, 10 - 1 / 30);
+    player.drive(-1, 1, 0, 10);
+    expect(player.time).toBe(0);
+    expect(player.moving).toBe(false);
+    expect(reverse.play).not.toHaveBeenCalled();
+  } finally { player.dispose(); }
+});
+it('settles a seek to the beginning even when the reverse last frame PTS precedes duration', () => {
+  const { player, reverse, frame } = setup();
+  try {
+    player.drive(-1, 1, 0, 10); frame(reverse, 4);
+    player.seek(0);
+    vi.mocked(reverse.play).mockClear();
+    frame(reverse, 10 - 1 / 30);
+    expect(player.time).toBe(0);
+    expect(player.moving).toBe(false);
+    expect(reverse.play).not.toHaveBeenCalled();
+  } finally { player.dispose(); }
+});

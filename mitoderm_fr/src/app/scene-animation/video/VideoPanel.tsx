@@ -143,6 +143,8 @@ export function VideoPanel({ api, source, selectedAnchorId, onSelectAnchor }: { 
       const anchor = { id: `video-${crypto.randomUUID()}`, name: 'Новая точка', time, selector: '', hold: 0 };
       change({ anchors: [...video.anchors, anchor].sort((a, b) => a.time - b.time) }); api.previewVideo?.(time); selectAnchor(anchor.id);
     }} />
+    <label className="scene-video__preload"><input type="checkbox" checked={video.waitForVideoLoad ?? false} onChange={e => change({ waitForVideoLoad: e.target.checked })} /> Дождаться загрузки видео перед прокруткой</label>
+    <small>Скачивает основной и включённый реверс-ролик целиком. Во время загрузки показан лоадер, прокрутка заблокирована.</small>
     <ReverseVideoControl api={api} source={source} video={video} change={change} />
     {error && <p role="alert">{error}</p>}
     {status?.error && <p role="alert">{status.error}</p>}{status?.warning && <p role="status">{status.warning}</p>}

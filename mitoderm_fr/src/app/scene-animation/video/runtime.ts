@@ -14,6 +14,7 @@ import { advanceCatchUpMotion, type CatchUpMotion } from './catchUpMotion';
 import { createSceneWidthResizeObserver, sceneResizeDisabled } from '../observerPolicy';
 import { createReversePresentation } from './reversePresentation';
 import { createReverseVideoPlayer } from './reverseVideo';
+import { createVideoPreload } from './preload';
 
 export interface VideoStatus { ready: boolean; pageReady: boolean; time: number; target: number; rate: number; preview: boolean; playing: boolean; error: string; warning: string; native?: boolean; renderFps?: number; renderFpsLimit?: number }
 /** Only the newest seek is retained. No React state or scene rebuilds on scroll. */
@@ -40,8 +41,9 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   let heldFrame: THREE.CanvasTexture | undefined, hashRequest: string | null = window.location.hash;
   let reversePresentation: ReturnType<typeof createReversePresentation>, reverseTexture: THREE.CanvasTexture | undefined;
   let reverseVideo: ReturnType<typeof createReverseVideoPlayer> | undefined, reverseVideoTexture: THREE.CanvasTexture | undefined;
+  let preload: ReturnType<typeof createVideoPreload> | undefined, preloadedReverse: HTMLVideoElement | undefined, preloadFailed = false;
   const listeners = new Set<() => void>();
-  const isReady = () => !disposed && active() && (!!config?.autoplay || preview !== null || !!layout) && !mediaError && !layoutError && mediaInitialized;
+  const isReady = () => !disposed && active() && (!!config?.autoplay || preview !== null || !!layout) && !mediaError && !layoutError && !preload?.loading && !preloadFailed && mediaInitialized;
   const notify = () => listeners.forEach(fn => fn());
   const cancelFrame = () => { frameGeneration++; cancelAnimationFrame(frame); frame = 0; };
   const schedule = () => {
@@ -79,13 +81,15 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     if (!reverseVideo) {
       if (video.readyState < 2 || !video.videoWidth || video.seeking) return;
       try {
-        const reverse = document.createElement('video');
+        const reverse = preloadedReverse ?? document.createElement('video');
+        preloadedReverse = undefined;
         reverse.crossOrigin = 'anonymous'; reverse.preload = 'auto'; reverse.muted = true; reverse.playsInline = true;
         reverseVideo = createReverseVideoPlayer(video, reverse, config.duration, 1 / (config.sourceFps ?? 30), () => {
           if (reverseVideoTexture) reverseVideoTexture.needsUpdate = true;
           wake(); notify(); schedule();
         });
-        reverse.src = resolveVideoURL(config.reverseVideo.src, source); reverse.load();
+        const reverseSrc = preload?.source(1) ?? resolveVideoURL(config.reverseVideo.src, source);
+        if (reverse.getAttribute('src') !== reverseSrc) { reverse.src = reverseSrc; reverse.load(); }
         if (config.useWebGL === false) video.after(reverseVideo.image);
         else if (mesh) {
           reverseVideoTexture = new THREE.CanvasTexture(reverseVideo.image); reverseVideoTexture.colorSpace = THREE.SRGBColorSpace;
@@ -181,7 +185,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     }
     cancelNavigation();
   }
-  function clearLayout() { releaseReverseVideo(); navigation = undefined; catchUpMotion = undefined; reverseFrameTime = undefined; releaseReversePresentation(); releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
+  function clearLayout() { preload?.setRoot(null); releaseReverseVideo(); navigation = undefined; catchUpMotion = undefined; reverseFrameTime = undefined; releaseReversePresentation(); releaseFrame(); contentNow = null; slidePlayback.reset(); scrollLimit?.dispose(); scrollLimit = undefined; layout?.dispose(); layout = undefined; playerLayout?.dispose(); playerLayout = undefined; }
   function seek(now = performance.now()) {
     if (!video || video.readyState < 1 || video.seeking || playing || navigation?.freezeVideo || (config?.catchUp && !config.autoplay && preview === null && !navigation)) return;
     const clamped = Math.max(0, Math.min(Number.isFinite(video.duration) ? video.duration : target, target)), nativeForward = config?.useWebGL === false && clamped > video.currentTime;
@@ -194,7 +198,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
   }
   function stop() { reverseVideo?.pause(); playRequest++; cancelFrame(); playing = false; looping = false; catchUpNow = undefined; playbackScheduler?.stop(); if (video) { video.loop = false; video.playbackRate = 1; } video?.pause(); }
   async function play(loop = config?.loop ?? false, preserveLayout = false) {
-    if (!video || !config || !active() || disposed) return;
+    if (!video || !config || !active() || disposed || preload?.loading || preloadFailed) return;
     releaseReverseVideo();
     const media = video, request = ++playRequest;
     cancelNavigation(); releaseReversePresentation(); releaseFrame(); playbackScheduler?.reset();
@@ -348,6 +352,8 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         warning = (playerLayout ?? layout)?.refresh() ?? ''; layoutError = ''; scrollLimit?.reset();
       } catch (error) { clearLayout(); layoutError = error instanceof Error ? error.message : String(error); }
     }
+    preload?.setRoot(layout?.scrollport ?? null);
+    if (preload?.loading || preloadFailed) return;
     if (isReady()) pageInitialized = true;
     if (config.autoplay && preview === null && !playing && !autoplayAttempted && video.readyState >= 1 && !mediaError) {
       autoplayAttempted = true;
@@ -483,6 +489,8 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     mediaError = 'Не удалось загрузить видео. Проверьте файл, формат и CORS для внешней ссылки.'; notify();
   };
   function disposeMedia() {
+    preload?.dispose(); preload = undefined; preloadFailed = false;
+    if (preloadedReverse) { preloadedReverse.removeAttribute('src'); preloadedReverse.load(); preloadedReverse = undefined; }
     releaseReverseVideo();
     autoplayAttempted = false;
     mediaInitialized = false; pageInitialized = false;
@@ -511,8 +519,24 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
         material.customProgramCacheKey = () => 'scene-video-screen-plane-v1';
         mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); mesh.frustumCulled = false; mesh.renderOrder = 100000; mesh.visible = false; scene.add(mesh);
       }
-      video.src = src; video.load();
-    } catch (error) { mediaError = String(error); }
+      if (config.waitForVideoLoad && active()) {
+        const gate = createVideoPreload(); preload = gate;
+        const media = [video], sources = [src];
+        if (config.reverseVideo?.enabled) {
+          preloadedReverse = document.createElement('video');
+          preloadedReverse.muted = true; preloadedReverse.playsInline = true; preloadedReverse.preload = 'auto';
+          media.push(preloadedReverse); sources.push(resolveVideoURL(config.reverseVideo.src, source));
+        }
+        void gate.load(media, sources).then(() => {
+          if (disposed || preload !== gate) return;
+          previousDistance = null; catchUpMotion = undefined; catchUpNow = undefined;
+          schedule(); wake(); notify();
+        }).catch(error => {
+          if (disposed || preload !== gate) return;
+          preloadFailed = true; mediaError = error instanceof Error ? error.message : String(error); notify(); wake();
+        });
+      } else { video.src = src; video.load(); }
+    } catch (error) { preload?.dispose(); preload = undefined; preloadFailed = !!config?.waitForVideoLoad; mediaError = String(error); }
   }
   let canvasObserver: ResizeObserver | undefined, mutation: MutationObserver | undefined, connected = false;
   function disconnect() {
@@ -547,7 +571,8 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
       const checked = next ? parseVideo(next) : null;
       const withoutPlaybackMetadata = (value: SceneVideo) => JSON.stringify(value, (key, item) => ['name', 'navigationSpeed', 'renderFpsMode', 'customFps', 'sourceFps', 'sourceFrameRateType'].includes(key) ? undefined : item);
       if (config && checked && withoutPlaybackMetadata(config) === withoutPlaybackMetadata(checked)) { config = checked; return; }
-      const reload = checked?.src !== config?.src || checked?.duration !== config?.duration || checked?.useWebGL !== config?.useWebGL;
+      const reload = checked?.src !== config?.src || checked?.duration !== config?.duration || checked?.useWebGL !== config?.useWebGL || checked?.waitForVideoLoad !== config?.waitForVideoLoad
+        || !!checked?.waitForVideoLoad && (checked.enabled !== config?.enabled || JSON.stringify(checked.reverseVideo) !== JSON.stringify(config?.reverseVideo));
       stop(); autoplayAttempted = false; smoothingNow = null; config = checked; preview = null; previousDistance = null; rate = 0; target = checked?.start ?? 0; catchUpAnchor = -1;
       clearLayout(); layoutDirty = true; layoutError = ''; warning = '';
       if (reload) load();
@@ -557,7 +582,7 @@ export function createVideoRuntime(scene: THREE.Scene, wake: () => void) {
     },
     enable(value: boolean) {
       if (enabled === value) return; enabled = value;
-      if (!enabled) { stop(); clearLayout(); disconnect(); } else { autoplayAttempted = false; connect(); resized(); }
+      if (!enabled) { stop(); clearLayout(); disconnect(); if (preload) disposeMedia(); } else { autoplayAttempted = false; if (!video) load(); connect(); resized(); }
       notify();
     },
     preview(time: number | null) { cancelNavigation(); scrollLimit?.dispose(); scrollLimit = undefined; stop(); autoplayAttempted = false; smoothingNow = null; catchUpAnchor = -1; preview = time === null || !config ? null : Math.max(config.start, Math.min(config.end, time)); previousDistance = null; schedule(); },

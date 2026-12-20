@@ -1516,7 +1516,43 @@ it('uses the reverse clip decoder and reports a shared timeline without seeking 
     expect(reverse.getAttribute('src')).toBeNull();
   } finally {
     runtime.dispose();
-    HTMLVideoElement.prototype.requestVideoFrameCallback = originalFrameCallback;
-    HTMLVideoElement.prototype.cancelVideoFrameCallback = originalCancel;
+    if (originalFrameCallback) HTMLVideoElement.prototype.requestVideoFrameCallback = originalFrameCallback;
+    else Reflect.deleteProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback');
+    if (originalCancel) HTMLVideoElement.prototype.cancelVideoFrameCallback = originalCancel;
+    else Reflect.deleteProperty(HTMLVideoElement.prototype, 'cancelVideoFrameCallback');
   }
+});
+
+it('gates scroll readiness on full downloads and holds the first frame after both files load', async () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  let blobId = 0;
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => `blob:video-${++blobId}`), revokeObjectURL: vi.fn() });
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => ({ ok: true, blob: async () => new Blob(['video']) })));
+  const { runtime, config } = setup();
+  try {
+    runtime.set({ ...config, waitForVideoLoad: true, catchUp: true, reverseCatchUp: true,
+      reverseVideo: { enabled: true, src: '/reverse.mp4', duration: 10 } }); tick();
+    const forward = videos.at(-2)!, reverse = videos.at(-1)!;
+    for (const media of [forward, reverse]) Object.defineProperties(media, { videoWidth: { value: 640 }, videoHeight: { value: 360 } });
+    expect(runtime.status().ready).toBe(false);
+    expect(runtime.status().error).toBe('');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await vi.waitFor(() => expect(reverse.src).toContain('blob:video-'));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    forward.dispatchEvent(new Event('loadeddata')); tick(100);
+    expect(runtime.status().ready).toBe(false);
+    reverse.dispatchEvent(new Event('loadeddata'));
+    await vi.waitFor(() => expect(document.querySelector('[role=status]')).toBeNull());
+    tick(200);
+    expect(runtime.status().ready).toBe(true);
+    expect(document.documentElement.style.overflow).not.toBe('hidden');
+    expect(forward.src).toContain('blob:video-');
+    expect(reverse.src).toContain('blob:video-');
+    tick(300); tick(400);
+    expect(runtime.status().time).toBe(0);
+    expect(reverse.currentTime).toBe(0);
+    expect(play).not.toHaveBeenCalled();
+  } finally { runtime.dispose(); }
+  expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
 });
