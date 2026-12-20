@@ -28,3 +28,10 @@
 .scene-video__timeline .scene-v2__frame-mark[data-inactive=true] .scene-v2__frame-tick { background: #96999f; }
 .scene-video__anchor[data-inactive=true] > .scene-video__anchor-heading { color: #96999f; }
 .scene-video__anchor[data-inactive=true] > .scene-video__anchor-heading small { color: #96999f; }
+
+.scene-video__reverse-control { margin: 10px 0; border: 1px solid #555; border-radius: 8px; font-size: 12px; }
+.scene-video__reverse-control summary { cursor: pointer; padding: 10px; font-weight: 600; }
+.scene-video__reverse-settings { padding: 12px; border: 1px solid #555; border-radius: 8px; background: #181818; color: #eee; display: grid; gap: 10px;  }
+.scene-video__reverse-settings label { display: block; }
+.scene-video__reverse-settings input[type=file] { max-width: 100%; }
+.scene-video__reverse-settings small { overflow-wrap: anywhere; }

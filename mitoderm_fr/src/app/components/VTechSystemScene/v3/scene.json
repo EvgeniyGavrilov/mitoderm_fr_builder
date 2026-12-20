@@ -787,6 +787,11 @@
         "pixelsPerSecond": 300,
         "resetOnAnchor": true,
         "reverseCatchUp": true,
+        "reverseVideo": {
+          "duration": 41.433333,
+          "enabled": true,
+          "src": "./media/1caf4b2945f1230ecb506cf1e279508fecb7c0f2a5f179d96a55e9b453e44974.mp4"
+        },
         "scrollContainer": "",
         "scrollTailFactor": 0.3,
         "smoothingMs": 350,

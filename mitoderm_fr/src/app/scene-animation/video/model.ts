@@ -15,6 +15,7 @@ export interface SceneVideo {
   catchUpRate?: number;
   resetOnAnchor?: boolean;
   reverseCatchUp?: boolean;
+  reverseVideo?: { enabled: boolean; src: string; duration: number };
   sourceFps?: number;
   sourceFrameRateType?: SourceFrameRateType;
   renderFpsMode?: RenderFpsMode;
@@ -66,6 +67,13 @@ export function parseVideo(input: unknown): SceneVideo {
     || (v.navigationSpeed !== undefined && v.navigationSpeed !== 'instant' && !finite(v.navigationSpeed, 100, 20000))
     || !finite(v.pixelsPerSecond, 1, 10000) || !text(v.wrapper, 300) || !Array.isArray(v.anchors) || v.anchors.length < 2 || v.anchors.length > 100) throw new Error('Некорректные настройки видео.');
   const ids = new Set<string>(), selectors = new Set<string>();
+  if (v.reverseVideo !== undefined) {
+    const reverse = v.reverseVideo;
+    if (!reverse || typeof reverse.enabled !== 'boolean' || !text(reverse.src, 2048)
+      || !/^(https?:\/\/|\/(?!\/)|\.\/media\/[a-zA-Z0-9-]+\.(mp4|webm)$)/.test(reverse.src)
+      || !finite(reverse.duration, .001, 86400) || Math.abs(reverse.duration - v.duration) > .05)
+      throw new Error('Реверс-видео должно иметь ту же длительность, что и основное видео (допуск 0.05 с).');
+  }
   v.anchors.forEach((a, i) => {
     if (a?.navigation !== undefined && (!a.navigation || !text(a.navigation.selector, 300) || (a.navigation.speed !== undefined && a.navigation.speed !== 'instant' && !finite(a.navigation.speed, 100, 20000)) || typeof a.navigation.freezeVideo !== 'boolean')) throw new Error('Некорректные настройки перехода к якорю. Скорость: 100–20000 px/с или instant.');
     if (!a || !text(a.id, 100) || !a.id || ids.has(a.id) || !text(a.name, 120) || !a.name.trim() || !text(a.selector, 300)
@@ -86,7 +94,7 @@ export function parseVideo(input: unknown): SceneVideo {
  * duration; explicit trims are retained where the new source contains them. */
 export function replaceVideoSource(video: SceneVideo, src: string, duration: number, metadata: VideoFrameMetadata = {}): SceneVideo {
   const end = video.end === video.duration ? duration : Math.min(video.end, duration);
-  const settings = { ...video, sourceFps: undefined, sourceFrameRateType: undefined };
+  const settings = { ...video, reverseVideo: undefined, sourceFps: undefined, sourceFrameRateType: undefined };
   return parseVideo({ ...settings, ...metadata, src, duration, end, start: video.start < end ? video.start : 0 });
 }
 /** Runtime projection only: never persist this filtered list back to scene.json. */

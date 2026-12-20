@@ -1476,3 +1476,47 @@ it('keeps page readiness stable during slow seeks and routine layout refreshes',
     expect(reported.at(-1)).toBe(false);
   } finally { unsubscribe(); runtime.dispose(); }
 });
+
+it('uses the reverse clip decoder and reports a shared timeline without seeking the forward video every frame', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  const callbacks = new Map<HTMLVideoElement, VideoFrameRequestCallback>();
+  vi.stubGlobal('requestVideoFrameCallback', undefined);
+  const originalFrameCallback = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  const originalCancel = HTMLVideoElement.prototype.cancelVideoFrameCallback;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (fn) { callbacks.set(this, fn); return 1; };
+  HTMLVideoElement.prototype.cancelVideoFrameCallback = vi.fn();
+  const { runtime, config, video } = setup();
+  try {
+    Object.defineProperties(video, { videoWidth: { value: 640 }, videoHeight: { value: 360 } });
+    scroll = 1500;
+    runtime.set({ ...config, catchUp: true, reverseCatchUp: true, smoothingMs: 0, contentSmoothingMs: 0,
+      reverseVideo: { enabled: true, src: '/reverse.mp4', duration: 10 } });
+    video.currentTime = 6; tick();
+    const reverse = videos[1];
+    Object.defineProperties(reverse, { videoWidth: { value: 640 }, videoHeight: { value: 360 } });
+    expect(reverse.src).toContain('/reverse.mp4');
+    scroll = 1000; window.dispatchEvent(new Event('scroll')); tick(100);
+    expect(reverse.currentTime).toBe(4);
+    reverse.dispatchEvent(new Event('seeked'));
+    callbacks.get(reverse)?.(100, { mediaTime: 4 } as VideoFrameCallbackMetadata);
+    await Promise.resolve();
+    reverse.currentTime = 4.5;
+    callbacks.get(reverse)?.(150, { mediaTime: 4.5 } as VideoFrameCallbackMetadata);
+    expect(runtime.status().time).toBeCloseTo(5.5);
+    expect(video.currentTime).toBe(6);
+    expect(runtime.status().playing).toBe(true);
+    await runtime.play(); tick(175);
+    expect(runtime.status().playing).toBe(true);
+    expect(video.currentTime).toBeCloseTo(5.5);
+    expect(reverse.getAttribute('src')).toBeNull();
+    runtime.preview(3); tick(200);
+    expect(runtime.status().preview).toBe(true);
+    expect(video.currentTime).toBe(3);
+    expect(reverse.getAttribute('src')).toBeNull();
+  } finally {
+    runtime.dispose();
+    HTMLVideoElement.prototype.requestVideoFrameCallback = originalFrameCallback;
+    HTMLVideoElement.prototype.cancelVideoFrameCallback = originalCancel;
+  }
+});

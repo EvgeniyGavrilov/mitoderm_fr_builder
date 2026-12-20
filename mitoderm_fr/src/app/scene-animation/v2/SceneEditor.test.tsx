@@ -324,3 +324,15 @@ it('shows only the anchors tab for video and restores the full menu for 3D objec
   fireEvent.click(screen.getByRole('button', { name: 'Конверт' }));
   expect(screen.getAllByRole('tab')).toHaveLength(4);
 });
+
+it('opens the reverse video upload directly from the object sidebar', () => {
+  const bridge = api(), objects = bridge.objects();
+  bridge.objects = () => [...objects, { id: 'scene-video', name: 'Video', depth: 0, channels: [], video: true }];
+  bridge.video = () => createVideo('/video.mp4', 'Video', 10);
+  bridge.setVideo = vi.fn();
+  open(bridge);
+  fireEvent.click(within(screen.getByLabelText('Объекты сцены')).getByRole('button', { name: 'Реверс-видео' }));
+  const upload = screen.getByLabelText('Файл реверс-видео');
+  expect(upload).toBeVisible();
+  expect(upload.closest('details')).toHaveAttribute('open');
+});

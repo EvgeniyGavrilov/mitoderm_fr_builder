@@ -351,6 +351,22 @@
       "v1"
     ]
   },
+  "BiospiculeVideoScene2": {
+    "versions": [
+      "v1"
+    ],
+    "prepareScript": "src/app/components/BiospiculeVideoScene2/prepare.go",
+    "sourceDir": "src/app/components/BiospiculeVideoScene2",
+    "targetDir": "client/src/app/components/BiospiculeVideoScene2",
+    "copyPaths": [
+      "GUIDELINE.md",
+      "identity.json",
+      "index.template.ts",
+      "index.ts",
+      "prepare.go",
+      "v1"
+    ]
+  },
   "CTA": {
     "versions": [
       "v1"
@@ -2222,22 +2238,6 @@
     "prepareScript": "src/app/components/WhyMitoderm/prepare.go",
     "sourceDir": "src/app/components/WhyMitoderm",
     "targetDir": "client/src/app/components/WhyMitoderm",
-    "copyPaths": [
-      "GUIDELINE.md",
-      "identity.json",
-      "index.template.ts",
-      "index.ts",
-      "prepare.go",
-      "v1"
-    ]
-  },
-  "BiospiculeVideoScene2": {
-    "versions": [
-      "v1"
-    ],
-    "prepareScript": "src/app/components/BiospiculeVideoScene2/prepare.go",
-    "sourceDir": "src/app/components/BiospiculeVideoScene2",
-    "targetDir": "client/src/app/components/BiospiculeVideoScene2",
     "copyPaths": [
       "GUIDELINE.md",
       "identity.json",

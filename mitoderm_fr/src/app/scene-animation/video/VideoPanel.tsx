@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ReverseVideoControl } from './ReverseVideoControl';
 import { Film, Plus, Play, Square, Trash2 } from 'lucide-react';
 import type { SceneEditorAPI } from '../sceneBridge';
 import type { SceneSource } from '../objectSchema';
@@ -83,7 +84,7 @@ export function AddVideo({ api, source, onSelect }: { api?: SceneEditorAPI; sour
   </div>;
 }
 
-export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: SceneEditorAPI; selectedAnchorId: string | null; onSelectAnchor(id: string): void }) {
+export function VideoPanel({ api, source, selectedAnchorId, onSelectAnchor }: { api: SceneEditorAPI; source?: SceneSource; selectedAnchorId: string | null; onSelectAnchor(id: string): void }) {
   const [video, setVideo] = useState(() => api.video!()!);
   const [status, setStatus] = useState(() => api.videoStatus?.()), [error, setError] = useState('');
   const selected = selectedAnchorId;
@@ -142,6 +143,7 @@ export function VideoPanel({ api, selectedAnchorId, onSelectAnchor }: { api: Sce
       const anchor = { id: `video-${crypto.randomUUID()}`, name: 'Новая точка', time, selector: '', hold: 0 };
       change({ anchors: [...video.anchors, anchor].sort((a, b) => a.time - b.time) }); api.previewVideo?.(time); selectAnchor(anchor.id);
     }} />
+    <ReverseVideoControl api={api} source={source} video={video} change={change} />
     {error && <p role="alert">{error}</p>}
     {status?.error && <p role="alert">{status.error}</p>}{status?.warning && <p role="status">{status.warning}</p>}
     {!selected && <section className="scene-video__settings"><h3>{video.autoplay ? 'Видео и секции' : 'Видео и прокрутка'}</h3><div className="scene-video__settings-body">

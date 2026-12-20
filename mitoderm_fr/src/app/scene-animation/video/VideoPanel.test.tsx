@@ -506,3 +506,24 @@ it('keeps inactive anchors editable on a gray timeline extension without seeking
   expect(bridge.video!()!.anchors[1].time).toBe(3);
   expect(screen.getByRole('button', { name: /Якорь 2: Конец, 3 с/ })).toHaveAttribute('data-inactive', 'false');
 });
+
+it('uploads a reverse clip without replacing the original or its anchors', async () => {
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:reverse'), revokeObjectURL: vi.fn() });
+  vi.mocked(videoMetadata).mockResolvedValue({ duration: 10 });
+  vi.mocked(uploadVideo).mockResolvedValue('./media/abc.mp4');
+  const bridge = api(), original = bridge.video!()!;
+  render(<VideoPanel api={bridge} source={{ componentId: 'Example', version: 'v1', sourceFile: 'scene.json' }} selectedAnchorId={null} onSelectAnchor={vi.fn()} />);
+  await act(async () => { fireEvent.change(screen.getByLabelText('Файл реверс-видео'), { target: { files: [new File(['video'], 'reverse.mp4')] } }); });
+  expect(bridge.video!()).toMatchObject({ src: original.src, anchors: original.anchors, catchUp: true, reverseCatchUp: true,
+    reverseVideo: { enabled: true, src: './media/abc.mp4', duration: 10 } });
+});
+it('rejects a reverse clip of a different duration before uploading it', async () => {
+  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:reverse'), revokeObjectURL: vi.fn() });
+  vi.mocked(videoMetadata).mockResolvedValue({ duration: 5 });
+  const bridge = api();
+  render(<VideoPanel api={bridge} source={{ componentId: 'Example', version: 'v1', sourceFile: 'scene.json' }} selectedAnchorId={null} onSelectAnchor={vi.fn()} />);
+  await act(async () => { fireEvent.change(screen.getByLabelText('Файл реверс-видео'), { target: { files: [new File(['video'], 'reverse.mp4')] } }); });
+  expect(screen.getByRole('alert')).toHaveTextContent('ту же длительность');
+  expect(uploadVideo).not.toHaveBeenCalled();
+  expect(bridge.setVideo).not.toHaveBeenCalled();
+});
