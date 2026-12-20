@@ -28,6 +28,11 @@ async function run() {
       player.drive(1, 1, 0, forward.duration);
       await wait(() => player.direction === 1 && player.time > .2);
     }
+    player.drive(-1, 1, 0, forward.duration); player.seek(5);
+    player.drive(0, 1, 0, forward.duration);
+    await wait(() => player.direction === -1 && !player.moving);
+    player.drive(-1, 1, 0, forward.duration);
+    await wait(() => player.time < 4.8);
     return { ok: true, accepted: 2, runtime: { frames } };
   } finally { player.dispose(); forward.pause(); forward.remove(); reverse.remove(); }
 }

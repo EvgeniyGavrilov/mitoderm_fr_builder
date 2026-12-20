@@ -1,6 +1,6 @@
 import "./SharedLighting.css";
 import { RoutingMapLauncher } from "@app/routing/RoutingMap";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import { Navbar } from "@components/Navbar";
 import { Footer } from "@components/Footer";
@@ -9,8 +9,9 @@ import { CookieBanner } from "@components/CookieBanner";
 export function Root() {
   const { pathname, hash } = useLocation();
 
-  // Scroll to top on route change, or to the hash target if present.
-  useEffect(() => {
+  // Reset before passive scene initialization and the first animation frame:
+  // a new scene must not sample the previous page's scroll position.
+  useLayoutEffect(() => {
     if (hash) {
       const el = document.getElementById(hash.slice(1));
       if (el) {

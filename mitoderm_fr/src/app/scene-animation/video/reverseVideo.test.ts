@@ -117,3 +117,28 @@ it('reuses a confirmed first frame after idle cancels a pending switch', () => {
     expect(player.moving).toBe(true);
   } finally { player.dispose(); }
 });
+
+it('finishes an anchor seek while scroll input becomes idle', () => {
+  const { player, forward, reverse, frame } = setup();
+  try {
+    player.drive(-1, 1, 0, 10); frame(reverse, 4);
+    player.seek(5);
+    player.drive(0, 1, 0, 10);
+    reverse.currentTime = 5; frame(reverse, 5);
+    expect(player.time).toBe(5);
+    player.drive(1, 1, 0, 10);
+    expect(forward.currentTime).toBe(5);
+  } finally { player.dispose(); }
+});
+it('finishes a pending decoder handoff during a scroll pause without losing direction', () => {
+  const { player, reverse, frame } = setup();
+  try {
+    player.drive(-1, 1, 0, 10);
+    player.drive(0, 1, 0, 10);
+    frame(reverse, 4);
+    expect(player.direction).toBe(-1);
+    expect(player.moving).toBe(false);
+    player.drive(-1, 1, 0, 10);
+    expect(player.moving).toBe(true);
+  } finally { player.dispose(); }
+});

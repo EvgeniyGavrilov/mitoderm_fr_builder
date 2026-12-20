@@ -101,7 +101,9 @@ export function createReverseVideoPlayer(forward: HTMLVideoElement, reverse: HTM
       if (disposed || error) return;
       if (next !== direction) prepared = 0;
       desired = next; rate = speed; start = from; end = to;
-      if (!next) { pending = undefined; pause(); return; }
+      // An input pause stops playback, not the decoder handoff or anchor seek.
+      // Let its confirmed frame settle, then resume from that track on new input.
+      if (!next) { pause(); return; }
       const media = next < 0 ? reverse : forward;
       if (pending?.media !== media) {
         if (media !== active) { pause(); pending = { media, time: physical(media, time), assigned: false }; assign(); }
