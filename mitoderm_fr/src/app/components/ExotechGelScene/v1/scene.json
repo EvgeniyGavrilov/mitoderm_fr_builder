@@ -110,7 +110,7 @@
     "end": 34.25,
     "fit": "cover",
     "limitScrollToVideo": true,
-    "maxScrollVideoRate": 2,
+    "maxScrollVideoRate": 1.5,
     "name": "exotech_gel.mp4",
     "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
@@ -122,7 +122,8 @@
       "src": "./media/8e992ecd1764d8cd5d6d9d38ce57f4914de99201b4bfdb9e010cea1ffa6baaa9.mp4"
     },
     "scrollContainer": "",
-    "smoothingMs": 0,
+    "scrollTailFactor": 0.3,
+    "smoothingMs": 300,
     "sourceFps": 24,
     "sourceFrameRateType": "constant",
     "src": "./media/c8eb0bf9291d8e125ad5d85c2249e99a7ce3945d4b027a2302b164833f9fcd73.mp4",

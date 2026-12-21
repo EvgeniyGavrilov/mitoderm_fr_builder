@@ -780,8 +780,8 @@
         "end": 41.416667,
         "fit": "cover",
         "independentContentScroll": true,
-        "limitScrollToVideo": false,
-        "maxScrollVideoRate": 50,
+        "limitScrollToVideo": true,
+        "maxScrollVideoRate": 1.5,
         "name": "v-tech.mp4",
         "navigationSpeed": 1200,
         "pixelsPerSecond": 300,
@@ -803,7 +803,7 @@
         "useScrollSpeed": false,
         "useWebGL": false,
         "version": 1,
-        "waitForVideoLoad": false,
+        "waitForVideoLoad": true,
         "wrapper": ""
       }
     }

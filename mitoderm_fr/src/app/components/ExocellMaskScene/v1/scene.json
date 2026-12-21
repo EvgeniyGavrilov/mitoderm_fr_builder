@@ -7,10 +7,9 @@
   },
   "objectSettings": {},
   "objects": [],
-  "runtimeEnabled": true,
+  "runtimeEnabled": false,
   "version": 2,
   "video": {
-    "useWebGL": false,
     "anchors": [
       {
         "hold": 0,
@@ -101,21 +100,36 @@
         "time": 35.5
       }
     ],
+    "backdropExtendToTop": false,
+    "catchUp": true,
+    "catchUpRate": 2,
     "contentMode": "switch",
-    "contentSmoothingMs": 160,
+    "contentScrollSpeed": 2,
+    "contentSmoothingMs": 0,
     "duration": 41,
     "enabled": true,
     "end": 41,
-    "fit": "cover",
+    "fit": "contain",
+    "independentContentScroll": true,
+    "limitScrollToVideo": true,
+    "maxScrollVideoRate": 2,
     "name": "exocell_mask.mp4",
     "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
+    "resetOnAnchor": true,
+    "reverseCatchUp": true,
     "scrollContainer": "",
+    "scrollTailFactor": 0.3,
     "smoothingMs": 0,
+    "sourceFps": 24,
+    "sourceFrameRateType": "constant",
     "src": "./media/e74dbd3eb70a43f071e27e853bee02e38d808f69c6e3236d42cdf5a814bcc6a0.mp4",
     "start": 0,
+    "stickyExit": true,
     "useScrollSpeed": false,
+    "useWebGL": false,
     "version": 1,
+    "waitForVideoLoad": true,
     "wrapper": ""
   }
 }
