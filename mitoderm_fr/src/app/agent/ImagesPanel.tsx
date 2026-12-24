@@ -5,6 +5,7 @@ import {ChatSection} from "./ChatSection";
 import {openImage} from "./openImage";
 import {editorFetch} from "../auth/api";
 import {imageAccept,saveImageFile} from "./imageUpload";
+import {SourceTokenInfo,sourceTokenLabel} from "./TokenUsage";
 import type {ImageRequest,ImageSource} from "./imageUpload";
 export type {ImageSource} from "./imageUpload";
 
@@ -47,7 +48,7 @@ export function ImagesPanel({sources,request,onSource,onUpdate,onDelete,disabled
  }
  return <ChatSection icon={SectionIcon} order={1} title="Изображения" className="agent-figma-panel agent-images-panel">
   <div className="agent-account-grid agent-figma-source-grid" role="group" aria-label="Сохранённые изображения">
-   {sources.map(source=><button type="button" className="agent-account-tile" key={source.id} title={source.name} aria-label={`Изображение: ${source.name}`} onContextMenu={event=>{event.preventDefault();void openImage(source.id);}} aria-pressed={selected?.id===source.id} disabled={pending} onClick={()=>{setSelected(source);setName(source.name);setCreating(false);setConfirm(false);setError("");}}>{source.mime?.startsWith("video/")?<Video size={16}/>:<ImageIcon size={16}/>}<span className="agent-figma-source-name">{source.name}</span></button>)}
+   {sources.map(source=><button type="button" className="agent-account-tile" key={source.id} title={source.name} aria-label={`Изображение: ${source.name}`} onContextMenu={event=>{event.preventDefault();void openImage(source.id);}} aria-pressed={selected?.id===source.id} disabled={pending} onClick={()=>{setSelected(source);setName(source.name);setCreating(false);setConfirm(false);setError("");}}>{source.mime?.startsWith("video/")?<Video size={16}/>:<ImageIcon size={16}/>}<span className="agent-figma-source-name">{source.name}<small className="agent-source-token-badge">{sourceTokenLabel(source.tokenEstimate)}</small></span></button>)}
    <button type="button" className="agent-account-tile" aria-label="Новое изображение" aria-pressed={creating} disabled={disabled||pending} onClick={create}><Plus size={16}/></button>
   </div>
   {creating&&<div className="agent-figma-source-form">
@@ -60,6 +61,7 @@ export function ImagesPanel({sources,request,onSource,onUpdate,onDelete,disabled
    <button type="button" disabled={pending||disabled||!name.trim()||(!file&&!url.trim())} onClick={()=>void save()}>{pending?"Сохраняем…":"Сохранить и добавить"}</button>
   </div>}
   {selected&&<div className="agent-figma-source-form">
+   <SourceTokenInfo estimate={selected.tokenEstimate}/>
    <label>Название изображения<input value={name} maxLength={100} disabled={pending||disabled} onChange={e=>setName(e.target.value)}/></label><p>{selected.description}</p>
    {preview&&<>{selected.mime?.startsWith("video/")?<video className="agent-image-preview" src={preview} controls playsInline aria-label={selected.name}/>:<img className="agent-image-preview" onContextMenu={event=>{event.preventDefault();void openImage(selected.id);}} src={preview} alt={selected.name}/>}<a href={preview} target="_blank" rel="noopener noreferrer">Открыть файл</a></>}
    <button type="button" disabled={disabled||pending||!name.trim()||name.trim()===selected.name} onClick={()=>void rename()}>Сохранить название</button>

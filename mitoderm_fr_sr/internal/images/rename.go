@@ -2,6 +2,7 @@ package images
 
 import (
 	"errors"
+	"mitoderm.local/service/internal/contextusage"
 	"os"
 	"strings"
 )
@@ -28,6 +29,12 @@ func (s *Store) Rename(id, name string) (Record, error) {
 			continue
 		}
 		records[i].Name = name
+		if records[i].TokenEstimate != nil {
+			e := *records[i].TokenEstimate
+			e.TextTokens = contextusage.Text(name + "\n" + records[i].Description)
+			e.Tokens = e.TextTokens + e.ImageTokens
+			records[i].TokenEstimate = &e
+		}
 		if err = s.save(root, records); err != nil {
 			return Record{}, err
 		}

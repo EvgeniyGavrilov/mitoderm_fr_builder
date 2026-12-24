@@ -53,7 +53,7 @@ it("connects, submits messages, renders replies, and interrupts a running turn",
   expect(screen.getByRole("textbox", { name: "Запрос Codex" })) .toHaveTextContent(/^$/);
   await user.click(screen.getByRole("button", { name: "Остановить" }));
   await waitFor(() => expect(screen.queryByText("Codex работает…")).toBeNull());
-  expect(fetchMock).toHaveBeenCalledWith("/ui-builder/agent/message", expect.objectContaining({ body: JSON.stringify({ text: "Создай Footer v4" }) }));
+  expect(fetchMock).toHaveBeenCalledWith("/ui-builder/agent/message", expect.objectContaining({ body: JSON.stringify({ threadId:"thread", text: "Создай Footer v4" }) }));
 });
 
 it("opens from component context and sends explicit approval decisions", async () => {

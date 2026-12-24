@@ -7,7 +7,7 @@
   },
   "objectSettings": {},
   "objects": [],
-  "runtimeEnabled": false,
+  "runtimeEnabled": true,
   "version": 2,
   "video": {
     "anchors": [
@@ -102,7 +102,7 @@
     ],
     "backdropExtendToTop": false,
     "catchUp": true,
-    "catchUpRate": 2,
+    "catchUpRate": 1.5,
     "contentMode": "switch",
     "contentScrollSpeed": 2,
     "contentSmoothingMs": 0,
@@ -110,9 +110,9 @@
     "enabled": true,
     "end": 41,
     "fit": "contain",
-    "independentContentScroll": true,
+    "independentContentScroll": false,
     "limitScrollToVideo": true,
-    "maxScrollVideoRate": 2,
+    "maxScrollVideoRate": 1.5,
     "name": "exocell_mask.mp4",
     "navigationSpeed": "instant",
     "pixelsPerSecond": 300,
@@ -127,7 +127,7 @@
     "start": 0,
     "stickyExit": true,
     "useScrollSpeed": false,
-    "useWebGL": false,
+    "useWebGL": true,
     "version": 1,
     "waitForVideoLoad": true,
     "wrapper": ""

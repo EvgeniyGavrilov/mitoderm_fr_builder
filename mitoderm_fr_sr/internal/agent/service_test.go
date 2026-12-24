@@ -4,6 +4,7 @@ package agent
 import (
 	// Импорт: Контексты отмены и ограничения времени ожидания.
 	"context"
+	"fmt"
 	// Импорт: Разбор и формирование JSON для HTTP и Codex.
 	"encoding/json"
 	// Импорт: Интерфейсы чтения/записи и pipe.
@@ -106,6 +107,7 @@ func TestFakeCodexProcess(t *testing.T) {
 	decoder := json.NewDecoder(os.Stdin)
 	// Fake Codex отправляет JSON-ответы в stdout родителю.
 	encoder := json.NewEncoder(os.Stdout)
+	threadNumber := 0
 	// Бесконечный цикл тестового протокольного сервера до EOF на stdin.
 	for {
 		// Создаёт переменную для разобранного сообщения протокола.
@@ -167,14 +169,43 @@ func TestFakeCodexProcess(t *testing.T) {
 		case "account/logout":
 			_ = os.Remove(filepath.Join(os.Getenv("CODEX_HOME"), "test-account"))
 		case "thread/start":
+			threadNumber++
 			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-thread.json"), p.Params, 0600)
 			// Задаёт ожидаемый тестом ответ с id фиктивной беседы.
 			result = map[string]any{"thread": map[string]string{"id": "fake-thread"}}
+			if threadNumber > 1 {
+				result = map[string]any{"thread": map[string]string{"id": fmt.Sprintf("fake-thread-%d", threadNumber)}}
+			}
+		case "thread/resume":
+			var req struct {
+				ThreadID string `json:"threadId"`
+			}
+			_ = json.Unmarshal(p.Params, &req)
+			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-resume.json"), p.Params, 0600)
+			if req.ThreadID == "missing-rollout" {
+				_ = encoder.Encode(map[string]any{"id": p.ID, "error": map[string]any{"code": -32602, "message": "no rollout found for thread id " + req.ThreadID}})
+				continue
+			}
+			result = map[string]any{"thread": map[string]string{"id": req.ThreadID}}
+		case "thread/delete":
+			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-delete.json"), p.Params, 0600)
+		case "thread/compact/start":
+			var req struct {
+				ThreadID string `json:"threadId"`
+			}
+			_ = json.Unmarshal(p.Params, &req)
+			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-compact.json"), p.Params, 0600)
+			_ = encoder.Encode(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": req.ThreadID, "turn": map[string]string{"id": "compact-turn"}}})
+			_ = encoder.Encode(map[string]any{"method": "turn/completed", "params": map[string]any{"threadId": req.ThreadID, "turn": map[string]string{"id": "compact-turn", "status": "completed"}}})
 		// Имитирует старт задачи без обращения к модели.
 		case "turn/start":
 			_ = os.WriteFile(filepath.Join(os.Getenv("CODEX_HOME"), "test-last-turn.json"), p.Params, 0600)
 			// Fake-сервер отправляет уведомление turn/started в stdout, чтобы проверить обновление состояния родителя.
-			_ = encoder.Encode(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": "fake-thread", "turn": map[string]string{"id": "fake-turn"}}})
+			var req struct {
+				ThreadID string `json:"threadId"`
+			}
+			_ = json.Unmarshal(p.Params, &req)
+			_ = encoder.Encode(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": req.ThreadID, "turn": map[string]string{"id": "fake-turn"}}})
 			// Возвращает id фиктивной задачи.
 			result = map[string]any{"turn": map[string]string{"id": "fake-turn"}}
 		// Имитирует обработку запроса остановки в fake-сервере.
@@ -239,11 +270,19 @@ func TestProcessLifecycle(t *testing.T) {
 	}
 	// Verify the actual context sent to the coding agent, not just documentation on disk.
 	threadData, err := os.ReadFile(filepath.Join(s.home, "test-last-thread.json"))
-	if err != nil { t.Fatal(err) }
-	var thread struct { DeveloperInstructions string `json:"developerInstructions"` }
-	if err := json.Unmarshal(threadData, &thread); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	var thread struct {
+		DeveloperInstructions string `json:"developerInstructions"`
+	}
+	if err := json.Unmarshal(threadData, &thread); err != nil {
+		t.Fatal(err)
+	}
 	for _, rule := range []string{"src/app/config/README.md", "local JSON", "without the Go service", "Do not fetch component or page configuration"} {
-		if !strings.Contains(thread.DeveloperInstructions, rule) { t.Fatalf("agent context misses rule %q", rule) }
+		if !strings.Contains(thread.DeveloperInstructions, rule) {
+			t.Fatalf("agent context misses rule %q", rule)
+		}
 	}
 	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
 	s.mu.Lock()

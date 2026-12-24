@@ -21,11 +21,19 @@ import { translationPrompt } from "./translationContext";
 import { AUTH_LOST_EVENT } from "@app/auth/api";
 import { editorFetch } from "@app/auth/api";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Send, Square, X, Activity, MessageSquare } from "lucide-react";
+import { Bot, Send, Square, X, Activity, MessageSquare, List } from "lucide-react";
 import "./AgentChat.css";
+import { ChatList } from "./ChatList";
+import { ChatTokenUsage, sourceTokenLabel, type ChatSummary, type TokenUsage, type UsageStep, type TraceAction } from "./TokenUsage";
+import { UsageStats } from "./UsageStats";
 
 type Approval = { id: string; method: string; details: unknown };
 export type AgentState = {
+  chats?: ChatSummary[];
+  usage?: TokenUsage;
+  usageHistory?: UsageStep[];
+  traceActions?: TraceAction[];
+  context?: RequestContextData | null;
   preparedVersion?: AgentState["publishedVersion"];
   publishedVersion?: { kind?: "page" | "component"; entityId?: string; routeOwner?: {routeId:string}; placement?: { sourceFile: string; blockKey: string }; operationId: string; componentId: string; version: string; context: RequestContextData };
   accounts?: SavedCodexAccount[];
@@ -38,13 +46,16 @@ export type AgentState = {
   activities: string[]; approvals: Approval[];
 };
 const initial: AgentState = { threadId: "", connected: false, busy: false, messages: [], activities: [], approvals: [] };
+class AgentHTTPError extends Error {
+  constructor(public status:number,message:string) { super(message); }
+}
 export async function agentRequest(path: string, body?: unknown, signal?: AbortSignal) {
   const response = await editorFetch(`/ui-builder/agent/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body), signal,
   });
-  if (!response.ok) throw new Error((await response.text()) || `HTTP ${response.status}`);
+  if (!response.ok) throw new AgentHTTPError(response.status,(await response.text()) || `HTTP ${response.status}`);
   return response.json();
 }
 
@@ -55,6 +66,7 @@ export function AgentChat() {
   const awaitingPublication = useRef<string | null>(null);
   const copyVersionLabel = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [chatTab,setChatTab]=useState<"chat"|"chats"|"stats">("chat");
   const [chatActivation, setChatActivation] = useState(0);
   const [state, setState] = useState<AgentState>(initial);
   const latestPrepared = useRef<RequestContextData | null>(null);
@@ -68,11 +80,30 @@ export function AgentChat() {
   const [draft, setDraft] = useState("");
   const [contextDraft, setContextDraft] = useState<ContextDraft | null>(null);
   const [context, setContext] = useState<RequestContextData | null>(null);
+  const activeChatKey = `${state.activeAccountId ?? "default"}/${state.threadId}`;
+  const previousChatKey = useRef<string | null>(null);
+  const localDrafts = useRef(new Map<string,{text:string;context:RequestContextData|null}>());
+  useEffect(() => {
+    if (!state.threadId || previousChatKey.current === activeChatKey) return;
+    const previous = previousChatKey.current;
+    previousChatKey.current = activeChatKey;
+    if (previous) localDrafts.current.set(previous,{text:draft,context});
+    const saved = localDrafts.current.get(activeChatKey);
+    if (previous || (!context && !draft)) {
+      setDraft(saved?.text ?? "");
+      setContext(saved?.context ?? state.preparedVersion?.context ?? state.context ?? null);
+      setContextDraft(null);
+    }
+    copyOperation.current=null; openedContext.current=null; awaitingPublication.current=null; copyVersionLabel.current=null;
+    follow.current=true;
+    setChatTab("chat");
+  },[activeChatKey,state.threadId]);
   const [preparingMessage,setPreparingMessage]=useState(false);
   const [pending, setPending] = useState(false);
   const { version: nextVersion, error: nextVersionError } = useNextVersion(context, open, pending);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
+  const [connectionError,setConnectionError]=useState("");
   const busyRequest = useRef(false);
   const transcript = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -99,7 +130,7 @@ export function AgentChat() {
   }, [context, state.preparedVersion]);
 
   useEffect(() => {
-    const clear = () => { revision.current++; setState(initial); setFigmaSources([]); setImageSources([]); setUploadingImages(false); setImageDropActive(false); imageDragDepth.current=0; setDraft(""); setContext(null); setOpen(false); };
+    const clear = () => { revision.current++; localDrafts.current.clear(); previousChatKey.current=null; setState(initial); setFigmaSources([]); setImageSources([]); setUploadingImages(false); setImageDropActive(false); imageDragDepth.current=0; setDraft(""); setContext(null); setChatTab("chat"); setOpen(false); };
     window.addEventListener(AUTH_LOST_EVENT, clear);
     return () => window.removeEventListener(AUTH_LOST_EVENT, clear);
   }, []);
@@ -147,8 +178,11 @@ export function AgentChat() {
         if (busyRequest.current) return false;
         const expected = revision.current;
         const next = await agentRequest("state", undefined, controller.signal);
-        if (!controller.signal.aborted && expected === revision.current) { setState(next); setOffline(false); }
-      } catch { if (!controller.signal.aborted) setOffline(true); }
+        if (!controller.signal.aborted && expected === revision.current) { setState(next); setOffline(false); setConnectionError(""); }
+      } catch (cause) { if (!controller.signal.aborted) {
+        setOffline(true);
+        setConnectionError(cause instanceof AgentHTTPError ? `Не удалось получить состояние чата (HTTP ${cause.status}): ${cause.message}` : "Нет соединения с Go API. Проверьте запуск make -C mitoderm_fr_sr dev.");
+      } }
       finally { if (!controller.signal.aborted) timer = setTimeout(poll, 700); }
     };
     void poll();
@@ -202,7 +236,7 @@ export function AgentChat() {
       return { id, label };
     });
   }, [contextDraft, context]);
-  const suggestions=useMemo<Suggestion[]>(()=>[...(context?.sceneGeneration ? [SCENE_3D_CHIP] : []),...(context?.componentId && context.version ? [EMPTY_SCROLL_SCENE_CHIP] : []),...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name,url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
+  const suggestions=useMemo<Suggestion[]>(()=>[...(context?.sceneGeneration ? [SCENE_3D_CHIP] : []),...(context?.componentId && context.version ? [EMPTY_SCROLL_SCENE_CHIP] : []),...textSuggestions,...(!context?.preparedVersion && (context?.componentId || context?.entityId) && context?.version && (copyVersionLabel.current ?? nextVersion) ? [{id:"copy_version",label:`${copyVersionLabel.current ?? nextVersion}`}] : []),...figmaSources.map(source=>({id:source.id,label:source.name+(source.tokenEstimate?` · ${sourceTokenLabel(source.tokenEstimate)}`:""),url:source.url})),...imageSources.map(source=>({id:source.id,label:source.name+(source.tokenEstimate?` · ${sourceTokenLabel(source.tokenEstimate)}`:"")}))],[textSuggestions,figmaSources,imageSources,context,nextVersion]);
   useEffect(()=>{
     if(!open)return;
     const controller=new AbortController();
@@ -256,7 +290,7 @@ export function AgentChat() {
         copyVersionLabel.current = nextVersion;
       }
       const versionAction = copyVersionAction(text, context, copyOperation.current ?? "");
-      void run("message", {text, ...(context ? {context: contextDraft!.data} : {}), ...(versionAction ? {versionAction} : {})});
+      void run("message", {threadId:state.threadId,text, ...(context ? {context: contextDraft!.data} : {}), ...(versionAction ? {versionAction} : {})});
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
   }
   const invalidSource = missingSourceKeys(draft,suggestions).size > 0;
@@ -266,7 +300,7 @@ export function AgentChat() {
   return <ChatSections initialSection="Чат" activateChat={chatActivation}><aside className="agent-chat" aria-label="Чат Codex" dir="ltr" data-translation-context={context?.translation ? "true" : undefined}>
     <header><strong><Bot size={19} /> Codex · frontend</strong><button aria-label="Закрыть чат Codex" onClick={() => setOpen(false)}><X size={18} /></button></header>
     {context?.preparedVersion && <p role="status" className="agent-note">Черновик {context.version}: следующие сообщения дополняют эту версию.</p>}
-    {offline && <p role="alert">Go-сервисы недоступны. Запустите <code>make -C mitoderm_fr_sr dev</code> из корня проекта.</p>}
+    {offline && <p role="alert">{connectionError}</p>}
     {nextVersionError && !nextVersion && <p role="status">Не удалось загрузить chip новой версии: {nextVersionError}</p>}
     {(error || state.error) && <p role="alert" className="agent-error">{error || state.error}</p>}
     <div className="agent-chat-sections" role="region" aria-label="Разделы чата">
@@ -277,7 +311,14 @@ export function AgentChat() {
       {context && <AgentContextWorkspace context={context} />}
       <FigmaMakeTransferHost />
       {state.activities.length > 0 && <ChatSection icon={Activity} order={5} sectionKey="activities" title={`Ход работы (${state.activities.length})`}><pre>{state.activities.join("\n")}</pre></ChatSection>}
-      <ChatSection icon={MessageSquare} order={6} title="Чат" className="agent-history-section">
+      <ChatSection icon={MessageSquare} order={6} title="Чат" className="agent-history-section" headerContent={<nav className="agent-section-panel-tabs" aria-label="Разделы панели чата">
+        <button type="button" aria-label="Открытый чат" title="Открытый чат" aria-pressed={chatTab==="chat"} onClick={()=>setChatTab("chat")}><MessageSquare size={16}/></button>
+        <button type="button" aria-label="Список чатов" title="Список чатов" aria-pressed={chatTab==="chats"} onClick={()=>setChatTab("chats")}><List size={16}/></button>
+        <button type="button" aria-label="Статистика токенов" title="Статистика токенов" aria-pressed={chatTab==="stats"} onClick={()=>setChatTab("stats")}><Activity size={16}/></button>
+      </nav>}>
+        {chatTab==="chats" && <div className="agent-chat-tab-content"><ChatList chats={state.chats??[]} active={state.threadId} disabled={pending||uploadingImages||offline||state.busy||!!state.addingAccount||!state.connected} run={run}/></div>}
+        {chatTab==="stats" && <UsageStats usage={state.usage} steps={state.usageHistory??[]} actions={state.traceActions??[]} disabled={pending||uploadingImages||offline||state.busy||!!state.addingAccount||!state.connected} onCompact={()=>void run("chats/compact",{threadId:state.threadId})} onNewChat={()=>void run("chats/create",{})}/>}
+        {chatTab==="chat" && <div className="agent-open-chat">
         <div ref={transcript} className="agent-transcript" role="log" aria-label="Сообщения Codex" onScroll={() => {
           const node = transcript.current!; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 60;
         }}>
@@ -292,12 +333,14 @@ export function AgentChat() {
           onDrop={event=>{if(!event.dataTransfer.types.includes("Files"))return;event.preventDefault();imageDragDepth.current=0;setImageDropActive(false);if(imageControlsDisabled){setError("Сейчас нельзя добавить изображение. Проверьте подключение и дождитесь завершения текущей операции.");return;}void addImageFiles(Array.from(event.dataTransfer.files));}}
           onSubmit={event => { event.preventDefault(); if (draft.trim() && state.connected && !state.busy && contextReady && !invalidSource && !pending && !uploadingImages && !offline) submitDraft(); }}>
           <MessageEditor onOpenImage={id=>void openImage(id)} value={draft} onChange={setDraft} suggestions={suggestions} disabled={pending||uploadingImages} />
+          <ChatTokenUsage usage={state.usage}/>
           <p className="agent-image-drop-hint">{imageDropActive?"Отпустите изображения или видео, чтобы сохранить их и добавить в сообщение.":"Перетащите PNG, JPEG, WebP, MP4 или WebM в поле сообщения — файлы сохранятся в «Изображениях»."}</p>
           {uploadingImages && <p role="status">Сохраняем файлы в «Изображениях»…</p>}
           {invalidSource && <p role="alert">Источник контекста удалён или недоступен. Удалите красный chip или замените его.</p>}
           {preparingMessage && <p role="status">Подготавливаем контекст и отправляем запрос агенту…</p>}
           <footer><span>{state.connected ? "Подключён" : "Не подключён"}</span>{state.busy ? <button type="button" disabled={pending} onClick={() => void run("interrupt")}><Square size={14} />Остановить</button> : <button type="submit" disabled={!draft.trim() || !state.connected || offline || pending || uploadingImages || !contextReady || invalidSource}><Send size={15} />Отправить</button>}</footer>
         </form>
+        </div>}
       </ChatSection>
     </div>
     <ChatSectionNavigation />

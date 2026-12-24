@@ -1,4 +1,4 @@
-export type ImageSource={id:string;name:string;description:string;url?:string;mime?:string;size?:number};
+export type ImageSource={id:string;name:string;description:string;url?:string;mime?:string;size?:number;tokenEstimate?:import("./TokenUsage").SourceEstimate};
 export type ImageRequest=(path:string,body?:unknown,signal?:AbortSignal)=>Promise<{source?:ImageSource;ok?:boolean}>;
 
 export const maxImageBytes=50*1024*1024;

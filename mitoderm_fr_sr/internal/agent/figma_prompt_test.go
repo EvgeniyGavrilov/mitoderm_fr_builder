@@ -21,8 +21,13 @@ type promptFigma struct {
 	fail  bool
 }
 
-func (p *promptFigma) Login(context.Context) (string, error)     { return "", nil }
-func (p *promptFigma) Email(context.Context) (string, error)     { return "one@example.com", nil }
+func (p *promptFigma) Login(context.Context) (string, error) { return "", nil }
+func (p *promptFigma) Email(context.Context) (string, error) {
+	if p.fail {
+		return "", errors.New("identity unavailable")
+	}
+	return "one@example.com", nil
+}
 func (p *promptFigma) Check(context.Context, figma.Target) error { return nil }
 func (p *promptFigma) Read(context.Context, figma.Target, figma.Options) (string, error) {
 	p.reads.Add(1)

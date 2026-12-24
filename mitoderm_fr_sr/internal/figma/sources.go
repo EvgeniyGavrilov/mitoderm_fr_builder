@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"mitoderm.local/service/internal/contextusage"
 	"net/http"
 	"net/mail"
 	"os"
@@ -27,6 +28,8 @@ type SourceInput struct {
 	Options     Options `json:"options"`
 }
 type SourceRecord struct {
+	Snapshot      string                 `json:"snapshot,omitempty"`
+	TokenEstimate *contextusage.Estimate `json:"tokenEstimate,omitempty"`
 	SourceInput
 	ID           string `json:"id"`
 	Email        string `json:"email"`
@@ -84,15 +87,7 @@ func (s *Sources) factory(record SourceRecord) func(context.Context) (string, er
 		if !strings.EqualFold(email, record.Email) || record.ConnectionID != s.connection {
 			return "", errors.New("source belongs to another Figma account")
 		}
-		target, err := ParseTarget(record.URL)
-		if err != nil {
-			return "", err
-		}
-		reader, ok := s.provider.(Reader)
-		if !ok {
-			return "", errors.New("provider cannot read source data")
-		}
-		return reader.Read(ctx, target, record.Options)
+		return s.resolveCached(ctx, record)
 	}
 }
 func (s *Sources) List() ([]SourceRecord, error) {
@@ -172,6 +167,9 @@ func (s *Sources) Add(ctx context.Context, input SourceInput) (SourceRecord, err
 		return SourceRecord{}, err
 	}
 	record := SourceRecord{SourceInput: input, ID: "figma_" + hex.EncodeToString(idBytes), Email: email, ConnectionID: s.connection}
+	if _, err = s.cacheSource(ctx, root, &record); err != nil {
+		return SourceRecord{}, err
+	}
 	for _, old := range records {
 		if old.ID == record.ID {
 			return SourceRecord{}, errors.New("source UID collision")

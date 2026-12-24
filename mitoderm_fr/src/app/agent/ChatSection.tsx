@@ -28,8 +28,8 @@ export function ChatSectionNavigation() {
  return <nav ref={group?.setNavigation} className="agent-section-navigation" aria-label="Вкладки чата" />;
 }
 
-type Props = {title:string;children:ReactNode;defaultOpen?:boolean;className?:string;collapsedHeader?:ReactNode;sectionKey?:string;lazy?:boolean;icon?:LucideIcon;order?:number};
-export function ChatSection({title,children,defaultOpen=false,className="",collapsedHeader,sectionKey,lazy=false,icon:Icon=PanelsTopLeft,order=0}:Props){
+type Props = {title:string;children:ReactNode;defaultOpen?:boolean;className?:string;collapsedHeader?:ReactNode;sectionKey?:string;lazy?:boolean;icon?:LucideIcon;order?:number;headerContent?:ReactNode};
+export function ChatSection({title,children,defaultOpen=false,className="",collapsedHeader,sectionKey,lazy=false,icon:Icon=PanelsTopLeft,order=0,headerContent}:Props){
  const group=useContext(SectionsContext);
  const [localExpanded,setExpanded]=useState(defaultOpen);
  const key=sectionKey??title;
@@ -51,7 +51,7 @@ export function ChatSection({title,children,defaultOpen=false,className="",colla
  return <>
   {group.navigation && createPortal(toggle,group.navigation)}
   <section ref={panelRef} id={id} className={`agent-section agent-section-panel ${className}`} style={{order}} aria-label={title} data-expanded={expanded} data-pinned={pinned} hidden={!expanded}>
-   <header className="agent-section-panel-header"><strong><Icon size={18} aria-hidden="true" />{title}</strong><div>
+   <header className="agent-section-panel-header"><strong><Icon size={18} aria-hidden="true" />{title}</strong>{headerContent}<div className="agent-section-panel-actions">
     <button type="button" aria-label={`${title}: ${pinned?'открепить':'закрепить'}`} title={pinned?'Открепить':'Закрепить'} aria-pressed={pinned} onClick={()=>group.pin(key)}>{pinned?<PinOff size={16} />:<Pin size={16} />}</button>
     <button type="button" aria-label={`${title}: закрыть`} title="Закрыть панель" onClick={()=>{group.close(key);toggleRef.current?.focus();}}><X size={16} /></button>
    </div></header>

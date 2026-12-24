@@ -3,6 +3,7 @@ import {Figma, Plus} from "lucide-react";
 import {ChatSection} from "./ChatSection";
 import type { FigmaSource, FigmaOptions } from "./figmaSources";
 import { useEffect, useRef, useState } from "react";
+import {SourceTokenInfo,sourceTokenLabel} from "./TokenUsage";
 
 type Session = {status: string; email?: string; authUrl?: string; error?: string; access?: {url: string; accessible: boolean}};
 type Request = (path: string, body?: unknown, signal?: AbortSignal) => Promise<Session | {source: FigmaSource} | {ok:boolean}>;
@@ -95,11 +96,12 @@ export function FigmaPanel({request, disabled, onSource, sources=[], onUpdate, o
     {session.status === "connecting" && <p role="status">Завершите вход в Figma. Аккаунт появится автоматически.</p>}
     {loginURL && <a href={loginURL} target="_blank" rel="noopener noreferrer">Открыть вход в Figma</a>}
     <div className="agent-account-grid agent-figma-source-grid" role="group" aria-label="Сохранённые макеты Figma">
-      {sources.map(source=><button type="button" key={source.id} className="agent-account-tile" aria-label={`Макет: ${source.name}`} title={source.name} aria-pressed={formOpen && selectedID===source.id} disabled={pending} onClick={()=>selectSource(source)}><Figma size={24}/><span className="agent-figma-source-name">{source.name}</span></button>)}
+      {sources.map(source=><button type="button" key={source.id} className="agent-account-tile" aria-label={`Макет: ${source.name}`} title={source.name} aria-pressed={formOpen && selectedID===source.id} disabled={pending} onClick={()=>selectSource(source)}><Figma size={24}/><span className="agent-figma-source-name">{source.name}<small className="agent-source-token-badge">{sourceTokenLabel(source.tokenEstimate)}</small></span></button>)}
       <button type="button" className="agent-account-tile" aria-label="Новый макет Figma" aria-pressed={formOpen && selectedID===null} disabled={disabled||pending} onClick={()=>selectSource()}><Plus size={22}/></button>
     </div>
     {formOpen && <div className="agent-figma-source-form">
     {selectedID && <p>Источник: <code>{selectedID}</code></p>}
+    {selectedID && <SourceTokenInfo estimate={sources.find(source=>source.id===selectedID)?.tokenEstimate}/>}
     <label>Название макета<input name="mockup-name" maxLength={100} value={name} onChange={event=>{setName(event.target.value);setAdded(false);}} disabled={disabled||pending}/></label>
     <label>Описание макета<textarea name="mockup-description" maxLength={2000} value={description} onChange={event=>{setDescription(event.target.value);setAdded(false);}} disabled={disabled||pending}/></label>
     <label>Ссылка на макет Figma<input type="url" value={url} disabled={disabled || pending} onChange={event => {setURL(event.target.value);setAdded(false);}} /></label>
@@ -113,7 +115,7 @@ export function FigmaPanel({request, disabled, onSource, sources=[], onUpdate, o
       {confirmDelete && <div role="group" aria-label="Подтверждение удаления макета"><p>Удалить сохранённый источник? Его chips в сообщении станут недоступны.</p><button type="button" disabled={disabled||pending} onClick={()=>void run("delete")}>Подтвердить удаление</button><button type="button" disabled={pending} onClick={()=>setConfirmDelete(false)}>Отмена</button></div>}
     </>}
 
-    {added && <p role="status">Макет сохранён. Данные будут получены при выполнении функции.</p>}
+    {added && <p role="status">Макет и оценка токенов сохранены. Запросы используют сохранённый снимок. Чтобы получить изменения из Figma, нажмите «Сохранить макет».</p>}
     </div>}
     {(error || session.error) && <p role="alert">{error || session.error}</p>}
   </ChatSection>;

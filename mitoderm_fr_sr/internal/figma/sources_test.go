@@ -28,8 +28,8 @@ func TestSourcesPersistAndRestoreFunctions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.reads != 0 {
-		t.Fatal("add executed data function")
+	if p.reads != 1 || record.TokenEstimate==nil {
+		t.Fatal("add did not cache data and estimate")
 	}
 	if record.ID == "" || record.Email != "one@example.com" {
 		t.Fatal(record)
@@ -61,7 +61,7 @@ func TestSourcesPersistAndRestoreFunctions(t *testing.T) {
 		t.Fatal("foreign source resolved")
 	}
 	entries, _ := os.ReadDir(home)
-	if len(entries) != 1 {
+	if len(entries) != 2 {
 		t.Fatal(entries)
 	}
 }

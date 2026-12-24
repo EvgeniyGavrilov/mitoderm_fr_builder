@@ -78,4 +78,5 @@ func (s *Service) completeVersion(status string, failed bool) {
 	s.draftVersion = nil
 	s.state.PreparedVersion = nil
 	s.state.PublishedVersion = pending
+	s.state.Context = pending.Context
 }

@@ -76,9 +76,16 @@ func (s *Sources) Update(ctx context.Context, id string, input SourceInput) (Sou
 			return SourceRecord{}, err
 		}
 		record.SourceInput = input
+		if _, err = s.cacheSource(ctx, root, &record, true); err != nil {
+			return SourceRecord{}, err
+		}
+		oldCache := sourceCacheName(records[i])
 		records[i] = record
 		if err = s.writeRecords(root, records); err != nil {
 			return SourceRecord{}, err
+		}
+		if oldCache != sourceCacheName(record) {
+			_ = root.Remove(oldCache)
 		}
 		return record, nil
 	}
@@ -100,7 +107,11 @@ func (s *Sources) Delete(id string) error {
 	}
 	for i, record := range records {
 		if record.ID == id {
-			return s.writeRecords(root, append(records[:i], records[i+1:]...))
+			if err = s.writeRecords(root, append(records[:i], records[i+1:]...)); err != nil {
+				return err
+			}
+			_ = root.Remove(sourceCacheName(record))
+			return nil
 		}
 	}
 	return errors.New("source not found")

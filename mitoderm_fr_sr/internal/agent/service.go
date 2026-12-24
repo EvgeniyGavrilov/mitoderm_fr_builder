@@ -47,6 +47,11 @@ type Approval struct {
 
 // State — снимок беседы для интерфейса. Поля читаются и изменяются под Service.mu.
 type State struct {
+	Chats            []chatView           `json:"chats"`
+	Usage            *tokenUsage          `json:"usage,omitempty"`
+	UsageHistory     []usageStep          `json:"usageHistory"`
+	TraceActions     []traceAction        `json:"traceActions"`
+	Context          json.RawMessage      `json:"context,omitempty"`
 	PreparedVersion  *versionPublication  `json:"preparedVersion,omitempty"`
 	PublishedVersion *versionPublication  `json:"publishedVersion,omitempty"`
 	Accounts         []accountProfileView `json:"accounts"`
@@ -62,7 +67,7 @@ type State struct {
 	Busy bool `json:"busy"`
 	// Успешно ли создана сессия app-server. Сам флаг не доказывает доступность модели. Тег json определяет имя поля в JSON, а не в Go.
 	Connected bool `json:"connected"`
-	// История сообщений для интерфейса в памяти Go. Тег json определяет имя поля в JSON, а не в Go.
+	// История сообщений для интерфейса; периодически сохраняется в каталоге чатов.
 	Messages []Message `json:"messages"`
 	// Последние события команд и изменений файлов. Тег json определяет имя поля в JSON, а не в Go.
 	Activities []string `json:"activities"`
@@ -72,14 +77,18 @@ type State struct {
 	Error string `json:"error,omitempty"`
 }
 
-// Service — одна беседа Codex и не более одной активной задачи в этой беседе.
+// Service — каталог бесед Codex и не более одной активной задачи в выбранной беседе.
 type Service struct {
+	chats          map[string]*localChat
+	chatsLoaded    bool
+	deletedChats   map[string]bool
 	pendingVersion *versionPublication
 	draftVersion   *versionPublication
 	publishVersion func(string, string) error
 	publishPage    func(string, string, string) error
 	sources        *figma.Sources
 	images         *images.Store
+	outputSizes    map[string]int64
 	preparing      bool
 	// Mutex для совместного состояния, которое используют HTTP goroutine и reader Codex.
 	mu sync.Mutex
@@ -109,12 +118,15 @@ func New(workspace, binary string) *Service {
 		publishPage: func(id, source, version string) error {
 			return componentbuilder.RegisterPageVersion(workspace, id, source, version)
 		},
-		workspace: workspace,
-		binary:    binary,
+		workspace:   workspace,
+		binary:      binary,
+		outputSizes: map[string]int64{},
 		state: State{
-			Messages:   []Message{},
-			Activities: []string{},
-			Approvals:  []Approval{},
+			Messages:     []Message{},
+			Activities:   []string{},
+			Approvals:    []Approval{},
+			UsageHistory: []usageStep{},
+			TraceActions: []traceAction{},
 		},
 	}
 
@@ -150,6 +162,32 @@ func (s *Service) event(p packet) {
 	s.mu.Lock()
 	// Откладывает освобождение блокировку общего состояния. Это выполнится при выходе из функции.
 	defer s.mu.Unlock()
+	var envelope struct {
+		ThreadID string `json:"threadId"`
+	}
+	_ = json.Unmarshal(p.Params, &envelope)
+	if envelope.ThreadID != "" && s.state.ThreadID != "" && envelope.ThreadID != s.state.ThreadID {
+		return
+	}
+	defer func() {
+		if p.Method == "turn/completed" || p.Method == "thread/tokenUsage/updated" || p.Method == "rawResponse/completed" || p.Method == "item/completed" {
+			s.checkpointChatLocked()
+		}
+	}()
+	if p.Method == "thread/tokenUsage/updated" {
+		var update struct {
+			ThreadID   string     `json:"threadId"`
+			TokenUsage tokenUsage `json:"tokenUsage"`
+		}
+		if json.Unmarshal(p.Params, &update) == nil && update.ThreadID == s.state.ThreadID {
+			s.state.Usage = &update.TokenUsage
+		}
+		return
+	}
+	if p.Method == "rawResponse/completed" {
+		s.recordRawResponse(p)
+		return
+	}
 
 	if p.Method == "account/login/completed" {
 		s.loginEvent(p)
@@ -176,6 +214,7 @@ func (s *Service) event(p packet) {
 	var v struct {
 		// Идентификатор беседы Codex. Одна беседа включает несколько turn. Тег json определяет имя поля в JSON, а не в Go.
 		ThreadID string `json:"threadId"`
+		TurnID   string `json:"turnId"`
 		// Идентификатор элемента работы, например потокового сообщения. Тег json определяет имя поля в JSON, а не в Go.
 		ItemID string `json:"itemId"`
 		// Очередной фрагмент текста ответа. Тег json определяет имя поля в JSON, а не в Go.
@@ -195,23 +234,7 @@ func (s *Service) event(p packet) {
 			} `json:"error"`
 		} `json:"turn"`
 		// Описывает элемент работы агента: сообщение, команду или изменение файлов.
-		Item struct {
-			// Идентификатор сообщения/запроса; используется для сопоставления, а не как текст пользователя. Тег json определяет имя поля в JSON, а не в Go.
-			ID string `json:"id"`
-			// Тип элемента: сообщение, команда или изменение файла. Тег json определяет имя поля в JSON, а не в Go.
-			Type string `json:"type"`
-			// Текст сообщения/пользовательского запроса. Тег json определяет имя поля в JSON, а не в Go.
-			Text string `json:"text"`
-			// Текст выполненной команды для журнала. Тег json определяет имя поля в JSON, а не в Go.
-			Command string `json:"command"`
-			// Статус выполнения элемента или всей задачи. Тег json определяет имя поля в JSON, а не в Go.
-			Status string `json:"status"`
-			// Массив изменённых файлов; для журнала из каждого элемента нужен путь.
-			Changes []struct {
-				// Путь изменённого файла. Тег json определяет имя поля в JSON, а не в Go.
-				Path string `json:"path"`
-			} `json:"changes"`
-		} `json:"item"`
+		Item eventItem `json:"item"`
 		// Ошибка: указатель допускает отсутствие ошибки, строка используется для показа в UI.
 		Error struct {
 			// Человекочитаемый текст ошибки. Тег json определяет имя поля в JSON, а не в Go.
@@ -256,8 +279,20 @@ func (s *Service) event(p packet) {
 	case "item/agentMessage/delta":
 		// Дописывает фрагмент к сообщению с этим itemId; false означает не заменять весь текст.
 		s.message(v.ItemID, v.Delta, false)
+	case "item/commandExecution/outputDelta", "item/fileChange/outputDelta":
+		if s.outputSizes == nil {
+			s.outputSizes = map[string]int64{}
+		}
+		s.outputSizes[v.ItemID] += int64(len(v.Delta))
 	// Получено начало или завершение отдельного элемента работы агента.
 	case "item/completed", "item/started":
+		if p.Method == "item/completed" {
+			turnID := v.TurnID
+			if turnID == "" {
+				turnID = s.turnID
+			}
+			s.recordTraceAction(turnID, v.Item)
+		}
 		// Для завершённого сообщения использует полный итоговый текст.
 		if v.Item.Type == "agentMessage" && p.Method == "item/completed" {
 			// Заменяет накопленные delta окончательным текстом, исключая дублирование ответа.
@@ -265,7 +300,7 @@ func (s *Service) event(p packet) {
 		}
 		// Обрабатывает сведения о выполнении shell-команды.
 		if v.Item.Type == "commandExecution" {
-			// Показывает статус и саму команду. Полный stdout команды этим кодом не сохраняется.
+			// Показывает статус и команду; для трассировки сохраняется размер вывода без содержимого.
 			s.activity(v.Item.Status + ": " + v.Item.Command)
 		}
 		// Обрабатывает сведения об изменённых файлах.
@@ -323,6 +358,10 @@ func (s *Service) connect(ctx context.Context) error {
 	defer s.connectMu.Unlock()
 	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
 	s.mu.Lock()
+	if err := s.loadChatsLocked(); err != nil {
+		s.mu.Unlock()
+		return err
+	}
 	// Делает локальную копию флага подключения, пока mutex удерживается.
 	connected := s.state.Connected
 	// Делает локальную копию указателя клиента под mutex.
@@ -346,18 +385,49 @@ func (s *Service) connect(ctx context.Context) error {
 		} `json:"thread"`
 	}
 	// Запрашивает новую беседу, передавая рабочую папку и настройки прав. Пользовательский turn ещё не запущен.
-	err = c.call(ctx, "thread/start", map[string]any{
+	method := "thread/start"
+	s.mu.Lock()
+	threadID := s.state.ThreadID
+	s.mu.Unlock()
+	if threadID != "" {
+		method = "thread/resume"
+	}
+	params := map[string]any{
 		// Разрешает запись в workspace в рамках sandbox и запрос разрешений по инициативе Codex; ограничения ОС и конфигурации также действуют.
 		"cwd": s.workspace, "sandbox": "workspace-write", "approvalPolicy": "on-request",
 		// Задаёт постоянные инструкции агенту: читать правила проекта, сохранять чужие изменения, проверять код, отвечать на языке пользователя, не делать commit/push/deploy без запроса. Это инструкция модели, не системный запрет ОС.
 		"developerInstructions": "You work on the Mitoderm frontend. Read AGENTS.md, src/app/components/AI_WORKFLOW.md and the relevant component GUIDELINE.md before changes. For new sections or ComponentBuilder requests, first read src/app/versioning/ComponentBuilder/README.md and all guides it links; validate the insertion anchors against the current source before editing. Read src/app/config/README.md before configuration changes. Component and page configuration is local JSON and can be inspected without the Go service. Do not fetch component or page configuration through HTTP APIs. Preserve unrelated user changes. Test relevant changes. Reply in the user's language. Ask clarification in ordinary assistant messages; this client supports command/file approvals, not interactive question tools. Do not commit, push or deploy unless explicitly asked.",
 		// Передаёт указатель на result для заполнения из JSON-ответа thread/start.
-	}, &result)
+	}
+	if threadID != "" {
+		params["threadId"] = threadID
+		params["excludeTurns"] = true
+	}
+	err = c.call(ctx, method, params, &result)
+	recoveryWarning := ""
+	if err != nil && method == "thread/resume" && isMissingRollout(err) {
+		s.mu.Lock()
+		if chat := s.chats[threadID]; chat != nil {
+			chat.RemoteMissing = true
+		}
+		s.restoreChatLocked(&localChat{})
+		recoveryWarning = "История Codex предыдущего чата недоступна. Локальная копия сохранена; открыт новый чат с пустым контекстом модели."
+		if saveErr := s.saveChatsLocked(); saveErr != nil {
+			recoveryWarning += " Не удалось сохранить каталог: " + saveErr.Error()
+		}
+		s.mu.Unlock()
+		method = "thread/start"
+		delete(params, "threadId")
+		delete(params, "excludeTurns")
+		result.Thread.ID = ""
+		err = c.call(ctx, method, params, &result)
+	}
 	// Входит в обработку ошибки, если предыдущая операция вернула ненулевой error.
 	if err != nil {
-		// Завершает транспортный процесс, если продолжение работы не имеет смысла.
-		c.close()
 		return err
+	}
+	if result.Thread.ID == "" {
+		return errors.New("Codex did not return a thread ID")
 	}
 	// Захватывает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
 	s.mu.Lock()
@@ -365,15 +435,21 @@ func (s *Service) connect(ctx context.Context) error {
 	s.state.ThreadID = result.Thread.ID
 	// Handshake и thread/start завершены: интерфейс может отправлять сообщения.
 	s.state.Connected = true
-	// Очищает предыдущую отображаемую ошибку.
-	s.state.Error = ""
+	// Очищает предыдущую отображаемую ошибку, сохраняя предупреждение о восстановлении.
+	s.state.Error = recoveryWarning
+	s.checkpointChatLocked()
 	// Освобождает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.
 	s.mu.Unlock()
 	return nil
 }
 
+func isMissingRollout(err error) bool {
+	return err != nil && strings.Contains(strings.ToLower(err.Error()), "no rollout found")
+}
+
 // routes — Регистрирует HTTP API сервиса агента.
 func (s *Service) routes(mux *http.ServeMux) {
+	s.chatRoutes(mux)
 	provider := &figmaMCP{service: s}
 	figma.New(provider).Register(mux)
 	if s.home != "" {
@@ -436,6 +512,7 @@ func (s *Service) routes(mux *http.ServeMux) {
 func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	// Создаёт локальную структуру допустимых полей HTTP-запроса; лишние настройки CLI из браузера не используются.
 	var req struct {
+		ThreadID string `json:"threadId,omitempty"`
 		// Текст сообщения/пользовательского запроса. Тег json определяет имя поля в JSON, а не в Go.
 		Text          string          `json:"text"`
 		Context       json.RawMessage `json:"context,omitempty"`
@@ -453,6 +530,11 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
+	if req.ThreadID != "" && req.ThreadID != s.state.ThreadID {
+		s.mu.Unlock()
+		http.Error(w, "Выбранный чат изменился. Повторите запрос.", 409)
+		return
+	}
 	if !s.state.Connected || s.state.Busy || s.preparing {
 		s.mu.Unlock()
 		http.Error(w, "Connect first and wait for the current turn", 409)
@@ -578,6 +660,8 @@ func (s *Service) startTurn(w http.ResponseWriter, r *http.Request) {
 	s.sequence++
 	// Сразу добавляет запрос пользователя в видимую историю, пока агент ещё не ответил.
 	s.state.Messages = append(s.state.Messages, Message{fmt.Sprintf("user-%d", s.sequence), "user", req.Text})
+	s.state.Context = append(json.RawMessage(nil), updatedContext...)
+	s.checkpointChatLocked()
 	// Получает клиент и беседу для отправки очередного turn.
 	c, thread := s.client, s.state.ThreadID
 	// Освобождает блокировку общего состояния. Остальные goroutine используют тот же mutex для согласованного доступа.

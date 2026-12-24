@@ -12,6 +12,7 @@ import (
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"mitoderm.local/service/internal/contextusage"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -26,6 +27,7 @@ type Input struct {
 	URL         string `json:"url,omitempty"`
 }
 type Record struct {
+	TokenEstimate *contextusage.Estimate `json:"tokenEstimate,omitempty"`
 	Input
 	ID     string `json:"id"`
 	File   string `json:"file"`
@@ -123,6 +125,23 @@ func (s *Store) List() ([]Record, error) {
 	defer root.Close()
 	records, err := s.load(root)
 	if err == nil {
+		changed := false
+		for i := range records {
+			if records[i].TokenEstimate != nil && records[i].TokenEstimate.Method == contextusage.Method {
+				continue
+			}
+			data, readErr := root.ReadFile(records[i].File)
+			if readErr != nil {
+				return nil, readErr
+			}
+			records[i].TokenEstimate = contextusage.Media(data, records[i].Name+"\n"+records[i].Description)
+			changed = true
+		}
+		if changed {
+			if err = s.save(root, records); err != nil {
+				return nil, err
+			}
+		}
 		s.restore(records)
 	}
 	return records, err
@@ -246,7 +265,7 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 	// Сначала сравниваем размер, затем SHA-256 содержимого. Имя не определяет дубль.
 	digest := sha256.Sum256(data)
 	hash := hex.EncodeToString(digest[:])
-	for _, old := range records {
+	for i, old := range records {
 		if old.Size != len(data) || (old.SHA256 != "" && old.SHA256 != hash) {
 			continue
 		}
@@ -261,6 +280,13 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 		}
 		previousDigest := sha256.Sum256(previous)
 		if previousDigest == digest {
+			if old.TokenEstimate == nil || old.TokenEstimate.Method != contextusage.Method {
+				old.TokenEstimate = contextusage.Media(data, old.Name+"\n"+old.Description)
+				records[i] = old
+				if err = s.save(root, records); err != nil {
+					return Record{}, err
+				}
+			}
 			return old, nil
 		}
 	}
@@ -269,6 +295,7 @@ func (s *Store) Add(ctx context.Context, input Input, data []byte) (Record, erro
 		return Record{}, err
 	}
 	r := Record{Input: input, ID: "image_" + hex.EncodeToString(uid[:]), Mime: mime, Size: len(data), SHA256: hash}
+	r.TokenEstimate = contextusage.Media(data, input.Name+"\n"+input.Description)
 	for _, old := range records {
 		if old.ID == r.ID {
 			return Record{}, errors.New("image UID collision")
